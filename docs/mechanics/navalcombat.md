@@ -400,7 +400,7 @@ every define is in the section `military` (`[defines]`), and a define not given 
 | --- | --- | --- |
 | torpedo attack | `openhoi_torpedo_attack` | the torpedo shots of an hour, as `sea_attack` is the guns' |
 | torpedo defence | `openhoi_torpedo_defence` | the torpedo shots of an hour it meets at the better chance |
-| torpedo range | `openhoi_torpedo_distance` | as `distance`: a hundred times over, and by the rain as the guns' reach |
+| torpedo range | `openhoi_torpedo_distance` | worked out as the guns' reach is (section 4): a hundred times over, x `1 + rain x FIRINGRANGEMODIFIER`, whatever the ship's own `distance` (`CNavalTargets.InWeather`; until 2026-12-14 it was the guns' reach scaled by the two figures, nothing for a ship with no gun range) |
 | armour piercing | `naval_ap_attack` | the user's name, kept apart from the land's `ap_attack` |
 | armour | `naval_armor_value` | the same, apart from the land's `armor_value` |
 

@@ -56,15 +56,13 @@ public static class CNavalWeapons
 		return rounds <= 0 || !side.TorpedoRounds.TryGetValue(ship, out int fired) || fired < rounds;
 	}
 
-	/// <summary>A ship's torpedo range now: its figure a hundred times over, by the rain as its guns' reach is.</summary>
+	/// <summary>
+	/// A ship's torpedo range now, worked out as its guns' reach is: its figure a hundred times over, made what it is in
+	/// the rain (<see cref="CNavalTargets.InWeather"/>) - whatever the guns' own figure, nought among it.
+	/// </summary>
 	public static long TorpedoReachNow(CGameState state, CSubUnit ship)
 	{
-		long reach = CNavalBattle.Reach(ship);
-		if (reach <= 0)
-		{
-			return 0;
-		}
-		return ship.Stats[TorpedoDistance].Raw * 100 * CNavalTargets.ReachNow(state, ship) / reach;
+		return CNavalTargets.InWeather(state, ship, ship.Stats[TorpedoDistance].Raw * 100);
 	}
 
 	/// <summary>Whether the target is in the ship's torpedo range: their two distances together no more than it.</summary>

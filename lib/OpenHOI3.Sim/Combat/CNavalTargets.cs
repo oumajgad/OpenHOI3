@@ -220,7 +220,15 @@ public static class CNavalTargets
 	/// <summary>How far a ship reaches in the weather of the province its fleet is in.</summary>
 	public static long ReachNow(CGameState state, CSubUnit ship)
 	{
-		long reach = CNavalBattle.Reach(ship);
+		return InWeather(state, ship, CNavalBattle.Reach(ship));
+	}
+
+	/// <summary>
+	/// A reach in still weather made what it is in the rain of the province the ship's fleet is in - the guns', and an
+	/// enhanced game's torpedoes' (<see cref="CNavalWeapons.TorpedoReachNow"/>).
+	/// </summary>
+	public static long InWeather(CGameState state, CSubUnit ship, long reach)
+	{
 		if (ship.Unit is { } fleet)
 		{
 			CProvince province = state.Province(fleet.Location);

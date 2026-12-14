@@ -760,6 +760,23 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void ATorpedoRangeIsWorkedOutAsTheGunsReachIsWhateverTheGunsOwnFigure()
+	{
+		CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);
+		CSubUnit ship = ours.SubUnits[0];
+		ship.Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.35"));
+
+		// The same figure gives the same reach as the guns', in the same weather.
+		ship.Stats.Values.Set(CNavalBattle.FiringDistance, CFixedPoint.Parse("0.35"));
+		Assert.Equal(CNavalTargets.ReachNow(state, ship), CNavalWeapons.TorpedoReachNow(state, ship));
+		Assert.Equal(35_000, CNavalWeapons.TorpedoReachNow(state, ship));
+
+		// A ship with no gun range of its own still has its torpedoes'.
+		ship.Stats.Values.Set(CNavalBattle.FiringDistance, CFixedPoint.Zero);
+		Assert.Equal(35_000, CNavalWeapons.TorpedoReachNow(state, ship));
+	}
+
+	[Fact]
 	public void AnEnhancedGamesTorpedoesFireInTheirRangeForTheDefinesRoundsAndAFaithfulGameHasNone()
 	{
 		long Hour(bool enhanced, string torpedoes, string range, out CCombatSide side, out CSubUnit ship, int hours = 1)
