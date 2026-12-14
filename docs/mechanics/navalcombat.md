@@ -387,6 +387,54 @@ at most 100, and fires `on_enemy_pride_sunk` and `on_our_pride_sunk` (2026-10-12
 and what a fleet can no longer carry goes overboard (2026-10-15; `transport.md`, section 6); and a carrier's
 aircraft, which the original sends into the battle from here (2026-10-16; `transport.md`, section 13.2).
 
+### 5.1 Torpedoes and armour - an enhanced game's
+
+*Ours*, 2026-12-14, the user's list: "Torpedo attack to naval units including subs ... Torpedo defence ...
+Torpedo range ... armor piercing value for ships ... armor value for ships", each "edited via defines.lua and at
+the same time be a subject to change by techs", every figure nought for now. The original has none of it: in a
+faithful game nothing here is asked and no draw is made. Every figure of a ship below is its type's with what its
+technologies add for that type, as `sea_attack` is (`[mod]` the unit file and a technology's block for the type);
+every define is in the section `military` (`[defines]`), and a define not given counts as nought.
+
+| figure | key | |
+| --- | --- | --- |
+| torpedo attack | `openhoi_torpedo_attack` | the torpedo shots of an hour, as `sea_attack` is the guns' |
+| torpedo defence | `openhoi_torpedo_defence` | the torpedo shots of an hour it meets at the better chance |
+| torpedo range | `openhoi_torpedo_distance` | as `distance`: a hundred times over, and by the rain as the guns' reach |
+| armour piercing | `naval_ap_attack` | the user's name, kept apart from the land's `ap_attack` |
+| armour | `naval_armor_value` | the same, apart from the land's `armor_value` |
+
+The three torpedo keys carry the prefix of this engine's keys and the two of armour the prefix `naval_` (the user's word,
+2026-12-14); the original passes over a key it does not know written as one scalar line.
+
+**The torpedoes**, after a ship's guns have fired at the target it picked (section 4), where it has a torpedo
+attack, its target is no submarine, its distance and its target's together are no more than its torpedo range, and
+it has fired torpedoes in fewer rounds of this battle than `OPENHOI_TORPEDO_ROUNDS` - nought being no limit:
+
+    shots = openhoi_torpedo_attack x what the hour makes of the ship's attack     - the surprise among it
+            whole shots, and the rest a chance of one more
+    for each, while this hour's notes have not sunk the target:
+        the two dice, as a gun's, but OPENHOI_TORPEDO_STR_DICE_SIZE and OPENHOI_TORPEDO_ORG_DICE_SIZE for
+            NAVAL_COMBAT_STR_DICE_SIZE and NAVAL_COMBAT_ORG_DICE_SIZE where they are not nought
+        the shot the target can still meet with its openhoi_torpedo_defence (as sea_defence is met, section 5,
+            counted apart from it):  avoided at OPENHOI_TORPEDO_CHANCE_TO_AVOID_HIT
+        any other:                   avoided at CHANCE_TO_AVOID_HIT_AT_NO_DEF
+        strength x OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_MUL on roll(100) < OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_CHANCE
+        both / (hull x (1 - OPENHOI_TORPEDO_HULL_IGNORED)), then the two DAMAGE_MODIFIERs as a gun's
+        no armour is asked
+
+The round counts once for each ship that fired a torpedo in it. **A ship with torpedoes left closes on its target**:
+where it has one and is out of its torpedo range, it comes in by a quarter of its speed even inside half its reach,
+where a gun alone would hold. A ship with a torpedo attack and no `sea_attack` picks a target as one with guns does.
+The rounds a ship has fired are held on the side and are not in the save, as the surprise is not (`enhanced.md`,
+*A whole game's replay*).
+
+**The armour**, on a gun's shot that lands: where the shooter's `naval_ap_attack` is below the target's `naval_armor_value`,
+its strength damage is cut by `OPENHOI_SEA_ARMOR_DEFLECTION_STR` and its organisation damage by
+`OPENHOI_SEA_ARMOR_DEFLECTION_ORG`, each a share of it - the land's two `ARMOR_DEFLECTION_FACTOR`s are what is
+kept, and these what is taken away, so that nought takes nothing. Ships with neither figure, every ship today, are
+never deflected.
+
 ## 6. The end
 
 `confirmed` (`FINDINGS-seabattle.md`, section 5).

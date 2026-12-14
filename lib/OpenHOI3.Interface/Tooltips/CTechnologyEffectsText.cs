@@ -156,6 +156,12 @@ public static class CTechnologyEffectsText
 		("STRATEGIC_ATTACK", "strategic_attack", 2, true, ""), ("RADIO_STRENGTH", "radio_strength", 2, false, ""),
 		("HULL", "hull", 2, true, ""), ("POSITIONING", "positioning", 2, true, ""),
 		("CARRIER_CAPACITY", "carrier_size", 2, true, ""),
+		// An enhanced game's torpedoes, in the words of the mod's localisation (navalcombat.md, section 5.1).
+		("OPENHOI_TORPEDO_ATTACK", Sim.Combat.CNavalWeapons.TorpedoAttack, 2, true, ""),
+		("OPENHOI_TORPEDO_DEFENCE", Sim.Combat.CNavalWeapons.TorpedoDefence, 2, true, ""),
+		("OPENHOI_TORPEDO_DISTANCE", Sim.Combat.CNavalWeapons.TorpedoDistance, 1, true, "KM"),
+		("AP_ATTACK", Sim.Combat.CNavalWeapons.Piercing, 2, true, ""),
+		("ARMOR_VALUE", Sim.Combat.CNavalWeapons.Armour, 2, true, ""),
 	};
 
 	/// <summary>The four circumstances a unit type's adjusters are written for before the terrains, with their labels.</summary>

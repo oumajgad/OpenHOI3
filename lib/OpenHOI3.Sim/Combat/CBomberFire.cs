@@ -203,7 +203,12 @@ public static class CBomberFire
 		}
 		if (CBombingOrders.GoesForShips(order) || CBombingOrders.RaidsConvoys(order))
 		{
-			return wing.Stats[CNavalFire.SeaAttack].Raw
+			// An enhanced game's wing strikes a submarine with its sub_attack, as a ship does, where the original takes its
+			// sea_attack for every ship (bombing.md, section 6); never below nothing.
+			long figure = state.Rules.Enhanced && CShipCensus.IsSubmarine(target)
+				? Math.Max(0, wing.Stats[CNavalTargets.SubAttack].Raw)
+				: wing.Stats[CNavalFire.SeaAttack].Raw;
+			return figure
 				* (CFixedPoint.Scale + CCommandReach.Effect(state, unit, ETraitEffect.NavalAttack)) / CFixedPoint.Scale;
 		}
 		return CBombingOrders.GoesForBasedAircraft(order) ? wing.Stats[CUnitTotals.HardAttack].Raw : 0;

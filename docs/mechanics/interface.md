@@ -33,6 +33,12 @@ What a particular screen puts in its elements is that screen's own spec: `topbar
 - **Names are compared without regard to case, and a second element of a name takes the
   place of the first.** `confirmed` The first is leaked and nothing is said. The 58 files
   have no such pair at the top level; BlackICE has three.
+  **Ours:** an enhanced game reads `interface/openhoi/*.gui` after the rest, so a window
+  declared there takes the place of the original's of that name in this engine alone - how
+  a mod gives an enhanced game a list with more columns and leaves the original's as it was.
+  Such a replacement is not reported; a second declaration anywhere else still is
+  (`CGuiTypes.AddFile`). BlackICE's `shipbuilder.gui` and `airbuilder.gui` there are the
+  first (`builders.md`, section 3).
 - **In a quoted string a doubled backslash is one, and a single one is one too.**
   `measured` The files write paths as `"gfx\\interface\\x.dds"`, and here and there
   forget to double: `"gfx\mapitems\strategic_resources\\x.tga"`,

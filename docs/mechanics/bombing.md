@@ -279,6 +279,12 @@ section 10): against land units the target's softness is x (1 + `defender_softne
 is held to 1, and the attack it makes is x (1 + `tactical_attack`); against ships `sea_attack`
 is x (1 + `naval_attack`); against aircraft at their base nothing. `confirmed`
 
+**Ours, an enhanced game's: a wing strikes a submarine with its `sub_attack`** (2026-12-14, the user's list:
+"submarine attack to planes - make it so that CAGs have 0"), `[mod]` the unit file and a technology's block for
+the type, where the original takes its `sea_attack` for every ship. Never below nothing - BlackICE's CAG had -100,
+set to nought on the user's word - and x (1 + `naval_attack`) as `sea_attack` is. A ship at sea already strikes a
+submarine with its own (`navalcombat.md`, section 5).
+
 ## 7. What the bombs do to the province
 
 For every wing of the bombers, after its fire, in a bombing of any kind. `confirmed`.

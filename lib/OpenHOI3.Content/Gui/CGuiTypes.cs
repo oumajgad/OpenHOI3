@@ -287,7 +287,12 @@ public sealed class CGuiTypes
 				if (_types.ContainsKey(type.Name))
 				{
 					Replaced.Add(type.Name);
-					Complain(node.Line, $"'{type.Name}' is declared more than once at the top level; the later one is used");
+					// An enhanced game's own copy of one of the original's windows is meant to take its place
+					// (docs/mechanics/interface.md, section 2), so only a second declaration elsewhere is a mistake.
+					if (!IsEnhancedFile(file) || IsEnhancedFile(_types[type.Name].File))
+					{
+						Complain(node.Line, $"'{type.Name}' is declared more than once at the top level; the later one is used");
+					}
 				}
 				_types[type.Name] = type;
 			}

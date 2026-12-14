@@ -65,6 +65,8 @@ public static class CUnitCardText
 		("STRATEGIC_ATTACK", "strategic_attack", EHow.Sum), ("SOFT_ATTACK", "soft_attack", EHow.Sum),
 		("HARD_ATTACK", "hard_attack", EHow.Sum), ("TRANSPORT_CAPABILITY", "transport_capability", EHow.Sum),
 		("AIR_ATTACK", "air_attack", EHow.Sum), ("SEA_ATTACK", "sea_attack", EHow.Sum),
+		// An enhanced game's wing strikes a submarine with its sub_attack (bombing.md, section 6).
+		("SUB_ATTACK", "sub_attack", EHow.Sum),
 	};
 
 	private static readonly (string Key, string Statistic)[] LandSums =
@@ -144,9 +146,25 @@ public static class CUnitCardText
 			case EUnitBranch.Naval:
 				Row("RANGE", Fig(Made("range", EHow.Least), 0) + localise("KM"));
 				Row("DISTANCE", Fig(Made("distance", EHow.Best), 1) + localise("KM"));
+				// The torpedoes and the armour, after the rows the brigade card puts them after (navalcombat.md, 5.1).
+				void Own(string after)
+				{
+					foreach ((string anchor, string key, string statistic, bool km) in CBrigadeCardText.EnhancedShipRows)
+					{
+						if (anchor == after)
+						{
+							EHow how = statistic is Sim.Combat.CNavalWeapons.TorpedoAttack or Sim.Combat.CNavalWeapons.TorpedoDefence
+								? EHow.Sum
+								: EHow.Best;
+							Row(key, km ? Fig(Made(statistic, how), 1) + localise("KM") : Fig(Made(statistic, how), 2));
+						}
+					}
+				}
+				Own("DISTANCE");
 				foreach ((string key, string statistic, EHow how) in ShipRows)
 				{
 					Row(key, Fig(Made(statistic, how), 2));
+					Own(key);
 				}
 				break;
 			case EUnitBranch.Air:

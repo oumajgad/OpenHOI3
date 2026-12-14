@@ -3142,6 +3142,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   several fleets rolled once for each until one won**, 58 in a hundred for two and 73 for three, and then its
   submarines had it, all of them from the second round, so the choice takes most from an attack by several fleets. `NAVAL_COMBAT_SUB_SURPRISE_CHANCE` and
   `_BONUS` may want looking at.
+- **Torpedoes, armour at sea and the wings' sub attack are built, every figure nought** (2026-12-14,
+  `mechanics/navalcombat.md`, section 5.1; `bombing.md`, section 6): tested, never played with a figure given. **Left**:
+  BlackICE's figures and defines, the user's to choose; the build lists' columns (BlackICE's own copies of the two
+  windows in `interface/openhoi/`, `builders.md`, section 3) looked at and laid out by the user in the client, but
+  torpedo range's header icon still the distance column's; the AI weighs none of it in what it builds or how it fights; a technology of BlackICE's still gives the CAG
+  `sub_attack` 0.5 a level.
 - **The fix `hostile_threat` is built and not watched in play** (2026-12-06, `enhanced.md`, *What is built*;
   `mechanics/agents.md`, sections 7.6 and 8.2): measured by the second chance's rulings in a headless BlackICE game to
   1940, both arms, not by where the armies stand on the map. ~~Next, agreed the same day: garrisons stranded behind

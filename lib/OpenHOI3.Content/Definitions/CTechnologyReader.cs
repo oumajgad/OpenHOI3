@@ -317,7 +317,7 @@ public static class CTechnologyReader
 					};
 					type.Technologies.Add(technology);
 				}
-				CSubUnitStatsReader.Read(entry, stats, CSubUnitTypeReader.Statistics.Contains, adjusters.Contains,
+				CSubUnitStatsReader.Read(entry, stats, CSubUnitTypeReader.IsStatistic, adjusters.Contains,
 					other => Report(file, other.Line, $"{block.Key}: {entry.Key}: '{(other.IsBlock ? other.Key + " { }" : other.Key)}' " +
 						"is a key a technology gives a unit type that is not understood"),
 					(figure, text) => Report(file, figure.Line, $"{block.Key}: {text} is no number and was ignored"),

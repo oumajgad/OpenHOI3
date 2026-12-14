@@ -271,6 +271,43 @@ public class EnhancedOptionsTests
 	}
 
 	[Fact]
+	public void AWindowInAModsEnhancedInterfaceFolderTakesThePlaceOfTheOriginalsWithoutAWarning()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "openhoi3-enhrepl-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			Directory.CreateDirectory(Path.Combine(root, "interface", "openhoi"));
+			Directory.CreateDirectory(Path.Combine(root, "tfh", "common"));
+			File.WriteAllText(Path.Combine(root, "tfh", "common", "openhoi_enhanced.txt"), "");
+			File.WriteAllText(Path.Combine(root, "interface", "shipbuilder.gui"),
+				"guiTypes = { windowType = { name = \"build_ship_entry\" size = { x = 10 y = 10 }\n"
+				+ "instantTextBoxType = { name = \"sea_a\" position = { x = 176 y = 4 } } } }");
+			File.WriteAllText(Path.Combine(root, "interface", "openhoi", "shipbuilder.gui"),
+				"guiTypes = { windowType = { name = \"build_ship_entry\" size = { x = 10 y = 10 }\n"
+				+ "instantTextBoxType = { name = \"sea_a\" position = { x = 168 y = 4 } }\n"
+				+ "instantTextBoxType = { name = \"openhoi_torp_a\" position = { x = 190 y = 4 } } } }");
+			var warnings = new List<string>();
+
+			CGuiTypes enhanced = CGuiTypes.Load(OpenHOI3.Content.CDirectorySettings.At(root), warnings.Add);
+			CGuiWindowType? entry = enhanced.FindWindow("build_ship_entry");
+			Assert.NotNull(entry);
+			Assert.NotNull(entry!.Find<CGuiTextBoxType>("openhoi_torp_a"));
+			Assert.DoesNotContain(warnings, w => w.Contains("more than once"));
+
+			// A second declaration outside the folder is still a mistake.
+			File.WriteAllText(Path.Combine(root, "interface", "shipbuilder2.gui"),
+				"guiTypes = { windowType = { name = \"build_ship_entry\" size = { x = 10 y = 10 } } }");
+			warnings.Clear();
+			CGuiTypes.Load(OpenHOI3.Content.CDirectorySettings.At(root), warnings.Add);
+			Assert.Contains(warnings, w => w.Contains("more than once"));
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
+
+	[Fact]
 	public void AModsEnhancedLocalisationFolderIsReadOnlyWhereTheModeIsOnAndAfterTheRest()
 	{
 		string root = Path.Combine(Path.GetTempPath(), "openhoi3-enhloc-" + Guid.NewGuid().ToString("N"));

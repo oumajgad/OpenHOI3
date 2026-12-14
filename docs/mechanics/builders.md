@@ -122,7 +122,22 @@ with no decimals; `distance` as `distance * 100` with none; `speed` as above; `h
 `surf_d`, `air_d`, `sur_det`, `air_det`, `trans`, `range` and `off` with no decimals;
 `speed`; `sc`, `fc`, `ic` and `mp` with two; `time` whole.
 
-All `confirmed`. The three costs are `buildqueue.md`, section 2, for one of the type with
+**An enhanced game's columns** (`CBuilderLists`), shown where a mod's interface files
+declare the element and skipped where none does: a ship's `openhoi_torp_a`, `openhoi_torp_d`,
+`openhoi_ap` and `openhoi_armor` - `openhoi_torpedo_attack`, `openhoi_torpedo_defence`,
+`naval_ap_attack` and `naval_armor_value`, no decimals - and `openhoi_torp_dist`,
+`openhoi_torpedo_distance * 100` as `distance` (`navalcombat.md`, section 5.1); a wing's
+`openhoi_sub_a`, `sub_attack` (`bombing.md`, section 6). Their headers' tooltips are
+`OPENHOI_BUILD_TORP_A`, `_TORP_D`, `_TORP_DIST`, `BUILD_PIERCING`, `BUILD_ARMOR` and `BUILD_SUB_A`
+(section 11). BlackICE declares them in its own copies of the two windows,
+`interface/openhoi/shipbuilder.gui` and `airbuilder.gui` (`interface.md`, section 1), with the
+name column and the others narrowed so a list is as wide as before, the header row's and the
+rows' cells drawn again in a background and a row button of their own, torpedo icons of its
+own and narrower copies of the original's widest (`interface/builders.gfx`, whose sprites
+the original never uses), and the distance column's icon standing in for torpedo range.
+Ours, 2026-12-14, the user's list.
+
+The original's columns all `confirmed`. The three costs are `buildqueue.md`, section 2, for one of the type with
 the levels it would be built with - so the hundredth a level is in them.
 
 **Sorting.** A column's button is `sort_` and the column's element (`sort_sa`); `sort_prio`

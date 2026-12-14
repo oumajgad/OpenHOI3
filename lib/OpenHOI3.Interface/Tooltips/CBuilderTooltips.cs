@@ -70,7 +70,11 @@ public static class CBuilderTooltips
 		("sort_air_d", "BUILD_AIR_D"), ("sort_sur_det", "BUILD_SUR_DET"), ("sort_air_det", "BUILD_AIR_DET"),
 		("sort_sub_det", "BUILD_SUB_DET"), ("sort_visibi", "BUILD_VISI"), ("sort_trans", "BUILD_TRANS"),
 		("sort_range", "BUILD_RANGE"), ("sort_distance", "BUILD_DISTANCE"), ("sort_speed", "BUILD_SSPEED"),
-		("sort_hull", "BUILD_HULL"), ("sort_pos", "BUILD_POS"));
+		("sort_hull", "BUILD_HULL"), ("sort_pos", "BUILD_POS"),
+		// An enhanced game's torpedoes and armour, where the mod's window has their columns (navalcombat.md, 5.1).
+		("sort_openhoi_torp_a", "OPENHOI_BUILD_TORP_A"), ("sort_openhoi_torp_d", "OPENHOI_BUILD_TORP_D"),
+		("sort_openhoi_torp_dist", "OPENHOI_BUILD_TORP_DIST"), ("sort_openhoi_ap", "BUILD_PIERCING"),
+		("sort_openhoi_armor", "BUILD_ARMOR"));
 
 	/// <summary>The air builder's, whose surface defence alone takes a plain key for its name.</summary>
 	public static IReadOnlyDictionary<string, (string Text, string Delayed)> Air { get; } = With(Columns(
@@ -79,7 +83,9 @@ public static class CBuilderTooltips
 		("sort_air_a", "BUILD_AIR_A"), ("sort_air_d", "BUILD_AIR_D"), ("sort_sur_det", "BUILD_SUR_DET"),
 		("sort_air_det", "BUILD_AIR_DET"), ("sort_trans", "BUILD_TRANS"), ("sort_range", "BUILD_RANGE"),
 		("sort_speed", "BUILD_SSPEED"), ("sort_soft_a", "BUILD_SA"), ("sort_hard_a", "BUILD_HA"),
-		("sort_strat_a", "BUILD_STRAT_A"), ("sort_off", "BUILD_OFF_DD")),
+		("sort_strat_a", "BUILD_STRAT_A"), ("sort_off", "BUILD_OFF_DD"),
+		// An enhanced game's wing strikes a submarine with its sub_attack (bombing.md, section 6).
+		("sort_openhoi_sub_a", "BUILD_SUB_A")),
 		"sort_surf_d", ("SURFACE_DEFENCE", "BUILD_SURF_D_DRO"));
 
 	public static IReadOnlyDictionary<string, (string Text, string Delayed)> Brigade { get; } = Columns(

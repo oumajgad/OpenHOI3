@@ -30,6 +30,18 @@ public static class CSubUnitTypeReader
 		"transport_weight", "visibility",
 	};
 
+	/// <summary>
+	/// Whether a key of a unit type, or of a technology's block for one, is a figure: the original's, or one of this
+	/// engine's own that an enhanced game's sea battle asks for (<see cref="Sim.Combat.CNavalWeapons"/>) - held in any
+	/// game, and asked for in an enhanced one alone.
+	/// </summary>
+	public static bool IsStatistic(string key)
+	{
+		return Statistics.Contains(key) || OwnStatistics.Contains(key);
+	}
+
+	private static readonly HashSet<string> OwnStatistics = new(Sim.Combat.CNavalWeapons.Statistics, StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>The keys answered with yes or no.</summary>
 	private static readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase)
 	{
@@ -123,7 +135,7 @@ public static class CSubUnitTypeReader
 				};
 				void NotNumber(ClausewitzNode figure, string text) =>
 					Report(file, figure.Line, $"{text} is a figure of a unit type that is no number and was ignored");
-				CSubUnitStatsReader.Read(block, type.Stats, Statistics.Contains, adjusters.Contains,
+				CSubUnitStatsReader.Read(block, type.Stats, IsStatistic, adjusters.Contains,
 					entry => ReadOther(type, entry, file, amphibious,
 						other => Report(file, other.Line, $"{type.Key}: '{(other.IsBlock ? other.Key + " { }" : other.Key)}' is a key of a unit type that is not understood"),
 						NotNumber, enhanced, (at, message) => Report(file, at.Line, $"{type.Key}: {message}")),

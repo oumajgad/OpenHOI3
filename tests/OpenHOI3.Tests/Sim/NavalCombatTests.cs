@@ -730,6 +730,139 @@ public class NavalCombatTests
 		Assert.Equal(faithfulDraws, noDefenceDraws);
 	}
 
+	// --- an enhanced game's torpedoes and armour (navalcombat.md, section 5.1) ---
+
+	private static readonly OpenHOI3.Sim.Rules.CRules Enhanced = new(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>());
+
+	/// <summary>A destroyer against a destroyer at distance 1 each, every shot landing and no critical hit.</summary>
+	private static CCombat CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, bool enhanced)
+	{
+		state = State(out CCountry germany, out CCountry poland);
+		if (enhanced)
+		{
+			state.Rules.CopyFrom(Enhanced);
+		}
+		state.Defines.Set(CManpower.MilitarySection, CNavalFire.AvoidChance, CFixedPoint.Zero);
+		state.Defines.Set(CManpower.MilitarySection, CNavalFire.CriticalChance, CFixedPoint.Zero);
+		ours = Fleet(state, germany, Bight, Destroyer);
+		theirs = Fleet(state, poland, Bight, Destroyer);
+		CCombat combat = Battle(state, ours, theirs);
+		combat.Hour = 5;
+		foreach (CSubUnit ship in ours.SubUnits.Concat(theirs.SubUnits))
+		{
+			ship.Distance = CFixedPoint.One;
+			ship.Stats.Values.Set(CNavalBattle.Hull, CFixedPoint.FromInt(100));   // so that nothing sinks
+			ship.Stats.Values.Set(CNavalBattle.Positioning, CFixedPoint.One);    // so that no ship loses the enemy
+		}
+		CNavalModifiers.Apply(state, combat, combat.Attacker);
+		CNavalModifiers.Apply(state, combat, combat.Defender);
+		return combat;
+	}
+
+	[Fact]
+	public void AnEnhancedGamesTorpedoesFireInTheirRangeForTheDefinesRoundsAndAFaithfulGameHasNone()
+	{
+		long Hour(bool enhanced, string torpedoes, string range, out CCombatSide side, out CSubUnit ship, int hours = 1)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.Rounds, CFixedPoint.FromInt(2));
+			ship = ours.SubUnits[0];
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.Parse(torpedoes));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse(range));
+			state.Random.Seed(11);
+			for (int hour = 0; hour < hours; hour++)
+			{
+				CNavalFire.Attack(state, combat, combat.Attacker);
+			}
+			side = combat.Attacker;
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		long guns = Hour(true, "0", "0", out _, out _);
+		Assert.True(guns > 0);
+		// A faithful game reads nothing of the figures.
+		Assert.Equal(guns, Hour(false, "20", "0.1", out CCombatSide faithful, out _));
+		Assert.Empty(faithful.TorpedoRounds);
+		// In range - 1 and 1 within 10 - the torpedoes land on top of the guns, the round counted.
+		Assert.True(Hour(true, "20", "0.1", out CCombatSide side, out CSubUnit ship) > guns);
+		Assert.Equal(1, side.TorpedoRounds[ship]);
+		// Out of range - 1 and 1 beyond 1 - they do not, and nothing is counted.
+		Assert.Equal(guns, Hour(true, "20", "0.01", out CCombatSide outOfRange, out _));
+		Assert.Empty(outOfRange.TorpedoRounds);
+		// Three hours with the define's two rounds: fired in two of them and no more.
+		Hour(true, "20", "0.1", out CCombatSide spent, out CSubUnit spentShip, hours: 3);
+		Assert.Equal(2, spent.TorpedoRounds[spentShip]);
+	}
+
+	[Fact]
+	public void AnEnhancedGamesTorpedoDefenceAvoidsTorpedoesAtItsOwnChance()
+	{
+		long Torpedoes(string defence)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChance, CFixedPoint.FromInt(99));
+			ours.SubUnits[0].Stats.Values.Set(CNavalFire.SeaAttack, CFixedPoint.Zero);
+			ours.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+			ours.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.1"));
+			theirs.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoDefence, CFixedPoint.Parse(defence));
+			state.Random.Seed(5);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		// A ship with torpedoes and no guns still picks its target and fires them.
+		long open = Torpedoes("0");
+		Assert.True(open > 0);
+		// Meeting all twenty at 99 in a hundred, next to nothing lands.
+		Assert.True(Torpedoes("1000") < open);
+	}
+
+	[Fact]
+	public void AnEnhancedGamesShipWithTorpedoesLeftClosesInsideHalfItsReach()
+	{
+		CSubUnit Moved(bool enhanced)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced);
+			CSubUnit ship = ours.SubUnits[0];
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(5));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.05"));
+			// Inside half its reach of 20 with a target in reach, out of its torpedo range of 5.
+			ship.Distance = CFixedPoint.FromInt(5);
+			theirs.SubUnits[0].Distance = CFixedPoint.FromInt(10);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return ship;
+		}
+
+		// The original's ship holds where it is; one with torpedoes comes in by a quarter of its speed.
+		Assert.Equal(CFixedPoint.FromInt(5), Moved(false).Distance);
+		Assert.True(Moved(true).Distance < CFixedPoint.FromInt(5));
+	}
+
+	[Fact]
+	public void AnEnhancedGamesArmourTakesTheDefinesShareOffAGunsHitThatDoesNotPierceIt()
+	{
+		long Damage(bool enhanced, string armour, out long draws)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.DeflectionStrength, CFixedPoint.Parse("0.5"));
+			ours.SubUnits[0].Stats.Values.Set(CNavalWeapons.Piercing, CFixedPoint.FromInt(5));
+			theirs.SubUnits[0].Stats.Values.Set(CNavalWeapons.Armour, CFixedPoint.Parse(armour));
+			state.Random.Seed(3);
+			long before = state.Random.Draws;
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			draws = state.Random.Draws - before;
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		long pierced = Damage(true, "5", out long piercedDraws);
+		// Armour above the piercing: half of each hit kept, the rolls the same.
+		long deflected = Damage(true, "6", out long deflectedDraws);
+		Assert.Equal(piercedDraws, deflectedDraws);
+		Assert.True(deflected < pierced && deflected >= pierced / 2 - 10);
+		// A faithful game reads no armour at sea.
+		Assert.Equal(pierced, Damage(false, "6", out _));
+	}
+
 	[Fact]
 	public void AShipWithNoTargetRunsInAndOneBreakingAwayDrawsOff()
 	{

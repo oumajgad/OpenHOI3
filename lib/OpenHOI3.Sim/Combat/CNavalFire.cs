@@ -69,13 +69,17 @@ public static class CNavalFire
 		System.Collections.Generic.Dictionary<CSubUnit, long>? met = state.Rules.Chooses(Rules.EChoice.SeaDefenceCounts)
 			? new System.Collections.Generic.Dictionary<CSubUnit, long>()
 			: null;
+		// An enhanced game's torpedo defence: the torpedo shots each ship has met this hour, counted apart from the guns'.
+		var torpedoesMet = new System.Collections.Generic.Dictionary<CSubUnit, long>();
 
 		foreach (CUnit fleet in side.Units)
 		{
 			foreach (CSubUnit ship in fleet.SubUnits)
 			{
 				CSubUnit? target = null;
-				if (ship.Stats[SeaAttack].Raw == 0 || ship.Organisation.Raw < 1)
+				// An enhanced game's ship with torpedoes and no guns picks a target as one with guns does.
+				bool armed = ship.Stats[SeaAttack].Raw != 0 || CNavalWeapons.HasTorpedoes(state, ship);
+				if (!armed || ship.Organisation.Raw < 1)
 				{
 					ship.TargetId = 0;
 				}
@@ -85,9 +89,17 @@ public static class CNavalFire
 					if (target is not null)
 					{
 						Fire(state, combat, side, fleet, ship, target, theirPenalty, met);
+						if (CNavalWeapons.WantsTorpedoes(state, side, ship, target)
+							&& CNavalWeapons.InTorpedoRange(state, ship, target))
+						{
+							FireTorpedoes(state, combat, side, fleet, ship, target, theirPenalty, torpedoesMet);
+						}
 					}
 				}
-				Move(state, fleet, ship, target is not null, ourSpeed, other);
+				// One with torpedoes left closes on a target out of their range, where a gun alone would hold.
+				bool closing = target is not null && CNavalWeapons.WantsTorpedoes(state, side, ship, target)
+					&& !CNavalWeapons.InTorpedoRange(state, ship, target);
+				Move(state, fleet, ship, target is not null, ourSpeed, other, closing);
 			}
 		}
 		CNavalDisengage.CountHour(state, combat, side);
@@ -202,12 +214,90 @@ public static class CNavalFire
 			}
 			strength = defines[CManpower.MilitarySection, StrengthDamage].Raw * strength / CFixedPoint.Scale;
 			organisation = defines[CManpower.MilitarySection, OrganisationDamage].Raw * organisation / CFixedPoint.Scale;
+			// An enhanced game's armour: a shooter whose piercing is below the target's armour has a share of each taken off.
+			if (CNavalWeapons.Deflects(state, ship, target))
+			{
+				strength = CNavalWeapons.Deflected(state, strength, CNavalWeapons.DeflectionStrength);
+				organisation = CNavalWeapons.Deflected(state, organisation, CNavalWeapons.DeflectionOrganisation);
+			}
 			// A convoy's ships hardly hurt a raider and rattle it twice as much.
 			if (combat.IsConvoyBattle && !side.IsAttacker)
 			{
 				strength = strength * CFixedPoint.Scale / ConvoyStrengthDivisor;
 				organisation *= 2;
 			}
+
+			target.PendingOrganisationDamage += organisation;
+			target.PendingStrengthDamage += strength;
+			CDamageTrace.Shot(state, combat, fleet, target, strength, organisation);
+			if (target.Strength.Raw - target.PendingStrengthDamage < 0)
+			{
+				target.SunkById = ship.Id;
+				if (target.IsPride)
+				{
+					Events.COnActions.PrideSunk(state, target, ship);
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// An enhanced game's torpedoes: one ship's torpedo shots of the hour at the target its guns fired at, in its torpedo
+	/// range, the round counted once for it. Their own dice and critical hit where the defines give them, the gun's
+	/// where not; the target's torpedo defence met as its sea defence is, counted apart; the hull counting less by
+	/// <see cref="CNavalWeapons.HullIgnored"/>; no armour. See <c>docs/mechanics/navalcombat.md</c>, section 5.1.
+	/// </summary>
+	private static void FireTorpedoes(CGameState state, CCombat combat, CCombatSide side, CUnit fleet, CSubUnit ship,
+		CSubUnit target, long theirPenalty, System.Collections.Generic.Dictionary<CSubUnit, long> met)
+	{
+		CDefines defines = state.Defines;
+		string military = CManpower.MilitarySection;
+		side.TorpedoRounds[ship] = side.TorpedoRounds.TryGetValue(ship, out int fired) ? fired + 1 : 1;
+
+		long figure = ship.CombatAttack.Raw * ship.Stats[CNavalWeapons.TorpedoAttack].Raw / CFixedPoint.Scale;
+		long shots = figure / CFixedPoint.Scale;
+		if (state.Random.Next(100) < figure % CFixedPoint.Scale * 100000 / CFixedPoint.Scale / CFixedPoint.Scale)
+		{
+			shots++;
+		}
+
+		long Either(string torpedo, string gun) =>
+			CNavalWeapons.Define(state, torpedo) is > 0 and var own ? own : defines[military, gun].Raw;
+		long organisationDefine = Either(CNavalWeapons.OrganisationDice, OrganisationDice);
+		long strengthDefine = Either(CNavalWeapons.StrengthDice, StrengthDice);
+		long better = Math.Min(CNavalWeapons.Define(state, CNavalWeapons.AvoidChance), MostAvoidChance);
+		long flat = Math.Min(defines[military, AvoidChance].Raw, MostAvoidChance);
+		long defence = target.Stats[CNavalWeapons.TorpedoDefence].Raw * target.CombatDefence.Raw / CFixedPoint.Scale;
+		long ignored = Math.Clamp(CNavalWeapons.Define(state, CNavalWeapons.HullIgnored), 0, CFixedPoint.Scale);
+		long hull = target.Stats[CNavalBattle.Hull].Raw * (CFixedPoint.Scale - ignored) / CFixedPoint.Scale;
+
+		for (; shots > 0; shots--)
+		{
+			if (target.Strength.Raw - target.PendingStrengthDamage < 0)
+			{
+				break;
+			}
+			int organisationDie = Die(state, organisationDefine, OrganisationDiceForPenalty, theirPenalty);
+			int strengthDie = Die(state, strengthDefine, StrengthDiceForPenalty, theirPenalty);
+			int spare = state.Random.Next();
+			long avoid = CDefendedShots.Meets(target, defence, met, spare) ? better : flat;
+			if (state.Random.Next(100) < avoid / CFixedPoint.Scale)
+			{
+				continue;
+			}
+			long organisation = (state.Random.Next(Math.Max(organisationDie, 1)) + 1) * (long)CFixedPoint.Scale;
+			long strength = (state.Random.Next(Math.Max(strengthDie, 1)) + 1) * (long)CFixedPoint.Scale;
+			if (state.Random.Next(100) < CNavalWeapons.Define(state, CNavalWeapons.CriticalChance) / CFixedPoint.Scale)
+			{
+				strength = CNavalWeapons.Define(state, CNavalWeapons.CriticalDamage) * strength / CFixedPoint.Scale;
+			}
+			if (hull > 0)
+			{
+				strength = strength * CFixedPoint.Scale / hull;
+				organisation = organisation * CFixedPoint.Scale / hull;
+			}
+			strength = defines[military, StrengthDamage].Raw * strength / CFixedPoint.Scale;
+			organisation = defines[military, OrganisationDamage].Raw * organisation / CFixedPoint.Scale;
 
 			target.PendingOrganisationDamage += organisation;
 			target.PendingStrengthDamage += strength;
@@ -245,7 +335,7 @@ public static class CNavalFire
 	/// fleet is breaking away, opens the distance by half its speed over its hull.
 	/// </summary>
 	private static void Move(CGameState state, CUnit fleet, CSubUnit ship, bool hasTarget, long ourSpeed,
-		CCombatSide other)
+		CCombatSide other, bool closingForTorpedoes = false)
 	{
 		long speed = ship.Stats[MaximumSpeed].Raw * CFixedPoint.Scale / 2000;
 		long distance;
@@ -261,7 +351,7 @@ public static class CNavalFire
 			}
 			if (hasTarget)
 			{
-				if (ship.Distance.Raw <= CNavalTargets.ReachNow(state, ship) * CFixedPoint.Scale / 2000)
+				if (!closingForTorpedoes && ship.Distance.Raw <= CNavalTargets.ReachNow(state, ship) * CFixedPoint.Scale / 2000)
 				{
 					speed = 0;
 				}

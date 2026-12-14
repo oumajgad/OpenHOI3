@@ -822,6 +822,27 @@ public class BombingTests
 	}
 
 	[Fact]
+	public void AnEnhancedGamesWingStrikesASubmarineWithItsSubAttackNeverBelowNothing()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		CUnit bombers = Air(state, germany, Berlin, Tactical);
+		bombers.Order = EUnitOrder.NavalStrike;
+		CSubUnit wing = bombers.SubUnits[0];
+		var boat = new CSubUnitType("submarine", EUnitBranch.Naval);
+		boat.Flags[CShipCensus.SubmarineFlag] = true;
+		var submarine = new CSubUnit(boat);
+		wing.Stats.Values.Set(CNavalTargets.SubAttack, CFixedPoint.FromInt(7));
+
+		// The original's: the sea attack of three, whatever the ship.
+		Assert.Equal(3000, CBomberFire.AttackOf(state, bombers, wing, submarine));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Assert.Equal(7000, CBomberFire.AttackOf(state, bombers, wing, submarine));
+		// BlackICE's CAG had -100: nothing, not less.
+		wing.Stats.Values.Set(CNavalTargets.SubAttack, CFixedPoint.FromInt(-100));
+		Assert.Equal(0, CBomberFire.AttackOf(state, bombers, wing, submarine));
+	}
+
+	[Fact]
 	public void TheBombersLeadersSofteningTheirTacticalAndTheirNavalAttackComeIntoWhatIsFired()
 	{
 		CGameState state = State(out CCountry germany, out CCountry poland);

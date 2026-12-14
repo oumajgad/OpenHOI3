@@ -5,6 +5,7 @@ using System.Text;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -36,6 +37,20 @@ public static class CBrigadeCardText
 		("SHORE_BOMBARDMENT", "shore_bombardment"), ("HULL", "hull"), ("POSITIONING", "positioning"),
 		("TRANSPORT_CAPABILITY", "transport_capability"), ("AMPH_INVASION_SPEED_BONUS", "amphibious_invasion_speed"),
 		("AMPH_INVASION_DEFENCE_BONUS", "amphibious_invasion_defence"), ("CARRIER_CAPACITY", "carrier_size"),
+	};
+
+	/// <summary>
+	/// An enhanced game's rows of a ship's card, each after the row it follows and on where the mod's localisation has
+	/// its key: the torpedoes and the armour (<c>docs/mechanics/navalcombat.md</c>, section 5.1). The two of armour are
+	/// the land's keys and words.
+	/// </summary>
+	public static readonly (string After, string Key, string Statistic, bool Km)[] EnhancedShipRows =
+	{
+		("DISTANCE", "OPENHOI_TORPEDO_DISTANCE", CNavalWeapons.TorpedoDistance, true),
+		("SEA_DEFENCE", "OPENHOI_TORPEDO_DEFENCE", CNavalWeapons.TorpedoDefence, false),
+		("SEA_ATTACK", "OPENHOI_TORPEDO_ATTACK", CNavalWeapons.TorpedoAttack, false),
+		("SHORE_BOMBARDMENT", "AP_ATTACK", CNavalWeapons.Piercing, false),
+		("SHORE_BOMBARDMENT", "ARMOR_VALUE", CNavalWeapons.Armour, false),
 	};
 
 	private static readonly (string Key, string Statistic)[] AirRows =
@@ -148,15 +163,37 @@ public static class CBrigadeCardText
 			case EUnitBranch.Naval:
 				Row("RANGE", Fig("range", 0) + localise("KM"));
 				Row("DISTANCE", Fig("distance", 1) + localise("KM"));
+				// An enhanced game's torpedoes and armour, each where the mod's localisation has its row's key.
+				void Own(string after)
+				{
+					if (!state.Rules.Enhanced)
+					{
+						return;
+					}
+					foreach ((string anchor, string key, string statistic, bool km) in EnhancedShipRows)
+					{
+						if (anchor == after && find(key) is { } label)
+						{
+							rows.Add((label, km ? Fig(statistic, 1) + localise("KM") : Fig(statistic, 2)));
+						}
+					}
+				}
+				Own("DISTANCE");
 				foreach ((string key, string statistic) in ShipRows)
 				{
 					Row(key, Fig(statistic, 2));
+					Own(key);
 				}
 				break;
 			case EUnitBranch.Air:
 				foreach ((string key, string statistic) in AirRows)
 				{
 					Row(key, Fig(statistic, 2));
+					// An enhanced game's wing strikes a submarine with its sub_attack (bombing.md, section 6).
+					if (key == "SEA_ATTACK" && state.Rules.Enhanced)
+					{
+						Row("SUB_ATTACK", Fig(CNavalTargets.SubAttack, 2));
+					}
 				}
 				break;
 		}

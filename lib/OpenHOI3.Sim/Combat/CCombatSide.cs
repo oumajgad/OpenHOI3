@@ -66,6 +66,12 @@ public sealed class CCombatSide
 	/// </summary>
 	public HashSet<CSubUnit> SurprisedShips { get; } = new();
 
+	/// <summary>
+	/// An enhanced game's torpedoes: in how many rounds of this battle each ship has fired them. See
+	/// <see cref="CNavalWeapons"/>.
+	/// </summary>
+	public Dictionary<CSubUnit, int> TorpedoRounds { get; } = new();
+
 	/// <summary>Bombers of ships: whether they had their surprise in the round before this one.</summary>
 	public bool HadAirSurprise { get; set; }
 

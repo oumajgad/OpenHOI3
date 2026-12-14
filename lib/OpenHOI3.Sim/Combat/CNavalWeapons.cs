@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using OpenHOI3.Sim.Economy;
+using OpenHOI3.Sim.Units;
+
+namespace OpenHOI3.Sim.Combat;
+
+/// <summary>
+/// An enhanced game's torpedoes and armour at sea, the user's list of 2026-12-14: a ship's torpedo attack, defence and
+/// range, its armour piercing and its armour, each its type's with what its technologies add, and the defines that
+/// tune them. The original has none of it, and a faithful game asks nothing here. See
+/// <c>docs/mechanics/navalcombat.md</c>, section 5.1.
+/// </summary>
+public static class CNavalWeapons
+{
+	/// <summary>The keys of a unit type's figures, which a technology's block for the type adds to.</summary>
+	public const string TorpedoAttack = "openhoi_torpedo_attack";
+	public const string TorpedoDefence = "openhoi_torpedo_defence";
+	public const string TorpedoDistance = "openhoi_torpedo_distance";
+	public const string Piercing = "naval_ap_attack";
+	public const string Armour = "naval_armor_value";
+
+	/// <summary>The figures of this engine's own a unit type and a technology may give.</summary>
+	public static IReadOnlyCollection<string> Statistics { get; } = new[] { TorpedoAttack, TorpedoDefence, TorpedoDistance, Piercing, Armour };
+
+	/// <summary>The defines, each in the section <c>military</c>, nought where a mod gives none.</summary>
+	public const string Rounds = "OPENHOI_TORPEDO_ROUNDS";
+	public const string StrengthDice = "OPENHOI_TORPEDO_STR_DICE_SIZE";
+	public const string OrganisationDice = "OPENHOI_TORPEDO_ORG_DICE_SIZE";
+	public const string CriticalChance = "OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_CHANCE";
+	public const string CriticalDamage = "OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_MUL";
+	public const string HullIgnored = "OPENHOI_TORPEDO_HULL_IGNORED";
+	public const string AvoidChance = "OPENHOI_TORPEDO_CHANCE_TO_AVOID_HIT";
+	public const string DeflectionStrength = "OPENHOI_SEA_ARMOR_DEFLECTION_STR";
+	public const string DeflectionOrganisation = "OPENHOI_SEA_ARMOR_DEFLECTION_ORG";
+
+	/// <summary>A define of the section <c>military</c>, in thousandths, nought where none is given.</summary>
+	public static long Define(CGameState state, string name)
+	{
+		return state.Defines.Has(CManpower.MilitarySection, name) ? state.Defines[CManpower.MilitarySection, name].Raw : 0;
+	}
+
+	/// <summary>Whether a ship can fire torpedoes at all: an enhanced game's ship with a torpedo attack.</summary>
+	public static bool HasTorpedoes(CGameState state, CSubUnit ship)
+	{
+		return state.Rules.Enhanced && ship.Stats[TorpedoAttack].Raw > 0;
+	}
+
+	/// <summary>
+	/// Whether a ship has torpedoes left in this battle: fewer rounds fired than <see cref="Rounds"/> allows, nought being
+	/// no limit.
+	/// </summary>
+	public static bool HasRoundsLeft(CGameState state, CCombatSide side, CSubUnit ship)
+	{
+		long rounds = Define(state, Rounds) / CFixedPoint.Scale;
+		return rounds <= 0 || !side.TorpedoRounds.TryGetValue(ship, out int fired) || fired < rounds;
+	}
+
+	/// <summary>A ship's torpedo range now: its figure a hundred times over, by the rain as its guns' reach is.</summary>
+	public static long TorpedoReachNow(CGameState state, CSubUnit ship)
+	{
+		long reach = CNavalBattle.Reach(ship);
+		if (reach <= 0)
+		{
+			return 0;
+		}
+		return ship.Stats[TorpedoDistance].Raw * 100 * CNavalTargets.ReachNow(state, ship) / reach;
+	}
+
+	/// <summary>Whether the target is in the ship's torpedo range: their two distances together no more than it.</summary>
+	public static bool InTorpedoRange(CGameState state, CSubUnit ship, CSubUnit target)
+	{
+		return ship.Distance.Raw + target.Distance.Raw <= TorpedoReachNow(state, ship);
+	}
+
+	/// <summary>
+	/// Whether a ship would fire torpedoes at the target but for the distance: one with a torpedo attack and rounds left,
+	/// at a target that is no submarine. Such a ship closes on its target out of range (<see cref="CNavalFire"/>).
+	/// </summary>
+	public static bool WantsTorpedoes(CGameState state, CCombatSide side, CSubUnit ship, CSubUnit? target)
+	{
+		return target is not null && HasTorpedoes(state, ship) && !CShipCensus.IsSubmarine(target)
+			&& HasRoundsLeft(state, side, ship);
+	}
+
+	/// <summary>
+	/// Whether a gun's shot is deflected by the target's armour: an enhanced game's, where the shooter's armour piercing is
+	/// below the target's armour.
+	/// </summary>
+	public static bool Deflects(CGameState state, CSubUnit shooter, CSubUnit target)
+	{
+		return state.Rules.Enhanced && shooter.Stats[Piercing].Raw < target.Stats[Armour].Raw;
+	}
+
+	/// <summary>What is left of a deflected shot's damage once the define's share is taken away, never below nothing.</summary>
+	public static long Deflected(CGameState state, long damage, string define)
+	{
+		long share = Math.Clamp(Define(state, define), 0, CFixedPoint.Scale);
+		return damage * (CFixedPoint.Scale - share) / CFixedPoint.Scale;
+	}
+}
