@@ -88,7 +88,14 @@ public static class CNavalFire
 					target = CNavalTargets.Pick(state, combat, side, other, ship);
 					if (target is not null)
 					{
-						Fire(state, combat, side, fleet, ship, target, theirPenalty, met);
+						// An enhanced game's ship with torpedoes may have picked a target its guns do not reach
+						// (CNavalTargets.Collect), and its guns hold their fire at it. Any other ship fires as the original's
+						// does, at a target it kept from the hour before however far off.
+						if (!CNavalWeapons.HasTorpedoes(state, ship)
+							|| ship.Distance.Raw + target.Distance.Raw <= CNavalTargets.ReachNow(state, ship))
+						{
+							Fire(state, combat, side, fleet, ship, target, theirPenalty, met);
+						}
 						if (CNavalWeapons.WantsTorpedoes(state, side, ship, target)
 							&& CNavalWeapons.InTorpedoRange(state, ship, target))
 						{

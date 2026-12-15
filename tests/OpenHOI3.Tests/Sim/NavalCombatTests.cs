@@ -777,6 +777,43 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void AShipWithTorpedoesLeftPicksATargetInTheirRangeBeyondItsGunsAndItsGunsHoldTheirFire()
+	{
+		long Hours(string guns, string torpedoes, int hours, out CCombatSide side, out CSubUnit ship)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.Rounds, CFixedPoint.FromInt(1));
+			ship = ours.SubUnits[0];
+			// Twenty apart: beyond guns that reach 5, within torpedoes that reach 35.
+			ship.Distance = CFixedPoint.FromInt(10);
+			theirs.SubUnits[0].Distance = CFixedPoint.FromInt(10);
+			ship.Stats.Values.Set(CNavalBattle.FiringDistance, CFixedPoint.Parse("0.05"));
+			ship.Stats.Values.Set(CNavalFire.SeaAttack, CFixedPoint.Parse(guns));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.Parse(torpedoes));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.35"));
+			state.Random.Seed(11);
+			for (int hour = 0; hour < hours; hour++)
+			{
+				ship.Distance = CFixedPoint.FromInt(10);   // held where it is, whatever it closed by
+				CNavalFire.Attack(state, combat, combat.Attacker);
+			}
+			side = combat.Attacker;
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		// Guns alone see nothing that far off, and nothing is hit.
+		Assert.Equal(0, Hours("20", "0", 1, out _, out CSubUnit gunsOnly));
+		Assert.Equal(0, gunsOnly.TargetId);
+		// With torpedoes the target is picked and hit by them alone: the guns' figure changes nothing.
+		long torpedoes = Hours("0", "20", 1, out CCombatSide side, out CSubUnit ship);
+		Assert.True(torpedoes > 0);
+		Assert.Equal(1, side.TorpedoRounds[ship]);
+		Assert.Equal(torpedoes, Hours("20", "20", 1, out _, out _));
+		// Its rounds spent, the second hour adds nothing: the target it may keep is still beyond its guns.
+		Assert.Equal(torpedoes, Hours("20", "20", 2, out _, out _));
+	}
+
+	[Fact]
 	public void AnEnhancedGamesTorpedoesFireInTheirRangeForTheDefinesRoundsAndAFaithfulGameHasNone()
 	{
 		long Hour(bool enhanced, string torpedoes, string range, out CCombatSide side, out CSubUnit ship, int hours = 1)

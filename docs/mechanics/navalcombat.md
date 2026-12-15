@@ -429,6 +429,12 @@ it has fired torpedoes in fewer rounds of this battle than `OPENHOI_TORPEDO_ROUN
 The round counts once for each ship that fired a torpedo in it. **A ship with torpedoes left closes on its target**:
 where it has one and is out of its torpedo range, it comes in by a quarter of its speed even inside half its reach,
 where a gun alone would hold. A ship with a torpedo attack and no `sea_attack` picks a target as one with guns does.
+**A ship with torpedoes left looks as far as they reach** (the user's word, 2026-12-15): where it picks a fresh target
+(section 4) it takes in a ship that is no submarine and is within the longer of its guns' reach and its torpedo range,
+and **its guns hold their fire at a target beyond their reach** - a ship with no torpedo attack fires at whatever it
+picked, as the original's does at a target kept from the hour before. Its rounds spent, it looks as far as its guns
+again. Until then a ship picked only within its guns' reach, so a submarine whose torpedoes reach 35 and guns 5 found
+nothing to fire at.
 The rounds a ship has fired are held on the side and are not in the save, as the surprise is not (`enhanced.md`,
 *A whole game's replay*).
 
