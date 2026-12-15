@@ -835,6 +835,34 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void ATorpedoNotMetByDefenceMissesAtItsOwnDefineAndAtTheGunsWhereNoneIsGiven()
+	{
+		long Torpedoes(string? atNoDefence, string flat)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true);
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.AvoidChance, CFixedPoint.Parse(flat));
+			if (atNoDefence is not null)
+			{
+				state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChanceAtNoDefence, CFixedPoint.Parse(atNoDefence));
+			}
+			ours.SubUnits[0].Stats.Values.Set(CNavalFire.SeaAttack, CFixedPoint.Zero);
+			ours.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+			ours.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.1"));
+			state.Random.Seed(5);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		// No define of the torpedoes' own: the guns' miss chance, nought here, lets every torpedo land.
+		long landing = Torpedoes(null, "0");
+		Assert.True(landing > 0);
+		// Their own define at 99 takes the place of the guns' nought.
+		Assert.True(Torpedoes("99", "0") < landing);
+		// And their own at nought takes the place of the guns' 99: the same as all landing.
+		Assert.Equal(landing, Torpedoes("0", "99"));
+	}
+
+	[Fact]
 	public void AnEnhancedGamesShipWithTorpedoesLeftClosesInsideHalfItsReach()
 	{
 		CSubUnit Moved(bool enhanced)

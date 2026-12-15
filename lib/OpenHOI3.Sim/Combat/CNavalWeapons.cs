@@ -30,7 +30,23 @@ public static class CNavalWeapons
 	public const string CriticalChance = "OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_CHANCE";
 	public const string CriticalDamage = "OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_MUL";
 	public const string HullIgnored = "OPENHOI_TORPEDO_HULL_IGNORED";
-	public const string AvoidChance = "OPENHOI_TORPEDO_CHANCE_TO_AVOID_HIT";
+	/// <summary>
+	/// The chance a torpedo met by the target's torpedo defence misses: the torpedoes' <c>BASE_CHANCE_TO_AVOID_HIT</c>,
+	/// and that define's where a mod gives none.
+	/// </summary>
+	public const string AvoidChance = "OPENHOI_TORPEDO_BASE_CHANCE_TO_AVOID_HIT";
+	/// <summary>
+	/// The chance any other torpedo misses: the torpedoes' <c>CHANCE_TO_AVOID_HIT_AT_NO_DEF</c>, and that define's where
+	/// a mod gives none.
+	/// </summary>
+	public const string AvoidChanceAtNoDefence = "OPENHOI_TORPEDO_CHANCE_TO_AVOID_HIT_AT_NO_DEF";
+
+	/// <summary>A define of the section <c>military</c> in thousandths, or another's where a mod does not give it.</summary>
+	public static long DefineOr(CGameState state, string name, string otherwise)
+	{
+		string military = CManpower.MilitarySection;
+		return state.Defines.Has(military, name) ? state.Defines[military, name].Raw : state.Defines[military, otherwise].Raw;
+	}
 	public const string DeflectionStrength = "OPENHOI_SEA_ARMOR_DEFLECTION_STR";
 	public const string DeflectionOrganisation = "OPENHOI_SEA_ARMOR_DEFLECTION_ORG";
 

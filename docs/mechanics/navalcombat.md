@@ -417,8 +417,11 @@ it has fired torpedoes in fewer rounds of this battle than `OPENHOI_TORPEDO_ROUN
         the two dice, as a gun's, but OPENHOI_TORPEDO_STR_DICE_SIZE and OPENHOI_TORPEDO_ORG_DICE_SIZE for
             NAVAL_COMBAT_STR_DICE_SIZE and NAVAL_COMBAT_ORG_DICE_SIZE where they are not nought
         the shot the target can still meet with its openhoi_torpedo_defence (as sea_defence is met, section 5,
-            counted apart from it):  avoided at OPENHOI_TORPEDO_CHANCE_TO_AVOID_HIT
-        any other:                   avoided at CHANCE_TO_AVOID_HIT_AT_NO_DEF
+            counted apart from it):  avoided at OPENHOI_TORPEDO_BASE_CHANCE_TO_AVOID_HIT,
+                                     BASE_CHANCE_TO_AVOID_HIT where the mod does not give it
+        any other:                   avoided at OPENHOI_TORPEDO_CHANCE_TO_AVOID_HIT_AT_NO_DEF,
+                                     CHANCE_TO_AVOID_HIT_AT_NO_DEF where the mod does not give it
+        (a define given as nought is nought: every such torpedo lands; each capped at 99 as the guns' are)
         strength x OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_MUL on roll(100) < OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_CHANCE
         both / (hull x (1 - OPENHOI_TORPEDO_HULL_IGNORED)), then the two DAMAGE_MODIFIERs as a gun's
         no armour is asked
