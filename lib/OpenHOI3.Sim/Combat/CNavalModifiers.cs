@@ -19,7 +19,6 @@ public static class CNavalModifiers
 	public const string SurpriseChance = "NAVAL_COMBAT_SUB_SURPRISE_CHANCE";
 	public const string SurpriseBonus = "NAVAL_COMBAT_SUB_SURPRISE_BONUS";
 	public const string SurpriseRounds = "NAVAL_COMBAT_SUB_SURPRISE_ROUNDS";
-	public const string SurprisePerShip = "OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP";
 	/// <summary>
 	/// An enhanced game's three defines, a mod's choice: the chance in a hundred the surprise loses for each submarine of
 	/// the attacking side past <see cref="SurpriseSubmarinesFree"/>, and the least it comes to,
@@ -209,7 +208,6 @@ public static class CNavalModifiers
 	}
 
 	/// <summary>
-	/// One submarine's own surprise, under <see cref="Rules.EChoice.SubSurprisePerShip"/>: in the first round an attacking submarine
 	/// The chance in a hundred, in thousandths, that a side's surprise roll succeeds: <c>NAVAL_COMBAT_SUB_SURPRISE_CHANCE</c>,
 	/// and in an enhanced game that gives <see cref="SurpriseLostPerSubmarine"/>, that less so much for each of the
 	/// side's submarines past <see cref="SurpriseSubmarinesFree"/> - counted in every fleet of the side as it rolls -
@@ -243,7 +241,7 @@ public static class CNavalModifiers
 	}
 
 	/// <summary>
-	/// One submarine's own surprise, under <see cref="SurprisePerShip"/>: in the first round an attacking submarine
+	/// One submarine's own surprise, under <see cref="Rules.EChoice.SubSurprisePerShip"/>: in the first round an attacking submarine
 	/// rolls <c>NAVAL_COMBAT_SUB_SURPRISE_CHANCE</c> for itself, in the order of its fleet and its fleet's place on the
 	/// side; one that wins keeps the bonus for the rounds <c>NAVAL_COMBAT_SUB_SURPRISE_ROUNDS</c> allows, as the side
 	/// keeps it in the original's rule, and the rest never have it in that battle - nor has a submarine that joins after

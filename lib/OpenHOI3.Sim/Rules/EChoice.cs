@@ -182,4 +182,12 @@ public enum EChoice
 	/// holder's own hinterland goes by it too, once the front cuts it off (docs/mechanics/war.md, section 11).
 	/// </summary>
 	StrandedLandBlocks,
+
+	/// <summary>
+	/// A fleet with submarines may start a battle with any fleet it finds, however many screens that fleet has. The
+	/// original's holds it off a fleet with more screens than its submarines over
+	/// <c>OPENHOI_SUB_ATTACK_SUBS_PER_SCREEN</c>, three, so a pack is nearly always the one found
+	/// (<c>docs/mechanics/navalcombat.md</c>, section 1). A rule of ours and no mending of the original's.
+	/// </summary>
+	SubsIgnoreScreens,
 }

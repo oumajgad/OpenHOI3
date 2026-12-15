@@ -60,12 +60,11 @@ public static class CNavalSpotting
 	}
 
 	/// <summary>
-	/// An enhanced game's two defines, a mod's choice. The first says whether a fleet with submarines is held off a fleet
-	/// with too many screens at all - nought for no, and the original's yes where it is not given or the game is
-	/// faithful. The second, how many of its submarines it takes for each of the other fleet's screens - the original's
-	/// 3 where it is not given or the game is faithful; nought or less is no such rule too.
+	/// An enhanced game's define, a mod's choice: how many of a fleet's submarines it takes for each of the other fleet's
+	/// screens before it may start a battle with it - the original's 3 where it is not given or the game is faithful;
+	/// nought or less is no such rule. The choice <see cref="Rules.EChoice.SubsIgnoreScreens"/> drops the rule whatever
+	/// the define.
 	/// </summary>
-	public const string ScreensHoldOffSubmarines = "OPENHOI_SUB_ATTACK_SCREENS_RULE";
 	public const string SubmarinesPerScreen = "OPENHOI_SUB_ATTACK_SUBS_PER_SCREEN";
 
 	/// <summary>
@@ -76,7 +75,7 @@ public static class CNavalSpotting
 	{
 		string military = CManpower.MilitarySection;
 		bool enhanced = state.Rules.Enhanced;
-		if (enhanced && state.Defines.Has(military, ScreensHoldOffSubmarines) && state.Defines[military, ScreensHoldOffSubmarines].Raw == 0)
+		if (state.Rules.Chooses(Rules.EChoice.SubsIgnoreScreens))
 		{
 			return false;
 		}

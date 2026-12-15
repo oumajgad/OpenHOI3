@@ -504,8 +504,8 @@ Begun 2026-11-21; as of 2026-11-27.
   `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP = 1`, the choice `sub_surprise_per_ship` a day later - each attacking submarine rolls the surprise
   for itself in a battle's first round, and only those that win have the bonus (`mechanics/navalcombat.md`, section
   3; *Sea* below). Each arm is tested, and a battle entered before its first round; seen in play on BlackICE, its
-  balance not tuned. **Two more, 2026-12-15**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0` - a fleet with submarines may
-  start a battle with any fleet, however many its screens - and `OPENHOI_SUB_ATTACK_SUBS_PER_SCREEN`, the
+  balance not tuned. **Two more, 2026-12-15**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choice `subs_ignore_screens`
+  the same evening - a fleet with submarines may start a battle with any fleet, however many its screens - and `OPENHOI_SUB_ATTACK_SUBS_PER_SCREEN`, the
   submarines it takes for each screen, 3 in the original's (`mechanics/navalcombat.md`, section 1). Tested; not seen
   in play. **And three, the same day**: `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SUB`, `_FREE_SUBS` and `_MIN` - the
   surprise chance less so many points for each attacking submarine past the free ones, never under the least

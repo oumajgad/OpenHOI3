@@ -828,15 +828,14 @@ public class NavalCombatTests
 		// Nought: no such rule.
 		enhanced.Defines.Set(CManpower.MilitarySection, CNavalSpotting.SubmarinesPerScreen, CFixedPoint.Zero);
 		Assert.False(CNavalSpotting.SubmarinesHeldOff(enhanced, 1, 50));
-		// The switch at nought: no such rule, whatever the ratio; at one, the ratio's.
+		// The choice subs_ignore_screens: no such rule, whatever the ratio.
 		enhanced.Defines.Set(CManpower.MilitarySection, CNavalSpotting.SubmarinesPerScreen, CFixedPoint.FromInt(3));
-		enhanced.Defines.Set(CManpower.MilitarySection, CNavalSpotting.ScreensHoldOffSubmarines, CFixedPoint.Zero);
-		Assert.False(CNavalSpotting.SubmarinesHeldOff(enhanced, 1, 50));
-		enhanced.Defines.Set(CManpower.MilitarySection, CNavalSpotting.ScreensHoldOffSubmarines, CFixedPoint.One);
 		Assert.True(CNavalSpotting.SubmarinesHeldOff(enhanced, 9, 4));
-		// A faithful game reads nothing of either define.
+		enhanced.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.SubsIgnoreScreens }));
+		Assert.False(CNavalSpotting.SubmarinesHeldOff(enhanced, 1, 50));
+		// A faithful game reads nothing of the define.
 		faithful.Defines.Set(CManpower.MilitarySection, CNavalSpotting.SubmarinesPerScreen, CFixedPoint.Zero);
-		faithful.Defines.Set(CManpower.MilitarySection, CNavalSpotting.ScreensHoldOffSubmarines, CFixedPoint.Zero);
 		Assert.True(CNavalSpotting.SubmarinesHeldOff(faithful, 9, 4));
 	}
 

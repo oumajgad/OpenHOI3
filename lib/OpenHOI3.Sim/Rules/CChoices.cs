@@ -37,6 +37,7 @@ public static class CChoices
 		(EChoice.AirReserveRebase, "air_reserve_rebase"),
 		(EChoice.SimplifiedTerrainSea, "simplified_terrain_sea"),
 		(EChoice.StrandedLandBlocks, "stranded_land_blocks"),
+		(EChoice.SubsIgnoreScreens, "subs_ignore_screens"),
 	};
 
 	/// <summary>
@@ -50,6 +51,8 @@ public static class CChoices
 		("military", "OPENHOI_LONE_BRIGADE_TAKES_NO_PLACE", EChoice.LoneBrigadeTakesNoPlace),
 		("diplomacy", "OPENHOI_WAR_EXHAUSTION_TO_NEUTRALITY", EChoice.NoExhaustionToNeutrality),
 		("military", "OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP", EChoice.SubSurprisePerShip),
+		// A define of a day, 2026-12-15, given as 0 where the choice is named.
+		("military", "OPENHOI_SUB_ATTACK_SCREENS_RULE", EChoice.SubsIgnoreScreens),
 	};
 
 	/// <summary>
