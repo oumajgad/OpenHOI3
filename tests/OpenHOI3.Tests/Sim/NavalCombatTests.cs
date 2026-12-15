@@ -417,6 +417,37 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void AnEnhancedGamesSurpriseChanceLosesPointsForEachAttackingSubmarinePastTheFreeOnesToItsLeast()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseChance, CFixedPoint.FromInt(100));
+		CUnit wolves = Fleet(state, germany, Bight, Submarine, Submarine, Submarine, Submarine, Submarine, Destroyer);
+		CUnit more = Fleet(state, germany, Bight, Submarine, Submarine, Submarine, Submarine);
+		CUnit theirs = Fleet(state, poland, Bight, Destroyer);
+		CCombat combat = Battle(state, wolves, theirs);
+		combat.Attacker.Units.Add(more);
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseLostPerSubmarine, CFixedPoint.FromInt(5));
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseSubmarinesFree, CFixedPoint.FromInt(3));
+
+		// A faithful game reads nothing of the defines.
+		Assert.Equal(100_000, CNavalModifiers.SurpriseChanceFor(state, combat.Attacker));
+
+		state.Rules.CopyFrom(Enhanced);
+		// Nine submarines over both fleets, three free: six times five off - the destroyer counts for nothing.
+		Assert.Equal(70_000, CNavalModifiers.SurpriseChanceFor(state, combat.Attacker));
+		// Never below the least.
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseLostPerSubmarine, CFixedPoint.FromInt(20));
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseLeastChance, CFixedPoint.FromInt(10));
+		Assert.Equal(10_000, CNavalModifiers.SurpriseChanceFor(state, combat.Attacker));
+		// Nor raised to it from below.
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseChance, CFixedPoint.FromInt(5));
+		Assert.Equal(5_000, CNavalModifiers.SurpriseChanceFor(state, combat.Attacker));
+		// The defender's side has no submarines and loses nothing.
+		state.Defines.Set(CManpower.MilitarySection, CNavalModifiers.SurpriseChance, CFixedPoint.FromInt(100));
+		Assert.Equal(100_000, CNavalModifiers.SurpriseChanceFor(state, combat.Defender));
+	}
+
+	[Fact]
 	public void AnEnhancedGamesSubmarinesRollTheSurpriseEachForItselfWhereTheModAsks()
 	{
 		CGameState state = State(out CCountry germany, out CCountry poland);

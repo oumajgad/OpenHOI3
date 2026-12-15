@@ -201,6 +201,17 @@ nothing. In the original's order:
   `NAVAL_COMBAT_SUB_SURPRISE_ROUNDS` rounds - five times its attack on top, in the base game,
   at three chances in ten, for three hours.
 - **Ours, an enhanced game's choice `sub_surprise_per_ship`** (2026-12-13, the
+- **Ours, an enhanced game's three defines for a pack's size** (2026-12-15, the user's ask: "surprise chance drops
+  with the amount of subs in the battle", "minus points per sub above 3 subs"), `[defines]`, section `military`, a
+  mod's choice and no fix. Where `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SUB` is given, the chance every roll of the
+  side is made at - the fleets' or each submarine's - is
+
+      NAVAL_COMBAT_SUB_SURPRISE_CHANCE - _PER_SUB x (the side's submarines - _FREE_SUBS, never under nought)
+      never under OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_MIN, nor raised to it from below
+
+  the submarines counted over every fleet of the side as it rolls, `_FREE_SUBS` and `_MIN` nought where not given.
+  Without `_PER_SUB`, or in a faithful game, the chance is the define's (`CNavalModifiers.SurpriseChanceFor`).
+- **Ours, an enhanced game's define `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`** (2026-12-13, the
   user's ask: "rolled for each submarine separately so only few subs would get that bonus out of
   entire fleet"), `[mod: common/openhoi_enhanced.txt]`, named under `with` - a mod's choice and no
   fix, and until 2026-12-14 the define `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP`, which nothing

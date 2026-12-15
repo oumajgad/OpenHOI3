@@ -19,6 +19,16 @@ public static class CNavalModifiers
 	public const string SurpriseChance = "NAVAL_COMBAT_SUB_SURPRISE_CHANCE";
 	public const string SurpriseBonus = "NAVAL_COMBAT_SUB_SURPRISE_BONUS";
 	public const string SurpriseRounds = "NAVAL_COMBAT_SUB_SURPRISE_ROUNDS";
+	public const string SurprisePerShip = "OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP";
+	/// <summary>
+	/// An enhanced game's three defines, a mod's choice: the chance in a hundred the surprise loses for each submarine of
+	/// the attacking side past <see cref="SurpriseSubmarinesFree"/>, and the least it comes to,
+	/// <see cref="SurpriseLeastChance"/>. Without the first, or in a faithful game, the chance is the define's whatever
+	/// the count.
+	/// </summary>
+	public const string SurpriseLostPerSubmarine = "OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SUB";
+	public const string SurpriseSubmarinesFree = "OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_FREE_SUBS";
+	public const string SurpriseLeastChance = "OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_MIN";
 	public const string PrideBonus = "PRIDE_BONUS_EXP";
 	public const string WindModifier = "NAVALWINDSPEEDMODIFIER";
 	public const string RainModifier = "NAVALRAINMODIFIER";
@@ -40,7 +50,7 @@ public static class CNavalModifiers
 		bool surprised = side.HadSurprise;
 		side.HadSurprise = false;
 		bool perShip = SurpriseIsPerShip(state);
-		int surpriseChance = (int)(defines[CManpower.MilitarySection, SurpriseChance].Raw / CFixedPoint.Scale);
+		int surpriseChance = (int)(SurpriseChanceFor(state, side) / CFixedPoint.Scale);
 		bool withinRounds = combat.Hour < defines[CManpower.MilitarySection, SurpriseRounds].Raw / CFixedPoint.Scale;
 
 		foreach (CUnit fleet in side.Units)
@@ -200,6 +210,40 @@ public static class CNavalModifiers
 
 	/// <summary>
 	/// One submarine's own surprise, under <see cref="Rules.EChoice.SubSurprisePerShip"/>: in the first round an attacking submarine
+	/// The chance in a hundred, in thousandths, that a side's surprise roll succeeds: <c>NAVAL_COMBAT_SUB_SURPRISE_CHANCE</c>,
+	/// and in an enhanced game that gives <see cref="SurpriseLostPerSubmarine"/>, that less so much for each of the
+	/// side's submarines past <see cref="SurpriseSubmarinesFree"/> - counted in every fleet of the side as it rolls -
+	/// never below <see cref="SurpriseLeastChance"/>, nor raised to it from below.
+	/// </summary>
+	public static long SurpriseChanceFor(CGameState state, CCombatSide side)
+	{
+		string military = CManpower.MilitarySection;
+		long chance = state.Defines[military, SurpriseChance].Raw;
+		if (!state.Rules.Enhanced || !state.Defines.Has(military, SurpriseLostPerSubmarine))
+		{
+			return chance;
+		}
+		long submarines = 0;
+		foreach (CUnit fleet in side.Units)
+		{
+			foreach (CSubUnit ship in fleet.SubUnits)
+			{
+				if (CShipCensus.IsSubmarine(ship))
+				{
+					submarines++;
+				}
+			}
+		}
+		long free = state.Defines.Has(military, SurpriseSubmarinesFree)
+			? state.Defines[military, SurpriseSubmarinesFree].Raw / CFixedPoint.Scale
+			: 0;
+		long least = state.Defines.Has(military, SurpriseLeastChance) ? state.Defines[military, SurpriseLeastChance].Raw : 0;
+		long lowered = chance - Math.Max(0, submarines - free) * state.Defines[military, SurpriseLostPerSubmarine].Raw;
+		return Math.Max(lowered, Math.Min(chance, least));
+	}
+
+	/// <summary>
+	/// One submarine's own surprise, under <see cref="SurprisePerShip"/>: in the first round an attacking submarine
 	/// rolls <c>NAVAL_COMBAT_SUB_SURPRISE_CHANCE</c> for itself, in the order of its fleet and its fleet's place on the
 	/// side; one that wins keeps the bonus for the rounds <c>NAVAL_COMBAT_SUB_SURPRISE_ROUNDS</c> allows, as the side
 	/// keeps it in the original's rule, and the rest never have it in that battle - nor has a submarine that joins after
