@@ -53,6 +53,8 @@ that one**: a failed sighting of it ends the look, whoever else is there. Then, 
         change of base, a transport or an invasion                      -> no
     it has submarines, and the other has more screens than a third
         of them, cut to a whole number                                  -> no
+        (an enhanced game's: OPENHOI_SUB_ATTACK_SCREENS_RULE = 0 asks
+        nothing of it, OPENHOI_SUB_ATTACK_SUBS_PER_SCREEN for the 3)
     its country knows the sea province at level 9                       -> a battle
     the other fleet is in a battle already                              -> a battle
     the other fleet is under bombs (bombing.md)                         -> a battle
@@ -105,6 +107,13 @@ strike in July 1941 rolled once a ship where the original's rolled nothing.
   [exe; `reversing/findings/FINDINGS-liveread.md`, section 126]. Until 2026-11-18 ours asked
   the found fleet's order, which no fleet ever took a raider into a battle by. All of it is
   `navalmissions.md`, sections 3, 4 and 9.
+
+**Ours, an enhanced game's two defines for the submarines' rule** (2026-12-15, the user's ask, a mod's choice and no
+fix): `OPENHOI_SUB_ATTACK_SCREENS_RULE`, given as nought, lets a fleet with submarines start a battle whatever screens
+the other has; `OPENHOI_SUB_ATTACK_SUBS_PER_SCREEN` is how many submarines it takes for each screen, the original's 3
+where it is not given - fractions allowed, nought or less no rule. A faithful game reads neither
+(`CNavalSpotting.SubmarinesHeldOff`). Asked for because under the original's a pack of nine could start a battle only
+with a fleet of three screens or fewer, so it was nearly always the one found and never had the surprise (section 3).
 
 **The looking fleet's leaders' `spotting_chance`** multiplies each pair's figure, as one and
 the trait, down the fleet's chain of command (`leaders.md`, section 10).

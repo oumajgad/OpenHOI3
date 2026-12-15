@@ -504,7 +504,10 @@ Begun 2026-11-21; as of 2026-11-27.
   `OPENHOI_NAVAL_COMBAT_SUB_SURPRISE_PER_SHIP = 1`, the choice `sub_surprise_per_ship` a day later - each attacking submarine rolls the surprise
   for itself in a battle's first round, and only those that win have the bonus (`mechanics/navalcombat.md`, section
   3; *Sea* below). Each arm is tested, and a battle entered before its first round; seen in play on BlackICE, its
-  balance not tuned.
+  balance not tuned. **Two more, 2026-12-15**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0` - a fleet with submarines may
+  start a battle with any fleet, however many its screens - and `OPENHOI_SUB_ATTACK_SUBS_PER_SCREEN`, the
+  submarines it takes for each screen, 3 in the original's (`mechanics/navalcombat.md`, section 1). Tested; not seen
+  in play.
 - ✅ **The display lines after BiceLib's, 2026-11-26** - "Go ahead and build it", each put to the user first. What
   BiceLib writes in hard-coded English is written here **in the mod's words**: a line is on where the
   localisation has its key (`localisation/openhoi/`), so these are no fixes and need no switch -

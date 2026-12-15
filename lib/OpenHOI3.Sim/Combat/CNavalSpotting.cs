@@ -59,6 +59,37 @@ public static class CNavalSpotting
 		}
 	}
 
+	/// <summary>
+	/// An enhanced game's two defines, a mod's choice. The first says whether a fleet with submarines is held off a fleet
+	/// with too many screens at all - nought for no, and the original's yes where it is not given or the game is
+	/// faithful. The second, how many of its submarines it takes for each of the other fleet's screens - the original's
+	/// 3 where it is not given or the game is faithful; nought or less is no such rule too.
+	/// </summary>
+	public const string ScreensHoldOffSubmarines = "OPENHOI_SUB_ATTACK_SCREENS_RULE";
+	public const string SubmarinesPerScreen = "OPENHOI_SUB_ATTACK_SUBS_PER_SCREEN";
+
+	/// <summary>
+	/// Whether a fleet's submarines are too few for the other fleet's screens to start a battle with it: more screens than
+	/// the submarines over <see cref="SubmarinesPerScreen"/>, cut to a whole number - over three in the original's.
+	/// </summary>
+	public static bool SubmarinesHeldOff(CGameState state, int submarines, int screens)
+	{
+		string military = CManpower.MilitarySection;
+		bool enhanced = state.Rules.Enhanced;
+		if (enhanced && state.Defines.Has(military, ScreensHoldOffSubmarines) && state.Defines[military, ScreensHoldOffSubmarines].Raw == 0)
+		{
+			return false;
+		}
+		long perScreen = enhanced && state.Defines.Has(military, SubmarinesPerScreen)
+			? state.Defines[military, SubmarinesPerScreen].Raw
+			: 3 * CFixedPoint.Scale;
+		if (perScreen <= 0)
+		{
+			return false;
+		}
+		return screens > submarines * (long)CFixedPoint.Scale / perScreen;
+	}
+
 	/// <summary>Whether any land unit aboard a fleet is on the move or fighting.</summary>
 	private static bool HasBusyPassenger(CUnit fleet)
 	{
@@ -93,7 +124,7 @@ public static class CNavalSpotting
 		}
 		CShipCensus mine = CShipCensus.Of(ours);
 		CShipCensus other = CShipCensus.Of(theirs);
-		if (mine.Submarines > 0 && other.Screens > mine.Submarines / 3)
+		if (mine.Submarines > 0 && SubmarinesHeldOff(state, mine.Submarines, other.Screens))
 		{
 			return false;
 		}

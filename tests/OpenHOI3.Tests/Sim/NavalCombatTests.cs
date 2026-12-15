@@ -777,6 +777,39 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void SubmarinesStartABattleAgainstAsManyScreensAsTheDefineAllowsAndThreeEachWithoutIt()
+	{
+		CGameState faithful = State(out _, out _);
+		CGameState enhanced = State(out _, out _);
+		enhanced.Rules.CopyFrom(Enhanced);
+
+		// The original's: nine submarines may take on three screens, not four; eight only two.
+		Assert.False(CNavalSpotting.SubmarinesHeldOff(faithful, 9, 3));
+		Assert.True(CNavalSpotting.SubmarinesHeldOff(faithful, 9, 4));
+		Assert.True(CNavalSpotting.SubmarinesHeldOff(faithful, 8, 3));
+		// An enhanced game with no define is the same.
+		Assert.True(CNavalSpotting.SubmarinesHeldOff(enhanced, 9, 4));
+
+		// A define of 1.5: nine submarines take on six screens.
+		enhanced.Defines.Set(CManpower.MilitarySection, CNavalSpotting.SubmarinesPerScreen, CFixedPoint.Parse("1.5"));
+		Assert.False(CNavalSpotting.SubmarinesHeldOff(enhanced, 9, 6));
+		Assert.True(CNavalSpotting.SubmarinesHeldOff(enhanced, 9, 7));
+		// Nought: no such rule.
+		enhanced.Defines.Set(CManpower.MilitarySection, CNavalSpotting.SubmarinesPerScreen, CFixedPoint.Zero);
+		Assert.False(CNavalSpotting.SubmarinesHeldOff(enhanced, 1, 50));
+		// The switch at nought: no such rule, whatever the ratio; at one, the ratio's.
+		enhanced.Defines.Set(CManpower.MilitarySection, CNavalSpotting.SubmarinesPerScreen, CFixedPoint.FromInt(3));
+		enhanced.Defines.Set(CManpower.MilitarySection, CNavalSpotting.ScreensHoldOffSubmarines, CFixedPoint.Zero);
+		Assert.False(CNavalSpotting.SubmarinesHeldOff(enhanced, 1, 50));
+		enhanced.Defines.Set(CManpower.MilitarySection, CNavalSpotting.ScreensHoldOffSubmarines, CFixedPoint.One);
+		Assert.True(CNavalSpotting.SubmarinesHeldOff(enhanced, 9, 4));
+		// A faithful game reads nothing of either define.
+		faithful.Defines.Set(CManpower.MilitarySection, CNavalSpotting.SubmarinesPerScreen, CFixedPoint.Zero);
+		faithful.Defines.Set(CManpower.MilitarySection, CNavalSpotting.ScreensHoldOffSubmarines, CFixedPoint.Zero);
+		Assert.True(CNavalSpotting.SubmarinesHeldOff(faithful, 9, 4));
+	}
+
+	[Fact]
 	public void AShipWithTorpedoesLeftPicksATargetInTheirRangeBeyondItsGunsAndItsGunsHoldTheirFire()
 	{
 		long Hours(string guns, string torpedoes, int hours, out CCombatSide side, out CSubUnit ship)
