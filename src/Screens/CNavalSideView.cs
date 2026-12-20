@@ -44,15 +44,32 @@ public sealed class CNavalSideView : ICombatSideView
 		_shield = window.FindIcon("shield");
 		_leader = new CCombatLeaderView(window, context);
 		_positioning = window.FindTextBox("positioning");
-		// The side's tactic, where the game has tactics at sea and the mod declares the window of ours for it; with none
-		// declared nothing shows it.
-		string tacticWindow = CCombatViewText.NavalTacticWindow(side.IsAttacker);
-		if (CCombatViewText.HasTactics(state, side.Combat) && context.Types.FindWindow(tacticWindow) is not null
-			&& CGuiWindow.Create(context, tacticWindow) is { } tactics)
+		// The side's tactic, where the game has tactics at sea: in the half's own tactic_name and tactic_picture, as a land
+		// half has them - which a mod's own copy of the half in interface/openhoi/ gives it - or else in the window of ours
+		// the mod declares for it. With neither nothing shows it.
+		if (CCombatViewText.HasTactics(state, side.Combat))
 		{
-			window.AddChild(tactics);
-			_tacticName = tactics.FindTextBox("tactic_name");
-			_tacticPicture = tactics.FindIcon("tactic_picture");
+			_tacticName = window.TryFindElement("tactic_name") as CGuiTextBox;
+			_tacticPicture = window.TryFindElement("tactic_picture") as CGuiIcon;
+			string tacticWindow = CCombatViewText.NavalTacticWindow(side.IsAttacker);
+			if (_tacticName is null && _tacticPicture is null && context.Types.FindWindow(tacticWindow) is not null
+				&& CGuiWindow.Create(context, tacticWindow) is { } tactics)
+			{
+				window.AddChild(tactics);
+				_tacticName = tactics.FindTextBox("tactic_name");
+				_tacticPicture = tactics.FindIcon("tactic_picture");
+			}
+		}
+		else
+		{
+			// A half that has the elements in a game with no tactics at sea shows neither.
+			foreach (string name in new[] { "tactic_name", "tactic_picture" })
+			{
+				if (window.TryFindElement(name) is { } unused)
+				{
+					unused.Visible = false;
+				}
+			}
 		}
 		window.SetTooltips(element => CBattleTooltips.Side(context.Localisation.Localise, state, side.Combat, side, element),
 			"positioning", "leader_name", "tactic_name");

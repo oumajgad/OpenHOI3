@@ -278,12 +278,15 @@ a ship's guns and its type do not come into it.
   side: mission efficiency, poor screens and the submarines' surprise have theirs;
 - its two halves are `naval_l_combat_side` for the attacker and `naval_r_combat_side` for the
   defender, and it goes away when either side has no fleet left.
-- *Ours*, an enhanced game's: **where the game has tactics at sea and the mod's interface files declare the window
-  `openhoi_naval_tactic_l`** (the attacker's) **or `openhoi_naval_tactic_r`** (the defender's), it is hung on that half
-  at its own position, and its `tactic_name` and `tactic_picture` are filled as a land half's are (section 4), with
-  the same tooltip on the name. With neither declared the tactics are fought by and not shown. BlackICE declares the
-  name alone, below the leader's name, for want of room for the picture beside the ship list - placed by reading the
-  files, not yet looked at in play.
+- *Ours*, an enhanced game's: **where the game has tactics at sea** (`navalcombat.md`, section 3.1) a half's
+  `tactic_name` and `tactic_picture` are filled as a land half's are (section 4), with the same tooltip on the name.
+  The original's halves have neither; a mod gives them by its own copy of `naval_l_combat_side` and
+  `naval_r_combat_side` in `interface/openhoi/`, which takes the original's place in this engine alone
+  (`interface.md`, section 2). Where the half has neither, the window `openhoi_naval_tactic_l` (the attacker's) or
+  `openhoi_naval_tactic_r` (the defender's), where the mod declares it, is hung on the half at its own position and
+  its two elements are filled instead. With none of these the tactics are fought by and not shown; in a game with no
+  tactics at sea a half's two elements are hidden. BlackICE's copies put both at the land halves' places, beside the
+  arrow, and move the ships' label and list down by 80 - placed by reading the files, not yet looked at in play.
 
 **A half** has the flag and the leader as on land (section 4), and:
 

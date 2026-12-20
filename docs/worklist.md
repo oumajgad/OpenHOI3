@@ -3151,8 +3151,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **Tactics at sea are built, BlackICE's four placeholders weighing alike and doing nothing** (2026-12-20,
   `mechanics/navalcombat.md`, section 3.1): tested, never played. **Left**: the tactics themselves, their figures and
   triggers, the user's to choose, and `OPENHOI_NAVAL_TACTIC_SWAP_FREQUENCY` with them - a battle at sea seldom lasts the
-  land's 24 hours, so as it stands a side keeps its first pick; the battle window's tactic, the name alone and placed by
-  reading the files (`combatview.md`, section 10), to be looked at in the client and given its picture if room is made;
+  land's 24 hours, so as it stands a side keeps its first pick; the battle window's tactic, its name and picture placed by
+  reading the files in BlackICE's own copies of the halves (`combatview.md`, section 10), to be looked at in the client;
   a technology's tooltip lists what it adds to the land's tactics alone, and the Wiki's battle analysis and the
   playthrough record count a land battle's alone.
 - **The fix `hostile_threat` is built and not watched in play** (2026-12-06, `enhanced.md`, *What is built*;
