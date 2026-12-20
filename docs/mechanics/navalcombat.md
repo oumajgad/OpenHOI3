@@ -264,6 +264,43 @@ nothing. In the original's order:
 
 The difficulty setting is built since 2026-11-06 (`frontend.md`, section 4.3).
 
+### 3.1 Tactics - an enhanced game's
+
+*Ours*, the user's ask of 2026-12-20: "add tactics to naval combat - similar to land combat". The original's battles
+at sea have no tactics; nothing here is read from it, and a faithful game has none of this.
+
+**Where they come from.** `common/openhoi_naval_tactics.txt`, `[mod]`, read in an enhanced game alone
+(`CCombatTacticReader.ReadNaval`) - a file of ours, which the original never opens. Without it, or in a faithful game,
+a battle at sea has no tactics and makes no roll for them. Its blocks are a land tactic's (`landcombat.md`, section 11),
+numbered from 1 in the file's order apart from the land's: `base`, `aggressiveness`, `countered_by`, `picture`,
+`trigger`, `attacker` and `defender`. A battle at sea has no width and no pace, so `combat_width` and `movement_speed`
+are reported as keys not understood, and so are the conditions that ask of a front, reserves or brigades -
+`frontage_full`, `reserves`, `has_armour_unit` and `has_combined_arms` - which never hold. The rest of the land's
+conditions are asked as on land: `is_attacker`, `is_convoy`, `skill`, `skill_advantage`, `trait`, `terrain` (the
+sea's), `province_temperature`, `has_combat_modifier`. A technology adds to a tactic's weight under its name, as on
+land.
+
+**When and how.** Exactly as on land, by the same code: at the top of the hour, before the round is counted, where a
+side has none and again whenever the rounds fought are a whole number of `OPENHOI_NAVAL_TACTIC_SWAP_FREQUENCY` hours,
+`[defines]` section `military` - `TACTIC_SWAP_FREQUENCEY` where a mod gives none. The side whose highest ranked leader
+has less skill picks first and the other favours the tactic that counters it; the aggressiveness of the fleet's plan
+or its own; the fix `tactic_aggressiveness` and the choice `trait_surprise_chance` as on land; four rolls, or one more
+with a surprise. Both sides must still have a country in the fight.
+
+**What they do.** The two tactics are summed as on land - a tactic the other side's counters adds nothing - into what
+the attacker's hits and the defender's hits do more by. **Every hit of a ship, its guns' and its torpedoes', has its
+strength and organisation damage as rolled made `1 +` that much** - the attacking side's by the sum of the `attacker`
+figures, the defending side's by the `defender` ones - after the critical hit and before the hull, the armour and the
+convoy's divisor (`CNavalFire.ByTactics`). *Ours:* never below nought, where a land battle's damage can be driven
+below it. Nothing else of the battle is touched: the positioning, the targets, the distance and breaking off are as
+without tactics.
+
+**Shown** in the battle window where the mod declares a window of ours for it (`combatview.md`, section 10).
+
+**A save** keeps a side's tactic at sea under `openhoi_tactic`, its number in the file, a scalar the original passes
+over; the land's `tactic` key is a number among the land's. What the two tactics make of the battle is summed again on
+load, so a game saved and loaded fights on as it would have.
+
 ## 4. Who a ship shoots at
 
 `confirmed` (`FINDINGS-seabattle.md`, section 4). A ship with a `sea_attack` and any

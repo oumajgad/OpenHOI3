@@ -16,16 +16,35 @@ namespace OpenHOI3.Content.Definitions;
 /// The original logs a key it does not know and goes on. So does this; and a condition
 /// of a <c>trigger</c> that is not understood is reported and never holds, so that a
 /// tactic is not handed out on the strength of a test nothing made.
+///
+/// An enhanced game's tactics at sea are read from <c>common/openhoi_naval_tactics.txt</c> by the same rules
+/// (<see cref="ReadNaval"/>): a file of ours, which the original never opens. A battle at sea has no width and no pace, so
+/// <c>combat_width</c> and <c>movement_speed</c> are told there as keys not understood, and so are the conditions that ask
+/// of a front, reserves or brigades. <c>docs/mechanics/navalcombat.md</c>, section 3.1.
 /// </summary>
 public static class CCombatTacticReader
 {
 	private const string TacticFile = "common/combat_tactics.txt";
 
+	/// <summary>An enhanced game's tactics for a battle at sea.</summary>
+	public const string NavalTacticFile = "common/openhoi_naval_tactics.txt";
+
 	public static List<CCombatTactic> Read(CDirectorySettings directories, Action<string>? warn = null)
+	{
+		return ReadFile(directories, TacticFile, false, warn);
+	}
+
+	/// <summary>An enhanced game's tactics at sea, or none where no layer has the file.</summary>
+	public static List<CCombatTactic> ReadNaval(CDirectorySettings directories, Action<string>? warn = null)
+	{
+		return ReadFile(directories, NavalTacticFile, true, warn);
+	}
+
+	private static List<CCombatTactic> ReadFile(CDirectorySettings directories, string file, bool atSea, Action<string>? warn)
 	{
 		warn ??= CDiagnostics.Problem;
 		var tactics = new List<CCombatTactic>();
-		string path = directories.Resolve(TacticFile);
+		string path = directories.Resolve(file);
 		if (!File.Exists(path))
 		{
 			return tactics;
@@ -41,11 +60,12 @@ public static class CCombatTacticReader
 			warn(CDiagnostics.Located(path, 0, $"could not be read: {e.Message}"));
 			return tactics;
 		}
-		return Read(root, warn, path);
+		return Read(root, warn, path, atSea);
 	}
 
-	/// <summary>The tactics of a file already parsed.</summary>
-	public static List<CCombatTactic> Read(ClausewitzNode root, Action<string>? warn = null, string file = TacticFile)
+	/// <summary>The tactics of a file already parsed; <paramref name="atSea"/> for an enhanced game's at sea.</summary>
+	public static List<CCombatTactic> Read(ClausewitzNode root, Action<string>? warn = null, string file = TacticFile,
+		bool atSea = false)
 	{
 		warn ??= CDiagnostics.Problem;
 		var tactics = new List<CCombatTactic>();
@@ -82,13 +102,17 @@ public static class CCombatTacticReader
 				switch (key)
 				{
 					case "trigger" when entry.IsBlock:
-						condition = CCombatConditionReader.ReadGroup(entry, ECombatCondition.All, UnknownCondition);
+						condition = CCombatConditionReader.ReadGroup(entry, ECombatCondition.All, UnknownCondition, atSea);
 						break;
 					case "picture":
 						picture = entry.Value ?? "";
 						break;
 					case "countered_by":
 						counteredBy = entry.Value ?? "";
+						break;
+					case "combat_width" when atSea:
+					case "movement_speed" when atSea:
+						UnknownKey(entry, $"{entry.Key} (a land battle's)");
 						break;
 					case "base":
 					case "aggressiveness":

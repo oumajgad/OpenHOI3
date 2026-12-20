@@ -9,13 +9,34 @@ namespace OpenHOI3.Sim.Combat;
 /// How the two sides of a land battle come by their tactics, and what the tactics make
 /// of the battle. They are picked when it starts and again every so many hours, by
 /// weight; a tactic the other side's counters does nothing. See
-/// <c>docs/mechanics/landcombat.md</c>, section 11.
+/// <c>docs/mechanics/landcombat.md</c>, section 11. An enhanced game's battle at sea picks
+/// from tactics of its own by the same rules: <c>docs/mechanics/navalcombat.md</c>, section 3.1.
 /// </summary>
 public static class CCombatTactics
 {
 	public const string SwapFrequency = "TACTIC_SWAP_FREQUENCEY";
 	public const string CounterAdvantage = "INITIATIVE_PICK_COUNTER_ADVANTAGE_FACTOR";
 	public const string AggressivenessImpact = "AGGRESSIVNESS_SELECTION_IMPACT";
+
+	/// <summary>
+	/// An enhanced game's hours between two picks at sea, <c>[defines]</c> section <c>military</c>; the land's
+	/// <see cref="SwapFrequency"/> where a mod gives none.
+	/// </summary>
+	public const string NavalSwapFrequency = "OPENHOI_NAVAL_TACTIC_SWAP_FREQUENCY";
+
+	/// <summary>
+	/// The tactics a battle's sides pick from: a land battle's from <c>common/combat_tactics.txt</c>, a battle at sea's
+	/// from an enhanced game's <c>common/openhoi_naval_tactics.txt</c>, and none for any other.
+	/// </summary>
+	public static IReadOnlyList<CCombatTactic> Of(CGameState state, CCombat combat)
+	{
+		return combat.Kind switch
+		{
+			ECombatKind.Land => state.Tactics,
+			ECombatKind.Naval => state.NavalTactics,
+			_ => Array.Empty<CCombatTactic>(),
+		};
+	}
 
 	/// <summary>The skill of a side's highest ranked leader, or nothing: <see cref="CCombatLeaders"/>.</summary>
 	public static int LeaderSkill(CCombatSide side)
@@ -36,7 +57,7 @@ public static class CCombatTactics
 	/// </summary>
 	public static bool IsDue(CGameState state, CCombat combat)
 	{
-		if (state.Tactics.Count == 0)
+		if (Of(state, combat).Count == 0)
 		{
 			return false;
 		}
@@ -44,7 +65,10 @@ public static class CCombatTactics
 		{
 			return true;
 		}
-		long period = state.Defines[CManpower.MilitarySection, SwapFrequency].Raw / CFixedPoint.Scale;
+		string swap = combat.Kind == ECombatKind.Naval && state.Defines.Has(CManpower.MilitarySection, NavalSwapFrequency)
+			? NavalSwapFrequency
+			: SwapFrequency;
+		long period = state.Defines[CManpower.MilitarySection, swap].Raw / CFixedPoint.Scale;
 		return period > 0 && combat.Duration % period == 0;
 	}
 
@@ -138,7 +162,7 @@ public static class CCombatTactics
 		}
 		if (surprise > 0 && counter > 0 && state.Random.Next(1000) < surprise)
 		{
-			foreach (CCombatTactic tactic in state.Tactics)
+			foreach (CCombatTactic tactic in Of(state, combat))
 			{
 				if (tactic.Number == counter && Weight(state, combat, side, tactic, 0, 0, 0) > 0)
 				{
@@ -162,10 +186,11 @@ public static class CCombatTactics
 		int favoured, int skillDifference)
 	{
 		state.Random.Next();
-		var weights = new long[state.Tactics.Count];
-		for (int i = 0; i < state.Tactics.Count; i++)
+		IReadOnlyList<CCombatTactic> tactics = Of(state, combat);
+		var weights = new long[tactics.Count];
+		for (int i = 0; i < tactics.Count; i++)
 		{
-			weights[i] = Weight(state, combat, side, state.Tactics[i], aggressiveness, favoured, skillDifference);
+			weights[i] = Weight(state, combat, side, tactics[i], aggressiveness, favoured, skillDifference);
 		}
 
 		int roll = state.Random.Next();
@@ -193,7 +218,7 @@ public static class CCombatTactics
 			running += weights[i];
 			if (roll % total < running)
 			{
-				side.Tactic = state.Tactics[i];
+				side.Tactic = tactics[i];
 				return;
 			}
 		}

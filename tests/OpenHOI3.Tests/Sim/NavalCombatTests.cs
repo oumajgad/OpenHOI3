@@ -55,7 +55,8 @@ public class NavalCombatTests
 		return new CProvince(id, name, isSea: true) { CentreX = x, CentreY = 20, SeaIndex = seaIndex, Edges = edges };
 	}
 
-	private static CGameState State(out CCountry germany, out CCountry poland, bool atWar = true)
+	private static CGameState State(out CCountry germany, out CCountry poland, bool atWar = true,
+		IReadOnlyList<CCombatTactic>? navalTactics = null)
 	{
 		germany = new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" };
 		poland = new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" };
@@ -99,6 +100,7 @@ public class NavalCombatTests
 		{
 			MapWidth = 1000,
 			MapHeight = 1000,
+			NavalTactics = navalTactics ?? System.Array.Empty<CCombatTactic>(),
 		};
 	}
 
@@ -391,6 +393,99 @@ public class NavalCombatTests
 	}
 
 	// --- the hour ---
+
+	// --- an enhanced game's tactics at sea (navalcombat.md, section 3.1) ---
+
+	private static CCombatTactic NavalTactic(int number, string name, bool? attacker, string attack = "0", string defence = "0",
+		string counteredBy = "")
+	{
+		CCombatCondition? condition = null;
+		if (attacker is { } side)
+		{
+			condition = new CCombatCondition(ECombatCondition.All);
+			condition.Children.Add(new CCombatCondition(ECombatCondition.IsAttacker, side));
+		}
+		return new CCombatTactic(name, number)
+		{
+			Base = CFixedPoint.FromInt(10), Attacker = CFixedPoint.Parse(attack), Defender = CFixedPoint.Parse(defence),
+			CounteredBy = counteredBy, Condition = condition,
+		};
+	}
+
+	[Fact]
+	public void ASeaBattlePicksTacticsOnlyWhereTheGameHasThemAndAgainEverySoManyHours()
+	{
+		// With none - a faithful game always - nothing is picked and no roll made for it.
+		CGameState faithful = State(out CCountry germany, out CCountry poland);
+		CCombat plain = Battle(faithful, Fleet(faithful, germany, Bight, Destroyer), Fleet(faithful, poland, Bight, Destroyer));
+		Assert.False(CCombatTactics.IsDue(faithful, plain));
+		CNavalBattle.RunHour(faithful, plain);
+		Assert.Null(plain.Attacker.Tactic);
+		Assert.Null(plain.Defender.Tactic);
+
+		var tactics = new List<CCombatTactic>
+		{
+			NavalTactic(1, "naval_attack", attacker: true, attack: "0.5"),
+			NavalTactic(2, "naval_defend", attacker: false, defence: "0.25"),
+		};
+		CCombatTactics.Link(tactics);
+		CGameState state = State(out germany, out poland, navalTactics: tactics);
+		CCombat combat = Battle(state, Fleet(state, germany, Bight, Destroyer), Fleet(state, poland, Bight, Destroyer));
+		Assert.Same(tactics, CCombatTactics.Of(state, combat));
+		Assert.True(CCombatTactics.IsDue(state, combat));
+		// The pick makes four rolls, two for each side, as on land.
+		long before = state.Random.Draws;
+		CCombatTactics.Pick(state, combat);
+		Assert.Equal(before + 4, state.Random.Draws);
+		combat.Attacker.Tactic = null;
+		CNavalBattle.RunHour(state, combat);
+		Assert.Same(tactics[0], combat.Attacker.Tactic);
+		Assert.Same(tactics[1], combat.Defender.Tactic);
+		Assert.Equal(CFixedPoint.Parse("0.5"), combat.TacticAttacker);
+		Assert.Equal(CFixedPoint.Parse("0.25"), combat.TacticDefender);
+
+		// Again every OPENHOI_NAVAL_TACTIC_SWAP_FREQUENCY hours, the land's TACTIC_SWAP_FREQUENCEY where it is not given.
+		state.Defines.Set(CManpower.MilitarySection, CCombatTactics.SwapFrequency, CFixedPoint.FromInt(24));
+		Assert.False(CCombatTactics.IsDue(state, combat));
+		combat.Duration = 24;
+		Assert.True(CCombatTactics.IsDue(state, combat));
+		state.Defines.Set(CManpower.MilitarySection, CCombatTactics.NavalSwapFrequency, CFixedPoint.FromInt(4));
+		combat.Duration = 26;
+		Assert.False(CCombatTactics.IsDue(state, combat));
+		combat.Duration = 28;
+		Assert.True(CCombatTactics.IsDue(state, combat));
+		// A land battle picks from the land's tactics, of which this game has none.
+		var land = new CCombat(Bight, ECombatKind.Land);
+		Assert.Empty(CCombatTactics.Of(state, land));
+	}
+
+	[Fact]
+	public void ATacticAtSeaMakesASidesHitsDoMoreAndOneCounteredDoesNothing()
+	{
+		var tactics = new List<CCombatTactic>
+		{
+			NavalTactic(1, "naval_attack", attacker: true, attack: "0.5", counteredBy: "naval_counter"),
+			NavalTactic(2, "naval_counter", attacker: false, attack: "-2", defence: "0.25"),
+		};
+		CCombatTactics.Link(tactics);
+		CGameState state = State(out CCountry germany, out CCountry poland, navalTactics: tactics);
+		CCombat combat = Battle(state, Fleet(state, germany, Bight, Destroyer), Fleet(state, poland, Bight, Destroyer));
+
+		combat.Attacker.Tactic = tactics[0];
+		combat.Defender.Tactic = tactics[1];
+		CCombatTactics.SumEffects(combat);
+		// The attacker's is countered: only the defender's counts, on both sides' hits.
+		Assert.Equal(CFixedPoint.Parse("-2"), combat.TacticAttacker);
+		Assert.Equal(CFixedPoint.Parse("0.25"), combat.TacticDefender);
+		Assert.Equal(1250, CNavalFire.ByTactics(combat, combat.Defender, 1000));
+		// Never below nought.
+		Assert.Equal(0, CNavalFire.ByTactics(combat, combat.Attacker, 1000));
+
+		combat.Defender.Tactic = null;
+		CCombatTactics.SumEffects(combat);
+		Assert.Equal(1500, CNavalFire.ByTactics(combat, combat.Attacker, 1000));
+		Assert.Equal(1000, CNavalFire.ByTactics(combat, combat.Defender, 1000));
+	}
 
 	[Fact]
 	public void TheSubmarinesSurpriseIsRolledOnceAndHoldsThreeRounds()

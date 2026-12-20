@@ -113,6 +113,19 @@ public static class CNavalFire
 	}
 
 	/// <summary>
+	/// An enhanced game's tactics at sea: a hit's damage, as rolled, made more by what the two sides' tactics add to the
+	/// damage of this side's hits - their <c>attacker</c> for the attacking side, their <c>defender</c> for the
+	/// defending - as a land battle's are (<see cref="CCombatTactics.SumEffects"/>), never below nought, where a land
+	/// battle's may go below. Nothing without tactics, so a
+	/// faithful game's figure is the original's. <c>docs/mechanics/navalcombat.md</c>, section 3.1.
+	/// </summary>
+	public static long ByTactics(CCombat combat, CCombatSide side, long damage)
+	{
+		long added = (side.IsAttacker ? combat.TacticAttacker : combat.TacticDefender).Raw;
+		return added == 0 ? damage : damage * Math.Max(0, CFixedPoint.Scale + added) / CFixedPoint.Scale;
+	}
+
+	/// <summary>
 	/// A side's positioning comes up a step an hour while it is under what the side can
 	/// hold, which its leader's skill raises as it raises the positioning itself.
 	/// </summary>
@@ -213,6 +226,8 @@ public static class CNavalFire
 			{
 				strength = defines[CManpower.MilitarySection, CriticalDamage].Raw * strength / CFixedPoint.Scale;
 			}
+			strength = ByTactics(combat, side, strength);
+			organisation = ByTactics(combat, side, organisation);
 			long hull = target.Stats[CNavalBattle.Hull].Raw;
 			if (hull > 0)
 			{
@@ -298,6 +313,8 @@ public static class CNavalFire
 			{
 				strength = CNavalWeapons.Define(state, CNavalWeapons.CriticalDamage) * strength / CFixedPoint.Scale;
 			}
+			strength = ByTactics(combat, side, strength);
+			organisation = ByTactics(combat, side, organisation);
 			if (hull > 0)
 			{
 				strength = strength * CFixedPoint.Scale / hull;

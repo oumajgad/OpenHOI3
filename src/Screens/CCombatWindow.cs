@@ -228,11 +228,11 @@ public partial class CCombatWindow : Control
 		{
 			_width.Text = width;
 		}
-		// Which tactic counters which is a land battle's alone; and nobody is let out of a
-		// battle at sea in its first hours.
+		// Which tactic counters which is a land battle's - and an enhanced game's at sea, where the mod gives tactics
+		// there; and nobody is let out of a battle at sea in its first hours.
 		if (_indicator is not null)
 		{
-			_indicator.Visible = combat.Kind == ECombatKind.Land;
+			_indicator.Visible = CCombatViewText.HasTactics(state, combat);
 			_indicator.SetFrame(CCombatViewText.IndicatorFrame(combat));
 		}
 		if (_retreat is not null)

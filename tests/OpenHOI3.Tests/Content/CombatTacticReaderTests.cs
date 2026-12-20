@@ -119,4 +119,36 @@ public class CombatTacticReaderTests
 		Assert.Equal(CFixedPoint.Parse("1"), tactics[0].Base);
 		Assert.Contains(_warnings, warning => warning.Contains("more than once"));
 	}
+
+	[Fact]
+	public void An_enhanced_games_tactics_at_sea_take_the_lands_keys_but_its_width_pace_front_reserves_and_brigades()
+	{
+		List<CCombatTactic> tactics = CCombatTacticReader.Read(ClausewitzParser.Parse(@"
+			naval_one = { base = 10 picture = attack attacker = 0.1 defender = -0.05 countered_by = naval_two
+				trigger = { is_attacker = yes skill = 2 OR = { reserves = yes is_convoy = no } } }
+			naval_two = { base = 5 aggressiveness = 1 combat_width = 50 movement_speed = 0.5
+				trigger = { frontage_full = yes } }
+		"), _warnings.Add, CCombatTacticReader.NavalTacticFile, atSea: true);
+
+		Assert.Equal(2, tactics.Count);
+		Assert.Equal(CFixedPoint.Parse("0.1"), tactics[0].Attacker);
+		Assert.Equal(CFixedPoint.Parse("-0.05"), tactics[0].Defender);
+		Assert.Equal(2, tactics[0].CounteredByNumber);
+		// Nothing a battle at sea has not is kept, and each is told.
+		Assert.Equal(CFixedPoint.Zero, tactics[1].Width);
+		Assert.Equal(CFixedPoint.Zero, tactics[1].Speed);
+		Assert.Equal(4, _warnings.Count);
+		Assert.Contains(_warnings, warning => warning.StartsWith("common/openhoi_naval_tactics.txt:3: 'reserves = yes (a land battle's)'"));
+		Assert.Contains(_warnings, warning => warning.StartsWith("common/openhoi_naval_tactics.txt:4: 'combat_width (a land battle's)'"));
+		Assert.Contains(_warnings, warning => warning.StartsWith("common/openhoi_naval_tactics.txt:4: 'movement_speed (a land battle's)'"));
+		Assert.Contains(_warnings, warning => warning.StartsWith("common/openhoi_naval_tactics.txt:5: 'frontage_full = yes (a land battle's)'"));
+
+		// The same text read as a land battle's file tells nothing.
+		_warnings.Clear();
+		CCombatTacticReader.Read(ClausewitzParser.Parse(@"
+			naval_one = { base = 10 trigger = { OR = { reserves = yes is_convoy = no } } }
+			naval_two = { base = 5 combat_width = 50 movement_speed = 0.5 trigger = { frontage_full = yes } }
+		"), _warnings.Add);
+		Assert.Empty(_warnings);
+	}
 }

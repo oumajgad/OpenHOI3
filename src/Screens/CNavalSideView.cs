@@ -13,7 +13,9 @@ namespace OpenHOI3.Screens;
 /// One half of the window of a battle at sea: the original's
 /// <c>naval_l_combat_side</c> or <c>naval_r_combat_side</c>, with the side's flag, its
 /// leader, its positioning, and one list of every ship of every fleet on it. See
-/// <c>docs/mechanics/combatview.md</c>, section 12.
+/// <c>docs/mechanics/combatview.md</c>, section 12. In an enhanced game whose mod gives tactics at sea, the
+/// window of ours a mod's interface files declare for the side's tactic hangs on it
+/// (<see cref="CCombatViewText.NavalTacticWindow"/>), filled as a land battle's half's tactic is.
 /// </summary>
 public sealed class CNavalSideView : ICombatSideView
 {
@@ -26,7 +28,10 @@ public sealed class CNavalSideView : ICombatSideView
 	private readonly CCombatLeaderView _leader;
 	private readonly CGuiTextBox? _positioning;
 	private readonly List<CCombatShipEntry> _entries = new();
+	private readonly CGuiTextBox? _tacticName;
+	private readonly CGuiIcon? _tacticPicture;
 	private CCountryTag? _flag;
+	private CCombatTactic? _tactic;
 
 	private CNavalSideView(CGuiWindow window, CGuiContext context, CGameState state, CCombatSide side)
 	{
@@ -39,8 +44,18 @@ public sealed class CNavalSideView : ICombatSideView
 		_shield = window.FindIcon("shield");
 		_leader = new CCombatLeaderView(window, context);
 		_positioning = window.FindTextBox("positioning");
+		// The side's tactic, where the game has tactics at sea and the mod declares the window of ours for it; with none
+		// declared nothing shows it.
+		string tacticWindow = CCombatViewText.NavalTacticWindow(side.IsAttacker);
+		if (CCombatViewText.HasTactics(state, side.Combat) && context.Types.FindWindow(tacticWindow) is not null
+			&& CGuiWindow.Create(context, tacticWindow) is { } tactics)
+		{
+			window.AddChild(tactics);
+			_tacticName = tactics.FindTextBox("tactic_name");
+			_tacticPicture = tactics.FindIcon("tactic_picture");
+		}
 		window.SetTooltips(element => CBattleTooltips.Side(context.Localisation.Localise, state, side.Combat, side, element),
-			"positioning", "leader_name");
+			"positioning", "leader_name", "tactic_name");
 		Update();
 	}
 
@@ -68,6 +83,19 @@ public sealed class CNavalSideView : ICombatSideView
 		{
 			_flag = flag;
 			_shield?.SetCountry(country);
+		}
+
+		// A side with no tactic keeps what it showed, as on land.
+		if (_side.Tactic is { } tactic && !ReferenceEquals(tactic, _tactic))
+		{
+			_tactic = tactic;
+			Set(_tacticName, CCombatViewText.TacticName(_context.Localisation.Localise, _side));
+			string picture = CCombatViewText.TacticPicture(_side);
+			if (picture.Length != 0 && _context.Textures.Exists(picture)
+				&& _context.Textures.LoadFromGamePath(picture) is { } texture)
+			{
+				_tacticPicture?.ShowPicture(texture);
+			}
 		}
 	}
 

@@ -22,7 +22,7 @@ public class SaveCombatTests
 	private static readonly CCountryTag Ger = new("GER");
 	private static readonly CCountryTag Pol = new("POL");
 
-	private static CGameState State(out Dictionary<int, CUnit> units)
+	private static CGameState State(out Dictionary<int, CUnit> units, IReadOnlyList<CCombatTactic>? navalTactics = null)
 	{
 		var germany = new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" };
 		var poland = new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" };
@@ -47,6 +47,7 @@ public class SaveCombatTests
 				[alpini.Key] = alpini, [infantry.Key] = infantry, [destroyer.Key] = destroyer, [bomber.Key] = bomber,
 			},
 			Tactics = new[] { new CCombatTactic("basic_attack", 1), new CCombatTactic("basic_defend", 2) },
+			NavalTactics = navalTactics ?? System.Array.Empty<CCombatTactic>(),
 			Terrains = new[] { new CTerrain("plains", isWater: false, default) },
 		};
 		var made = new Dictionary<int, CUnit>();
@@ -288,5 +289,33 @@ public class SaveCombatTests
 		var sea = new CCombat(3, ECombatKind.Naval);
 		sea.Defender.Add(fleet);
 		Assert.Equal(CFixedPoint.One, sea.Defender.Size["destroyer"]);
+	}
+
+	[Fact]
+	public void An_enhanced_games_tactic_at_sea_is_kept_under_a_key_of_ours()
+	{
+		var tactics = new[]
+		{
+			new CCombatTactic("naval_one", 1),
+			new CCombatTactic("naval_two", 2),
+		};
+		CGameState state = State(out Dictionary<int, CUnit> units, tactics);
+		var report = new CSaveReport();
+		Read(state, units, """
+			naval_combat = { location = 3 day = 2 duration = 2
+				attacker = { dice = 4 losses = 0.000 size = { 0 0 0 0 0 } openhoi_tactic = 2 positioning = 0.560 }
+				defender = { dice = 5 losses = 0.000 size = { 0 0 0 0 0 } openhoi_tactic = 7 positioning = 0.300 } }
+			""", report);
+
+		CCombat combat = Assert.Single(state.Combats);
+		Assert.Same(tactics[1], combat.Attacker.Tactic);
+		Assert.Null(combat.Defender.Tactic);
+		Assert.Contains(("naval_combat side", "a tactic at sea of no number known, 7"), report.UnreadKeys.Keys);
+
+		var writer = new CSaveTextWriter();
+		writer.OpenRoot();
+		CSaveCombats.Write(writer, state);
+		Assert.Contains("\t\t\topenhoi_tactic=2\r\n", writer.Text);
+		Assert.DoesNotContain("\ttactic=", writer.Text);
 	}
 }

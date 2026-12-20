@@ -273,6 +273,13 @@ public static class CNavalBattle
 	public static bool RunHour(CGameState state, CCombat combat)
 	{
 		CCombatWarStamp.Stamp(state, combat);
+		// An enhanced game's tactics at sea, where the mod gives any, picked where the land's are: before the round is
+		// counted. With none - a faithful game always - nothing is due and no roll is made.
+		if (CCombatTactics.IsDue(state, combat))
+		{
+			CCombatTactics.Pick(state, combat);
+			CBattleTrace.Picked(state, combat);
+		}
 		combat.Duration++;
 		if (combat.Hour == CCombat.NotStarted)
 		{

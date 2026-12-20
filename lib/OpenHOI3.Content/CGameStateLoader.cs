@@ -204,6 +204,10 @@ public static class CGameStateLoader
 			CombinedArmsGroups = CCombinedArmsReader.Read(directories, warn),
 			Terrains = map.Terrains,
 			Tactics = CCombatTacticReader.Read(directories, warn),
+			// A battle at sea has tactics in an enhanced game alone, and there only where the mod gives the file.
+			NavalTactics = Rules.CRulesReader.IsEnhanced(directories)
+				? CCombatTacticReader.ReadNaval(directories, warn)
+				: new List<Sim.Combat.CCombatTactic>(),
 			Traits = traits,
 			GainableTraits = CGainableTraitReader.Read(directories, traits, warn),
 			NameTexts = ReadNameTexts(localisation, unitTypes.Values),

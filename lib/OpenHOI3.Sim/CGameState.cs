@@ -257,6 +257,13 @@ public sealed class CGameState
 	/// </summary>
 	public IReadOnlyList<CCombatTactic> Tactics { get; init; } = Array.Empty<CCombatTactic>();
 
+	/// <summary>
+	/// An enhanced game's tactics for a battle at sea, from a mod's <c>common/openhoi_naval_tactics.txt</c>, in the
+	/// file's order from 1; none in a faithful game, whose battles at sea have none. <c>docs/mechanics/navalcombat.md</c>,
+	/// section 3.1.
+	/// </summary>
+	public IReadOnlyList<CCombatTactic> NavalTactics { get; init; } = Array.Empty<CCombatTactic>();
+
 	/// <summary>The words a new unit's name is made of once its country's lists run out.</summary>
 	public CUnitNameTexts NameTexts { get; init; } = new();
 

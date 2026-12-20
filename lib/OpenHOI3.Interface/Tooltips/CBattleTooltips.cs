@@ -32,7 +32,7 @@ public static class CBattleTooltips
 				return Text(localise("COMBAT_WIDTH"));
 			case "retreat_button":
 				return Text(localise("COMBAT_RETREAT"));
-			case "combat_attack_indicator" when combat.Kind == ECombatKind.Land:
+			case "combat_attack_indicator" when CCombatViewText.HasTactics(state, combat):
 				return Text(localise(CCombatViewText.IndicatorFrame(combat) switch
 				{
 					CCombatViewText.DefenderCountered => "DEFENDER_COUNTERED",
@@ -44,15 +44,15 @@ public static class CBattleTooltips
 		}
 	}
 
-	/// <summary>A side's half: a fleet's positioning, its tactic on land, and its leader.</summary>
+	/// <summary>A side's half: a fleet's positioning, its tactic - on land, and at sea where an enhanced game has tactics there - and its leader.</summary>
 	public static CTooltip Side(Func<string, string> localise, CGameState state, CCombat combat, CCombatSide side, string element)
 	{
 		switch (element)
 		{
 			case "positioning":
 				return Text(localise("FLEET_POSITIONING"));
-			case "tactic_name" or "tactic_picture" when combat.Kind == ECombatKind.Land:
-				return side.Tactic is { } tactic ? Text(Tactic(localise, state, tactic)) : CTooltip.Empty;
+			case "tactic_name" or "tactic_picture" when CCombatViewText.HasTactics(state, combat):
+				return side.Tactic is { } tactic ? Text(Tactic(localise, CCombatTactics.Of(state, combat), tactic)) : CTooltip.Empty;
 			case "leader_name" or "leader_photo":
 				return Leader(localise, state, combat, side);
 			default:
@@ -87,11 +87,17 @@ public static class CBattleTooltips
 	/// </summary>
 	public static string Tactic(Func<string, string> localise, CGameState state, CCombatTactic tactic)
 	{
+		return Tactic(localise, state.Tactics, tactic);
+	}
+
+	/// <summary>The same, of a tactic among <paramref name="tactics"/> - a land battle's, or an enhanced game's at sea.</summary>
+	public static string Tactic(Func<string, string> localise, IReadOnlyList<CCombatTactic> tactics, CCombatTactic tactic)
+	{
 		var text = new StringBuilder();
 		text.Append(TacticFigures(localise, tactic, true, true, true)).Append('\n');
 		if (tactic.CounteredByNumber > 0)
 		{
-			foreach (CCombatTactic other in state.Tactics)
+			foreach (CCombatTactic other in tactics)
 			{
 				if (other.Number == tactic.CounteredByNumber)
 				{
@@ -101,7 +107,7 @@ public static class CBattleTooltips
 			}
 		}
 		var countered = new List<string>();
-		foreach (CCombatTactic other in state.Tactics)
+		foreach (CCombatTactic other in tactics)
 		{
 			if (other.CounteredByNumber == tactic.Number)
 			{

@@ -123,6 +123,11 @@ public static class CSaveCombats
 			}
 			CCombatTactics.SumEffects(combat);
 		}
+		else if (kind == ECombatKind.Naval)
+		{
+			// An enhanced game's tactics at sea are summed again as a land battle's are; with none, to nothing.
+			CCombatTactics.SumEffects(combat);
+		}
 		else if (kind == ECombatKind.GroundBombing && state.Province(province).Controller is { } holder)
 		{
 			combat.Defender.AddCountry(holder);
@@ -204,6 +209,17 @@ public static class CSaveCombats
 					{
 						// The original holds its empty tactic here, which counts as one held; there is none here.
 						report.Unread(where, $"a tactic of no number known, {number}");
+					}
+					break;
+				case NavalTacticKey when combat.Kind == ECombatKind.Naval:
+					int naval = (int)CSaveValues.Whole(entry.Value);
+					if (naval >= 1 && naval <= state.NavalTactics.Count)
+					{
+						side.Tactic = state.NavalTactics[naval - 1];
+					}
+					else
+					{
+						report.Unread(where, $"a tactic at sea of no number known, {naval}");
 					}
 					break;
 				case "front" when combat.Kind == ECombatKind.Land:
@@ -309,6 +325,12 @@ public static class CSaveCombats
 	/// database, nearly all nought - 58 in Their Finest Hour, some 1,650 under BlackICE, about ten kilobytes a side.
 	/// </summary>
 	public const string SizeByTypeKey = "openhoi_size";
+
+	/// <summary>
+	/// The key a side of an enhanced game's battle at sea keeps its tactic under, by its number in
+	/// <c>common/openhoi_naval_tactics.txt</c>. A scalar, which the original passes over.
+	/// </summary>
+	public const string NavalTacticKey = "openhoi_tactic";
 
 	/// <summary>What a side's <c>size</c> calls the original's empty type, the first of its database.</summary>
 	public const string EmptyType = "---";
@@ -474,6 +496,19 @@ public static class CSaveCombats
 		writer.End();
 	}
 
+	/// <summary>Where a tactic stands in a list of them, from nought, or -1 where it is not there.</summary>
+	private static int IndexOf(IReadOnlyList<CCombatTactic> tactics, CCombatTactic tactic)
+	{
+		for (int i = 0; i < tactics.Count; i++)
+		{
+			if (tactics[i] == tactic)
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
 	/// <summary>
 	/// A side: its die, its units in the order they joined, the ships it has lost, its losses, its size, its tactic where
 	/// it holds one; then a land side's front and reserves, a naval side's positioning, or a bomber's tallies.
@@ -494,13 +529,17 @@ public static class CSaveCombats
 		WriteSize(writer, state, side);
 		if (side.Tactic is { } tactic)
 		{
-			for (int i = 0; i < state.Tactics.Count; i++)
+			// An enhanced game's tactic at sea under a key of ours, which the original passes over: its "tactic" is a
+			// number among the land's, and a side at sea that a save gave one of those keeps it as it was read.
+			int naval = combat.Kind == ECombatKind.Naval ? IndexOf(state.NavalTactics, tactic) : -1;
+			int land = naval < 0 ? IndexOf(state.Tactics, tactic) : -1;
+			if (naval >= 0)
 			{
-				if (state.Tactics[i] == tactic)
-				{
-					writer.Int("tactic", i + 1);
-					break;
-				}
+				writer.Int(NavalTacticKey, naval + 1);
+			}
+			else if (land >= 0)
+			{
+				writer.Int("tactic", land + 1);
 			}
 		}
 		if (combat.Kind == ECombatKind.Land)

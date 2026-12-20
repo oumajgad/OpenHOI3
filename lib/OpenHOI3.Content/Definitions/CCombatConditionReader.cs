@@ -11,10 +11,20 @@ namespace OpenHOI3.Content.Definitions;
 /// a <see cref="CCombatCondition"/>. A key that is not understood is told to
 /// <c>unknown</c> - its entry, with its line, and how it is written - and never holds, so
 /// that nothing is handed out on the strength of a test nothing made.
+///
+/// A trigger of an enhanced game's tactic at sea (<paramref name="atSea"/>) takes the same conditions but for those that
+/// ask of a land battle's front, reserves and brigades - <see cref="LandOnly"/> - which are told and never hold there.
 /// </summary>
 public static class CCombatConditionReader
 {
-	public static CCombatCondition ReadGroup(ClausewitzNode block, ECombatCondition kind, Action<ClausewitzNode, string> unknown)
+	/// <summary>The conditions that ask of what a battle at sea does not have: a front, reserves, brigades.</summary>
+	public static readonly IReadOnlySet<string> LandOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+	{
+		"frontage_full", "reserves", "has_armour_unit", "has_combined_arms",
+	};
+
+	public static CCombatCondition ReadGroup(ClausewitzNode block, ECombatCondition kind, Action<ClausewitzNode, string> unknown,
+		bool atSea = false)
 	{
 		var group = new CCombatCondition(kind);
 		foreach (ClausewitzNode entry in block.Children)
@@ -29,13 +39,13 @@ public static class CCombatConditionReader
 				switch (key)
 				{
 					case "or":
-						group.Children.Add(ReadGroup(entry, ECombatCondition.Any, unknown));
+						group.Children.Add(ReadGroup(entry, ECombatCondition.Any, unknown, atSea));
 						break;
 					case "and":
-						group.Children.Add(ReadGroup(entry, ECombatCondition.All, unknown));
+						group.Children.Add(ReadGroup(entry, ECombatCondition.All, unknown, atSea));
 						break;
 					case "not":
-						group.Children.Add(ReadGroup(entry, ECombatCondition.None, unknown));
+						group.Children.Add(ReadGroup(entry, ECombatCondition.None, unknown, atSea));
 						break;
 					default:
 						unknown(entry, entry.Key);
@@ -49,6 +59,12 @@ public static class CCombatConditionReader
 			bool wanted = value.Equals("yes", StringComparison.OrdinalIgnoreCase);
 			bool isYesNo = wanted || value.Equals("no", StringComparison.OrdinalIgnoreCase);
 			bool isNumber = CFixedPoint.TryParse(value, out CFixedPoint amount);
+			if (atSea && LandOnly.Contains(key))
+			{
+				unknown(entry, (value.Length > 0 ? $"{entry.Key} = {value}" : entry.Key) + " (a land battle's)");
+				group.Children.Add(new CCombatCondition(ECombatCondition.Never));
+				continue;
+			}
 			switch (key)
 			{
 				case "is_attacker" when isYesNo:

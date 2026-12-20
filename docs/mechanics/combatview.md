@@ -264,7 +264,8 @@ a ship's guns and its type do not come into it.
 **The window** differs from a land battle's in this:
 
 - its background is `combat_naval_bg`, and it has no picture of the ground;
-- the arrow between the two tactics is hidden: nobody at sea has one;
+- the arrow between the two tactics is hidden: nobody at sea has one - but in an enhanced game whose mod gives
+  tactics at sea (`navalcombat.md`, section 3.1), where it shows as on land, with its tooltip;
 - **the retreat button cannot be pressed in the battle's first four rounds**, when no fleet can
   leave (`navalcombat.md`, section 6). Pressed, it gives every fleet of the player's in the
   battle the original's move order to "retreat": the province a beaten fleet would run for
@@ -277,6 +278,12 @@ a ship's guns and its type do not come into it.
   side: mission efficiency, poor screens and the submarines' surprise have theirs;
 - its two halves are `naval_l_combat_side` for the attacker and `naval_r_combat_side` for the
   defender, and it goes away when either side has no fleet left.
+- *Ours*, an enhanced game's: **where the game has tactics at sea and the mod's interface files declare the window
+  `openhoi_naval_tactic_l`** (the attacker's) **or `openhoi_naval_tactic_r`** (the defender's), it is hung on that half
+  at its own position, and its `tactic_name` and `tactic_picture` are filled as a land half's are (section 4), with
+  the same tooltip on the name. With neither declared the tactics are fought by and not shown. BlackICE declares the
+  name alone, below the leader's name, for want of room for the picture beside the ship list - placed by reading the
+  files, not yet looked at in play.
 
 **A half** has the flag and the leader as on land (section 4), and:
 

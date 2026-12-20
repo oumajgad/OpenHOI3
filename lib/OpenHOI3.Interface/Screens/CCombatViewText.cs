@@ -272,6 +272,25 @@ public static class CCombatViewText
 		return side.Standing.Count > 0 ? side.Standing[0] : state.Province(side.Combat.Province).Controller;
 	}
 
+	/// <summary>
+	/// Whether the battle's sides fight by tactics, and the window shows them and the arrow between them: a land battle
+	/// does, and an enhanced game's battle at sea where the mod gives tactics for it (<c>navalcombat.md</c>, section 3.1).
+	/// </summary>
+	public static bool HasTactics(CGameState state, CCombat combat)
+	{
+		return combat.Kind == ECombatKind.Land || combat.Kind == ECombatKind.Naval && state.NavalTactics.Count > 0;
+	}
+
+	/// <summary>
+	/// The window of ours that holds a side's tactic at sea, which a mod's interface files declare and the engine hangs on
+	/// the original's half of the window: <c>openhoi_naval_tactic_l</c> on the attacker's, <c>openhoi_naval_tactic_r</c>
+	/// on the defender's. Its <c>tactic_name</c> and <c>tactic_picture</c> are filled as a land battle's half's are.
+	/// </summary>
+	public static string NavalTacticWindow(bool attacker)
+	{
+		return attacker ? "openhoi_naval_tactic_l" : "openhoi_naval_tactic_r";
+	}
+
 	/// <summary>A side's tactic by its name in the player's language, or an empty string for none.</summary>
 	public static string TacticName(Func<string, string> localise, CCombatSide side)
 	{
