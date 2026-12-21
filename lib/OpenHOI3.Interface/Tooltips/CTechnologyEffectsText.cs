@@ -105,12 +105,14 @@ public static class CTechnologyEffectsText
 
 	/// <summary>
 	/// An enhanced game's own country-wide figures, written after the original's: how many units a corps, an army and
-	/// an army group may command, by the kind a technology gives a level and the label a mod's localisation names.
+	/// an army group may command, and the torpedoes' hit chance, by the kind a technology gives a level and the label a
+	/// mod's localisation names.
 	/// </summary>
 	private static readonly (string Key, string Label)[] EnhancedFigures =
 	{
 		(CCommandLimit.CorpsKind, "OPENHOI_CORPS_UNIT_LIMIT_TECH"), (CCommandLimit.ArmyKind, "OPENHOI_ARMY_UNIT_LIMIT_TECH"),
 		(CCommandLimit.ArmyGroupKind, "OPENHOI_ARMY_GROUP_UNIT_LIMIT_TECH"),
+		(Sim.Combat.CNavalWeapons.HitChanceKind, "OPENHOI_TORPEDO_HIT_CHANCE_TECH"),
 	};
 
 	/// <summary>The missions in the original's order of them, each by its name in the files and its label.</summary>

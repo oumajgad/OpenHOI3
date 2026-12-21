@@ -131,13 +131,15 @@ public static class CModifierKinds
 
 	/// <summary>
 	/// The kinds of an enhanced game's own, after the original's: how many units a corps, an army and an army group may
-	/// command, whole numbers that are better for more. Their names are the mod's to give, under these keys.
+	/// command, and the points taken off a target's chance of avoiding the country's torpedoes - whole numbers that are
+	/// better for more. Their names are the mod's to give, under these keys.
 	/// </summary>
 	public static IReadOnlyList<CModifierKind> Enhanced { get; } = new CModifierKind[]
 	{
 		new(Sim.Units.CCommandLimit.CorpsKind, "OPENHOI_MODIFIER_CORPS_UNIT_LIMIT", false, true),
 		new(Sim.Units.CCommandLimit.ArmyKind, "OPENHOI_MODIFIER_ARMY_UNIT_LIMIT", false, true),
 		new(Sim.Units.CCommandLimit.ArmyGroupKind, "OPENHOI_MODIFIER_ARMY_GROUP_UNIT_LIMIT", false, true),
+		new(Sim.Combat.CNavalWeapons.HitChanceKind, "OPENHOI_MODIFIER_TORPEDO_HIT_CHANCE", false, true),
 	};
 
 	private static readonly Dictionary<string, CModifierKind> ByKey = Index();

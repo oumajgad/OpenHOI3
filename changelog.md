@@ -16,6 +16,9 @@ for testing and have no section of their own: the first release is the one being
 - The Arcade game mode can be chosen in the lobby.
 - The log names the graphics card and says the game's memory every five minutes.
 - A mod's window page can show the game's memory and write a memory report.
+- The enhanced mode gives ships torpedoes and armour, set by the mod.
+- The enhanced mode can pick tactics in battles at sea, as on land.
+- A technology can make a country's torpedoes harder for enemy ships to avoid.
 
 ### Changed
 

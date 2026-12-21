@@ -287,8 +287,10 @@ public static class CNavalFire
 			CNavalWeapons.Define(state, torpedo) is > 0 and var own ? own : defines[military, gun].Raw;
 		long organisationDefine = Either(CNavalWeapons.OrganisationDice, OrganisationDice);
 		long strengthDefine = Either(CNavalWeapons.StrengthDice, StrengthDice);
-		long better = Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChance, CLandFire.ChanceToAvoid), MostAvoidChance);
-		long flat = Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChanceAtNoDefence, AvoidChance), MostAvoidChance);
+		// The firing country's torpedo_hit_chance takes points off both, never below nought.
+		long sharper = CNavalWeapons.HitChance(state, fleet.FiguresOwner);
+		long better = Math.Max(0, Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChance, CLandFire.ChanceToAvoid), MostAvoidChance) - sharper);
+		long flat = Math.Max(0, Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChanceAtNoDefence, AvoidChance), MostAvoidChance) - sharper);
 		long defence = target.Stats[CNavalWeapons.TorpedoDefence].Raw * target.CombatDefence.Raw / CFixedPoint.Scale;
 		long ignored = Math.Clamp(CNavalWeapons.Define(state, CNavalWeapons.HullIgnored), 0, CFixedPoint.Scale);
 		long hull = target.Stats[CNavalBattle.Hull].Raw * (CFixedPoint.Scale - ignored) / CFixedPoint.Scale;

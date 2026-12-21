@@ -506,6 +506,7 @@ it has fired torpedoes in fewer rounds of this battle than `OPENHOI_TORPEDO_ROUN
         any other:                   avoided at OPENHOI_TORPEDO_CHANCE_TO_AVOID_HIT_AT_NO_DEF,
                                      CHANCE_TO_AVOID_HIT_AT_NO_DEF where the mod does not give it
         (a define given as nought is nought: every such torpedo lands; each capped at 99 as the guns' are)
+        each less the firing country's torpedo_hit_chance, never below nought
         strength x OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_MUL on roll(100) < OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_CHANCE
         both / (hull x (1 - OPENHOI_TORPEDO_HULL_IGNORED)), then the two DAMAGE_MODIFIERs as a gun's
         no armour is asked
@@ -521,6 +522,13 @@ again. Until then a ship picked only within its guns' reach, so a submarine whos
 nothing to fire at.
 The rounds a ship has fired are held on the side and are not in the save, as the surprise is not (`enhanced.md`,
 *A whole game's replay*).
+
+**A country's torpedoes may be made harder to avoid** (the user's ask): the modifier `torpedo_hit_chance`, `[mod]`
+from a technology's line or anything else a modifier comes from, is percentage points the firing ship's country -
+its lender's where it is lent - takes off both of a target's chances of avoiding its torpedoes, met by the torpedo
+defence or not, each left at nought where it would go below. Its name in a modifier's list is the mod's
+`OPENHOI_MODIFIER_TORPEDO_HIT_CHANCE`, and in a technology's tooltip `OPENHOI_TORPEDO_HIT_CHANCE_TECH`. Read in an
+enhanced game alone; the original drops the key as it does any it does not know.
 
 **The armour**, on a gun's shot that lands: where the shooter's `naval_ap_attack` is below the target's `naval_armor_value`,
 its strength damage is cut by `OPENHOI_SEA_ARMOR_DEFLECTION_STR` and its organisation damage by

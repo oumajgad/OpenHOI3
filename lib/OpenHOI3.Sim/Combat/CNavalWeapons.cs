@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Units;
 
@@ -49,6 +50,25 @@ public static class CNavalWeapons
 	}
 	public const string DeflectionStrength = "OPENHOI_SEA_ARMOR_DEFLECTION_STR";
 	public const string DeflectionOrganisation = "OPENHOI_SEA_ARMOR_DEFLECTION_ORG";
+
+	/// <summary>
+	/// The kind of modifier that takes percentage points off both chances a target has of avoiding the firing country's
+	/// torpedoes - from a technology's levels or anything else a modifier comes from.
+	/// </summary>
+	public const string HitChanceKind = "torpedo_hit_chance";
+
+	/// <summary>
+	/// What the firing country takes off a target's chance of avoiding its torpedoes, in thousandths of a percentage
+	/// point: its <see cref="HitChanceKind"/> from its modifiers and its technologies. Nought in a faithful game.
+	/// </summary>
+	public static long HitChance(CGameState state, CCountryTag owner)
+	{
+		if (!state.Rules.Enhanced || state.Country(owner) is not { } country)
+		{
+			return 0;
+		}
+		return country.Modifier[HitChanceKind].Raw + country.Technology[HitChanceKind].Raw;
+	}
 
 	/// <summary>A define of the section <c>military</c>, in thousandths, nought where none is given.</summary>
 	public static long Define(CGameState state, string name)

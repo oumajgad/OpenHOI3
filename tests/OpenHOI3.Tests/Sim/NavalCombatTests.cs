@@ -1008,6 +1008,40 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void TheFiringCountrysTorpedoHitChanceTakesPointsOffBothChancesOfAvoidingItsTorpedoesNeverBelowNought()
+	{
+		long Hour(string avoid, string sharper, bool enhanced = true)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChance, CFixedPoint.Parse(avoid));
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChanceAtNoDefence, CFixedPoint.Parse(avoid));
+			state.Country(ours.Owner)!.Technology.Set(CNavalWeapons.HitChanceKind, CFixedPoint.Parse(sharper));
+			CSubUnit ship = ours.SubUnits[0];
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.1"));
+			theirs.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoDefence, CFixedPoint.FromInt(5));
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		long sure = Hour("0", "0");
+		long dodged = Hour("90", "0");
+		Assert.True(dodged < sure);
+		// Ninety points off a ninety: every torpedo lands, met by the torpedo defence or not, as at no chance at all.
+		Assert.Equal(sure, Hour("90", "90"));
+		// More points than the chance leave it at nought, not below.
+		Assert.Equal(sure, Hour("90", "150"));
+		// Some points: some more torpedoes land.
+		Assert.InRange(Hour("90", "40"), dodged + 1, sure - 1);
+		// The torpedoes have no figure in a faithful game, nor does the modifier.
+		Assert.Equal(Hour("90", "0", enhanced: false), Hour("90", "90", enhanced: false));
+		CGameState faithful = State(out CCountry germany, out _);
+		germany.Technology.Set(CNavalWeapons.HitChanceKind, CFixedPoint.FromInt(5));
+		Assert.Equal(0, CNavalWeapons.HitChance(faithful, germany.Tag));
+	}
+
+	[Fact]
 	public void InAGameWithTacticsAtSeaASurfaceShipFiresTorpedoesOnlyUnderATacticThatFreesThemAndASubmarineUnderAny()
 	{
 		CCombatTactic plain = NavalTactic(1, "line_of_battle", null);
