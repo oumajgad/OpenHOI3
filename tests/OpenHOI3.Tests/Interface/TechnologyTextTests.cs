@@ -236,6 +236,30 @@ public class TechnologyTextTests
 	}
 
 	[Fact]
+	public void A_ships_distance_is_written_as_it_stands_and_with_the_fix_distance_in_km_a_hundredfold_to_one_place()
+	{
+		var destroyer = new CSubUnitType("destroyer", EUnitBranch.Naval);
+		var technology = new CTechnology("fire_control", 1, new CModifier("fire_control"));
+		var effect = new CSubUnitStats();
+		effect.Values.Set("distance", CFixedPoint.Parse("0.065"));
+		effect.Values.Set(OpenHOI3.Sim.Combat.CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.05"));
+		technology.UnitEffects["destroyer"] = effect;
+		(CGameState state, CCountry germany) = State(new[] { technology }, null, new[] { destroyer });
+
+		// The original's: as it stands, cut to one place - nothing for 0.065.
+		string faithful = CTechnologyEffectsText.For(Localise, state, germany, technology, 1);
+		Assert.Contains("DISTANCE §G+0.0§W KM", faithful);
+		// The fix's: a hundredfold to one place, the torpedoes' range alike.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		string fixedText = CTechnologyEffectsText.For(Localise, state, germany, technology, 1);
+		Assert.Contains("DISTANCE §G+6.5§W KM", fixedText);
+		Assert.Contains("OPENHOI_TORPEDO_DISTANCE §G+5.0§W KM", fixedText);
+		// Gone without, the original's again.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.DistanceInKm }));
+		Assert.Contains("DISTANCE §G+0.0§W KM", CTechnologyEffectsText.For(Localise, state, germany, technology, 1));
+	}
+
+	[Fact]
 	public void An_enhanced_games_torpedo_figures_come_first_and_the_command_limits_last()
 	{
 		var destroyer = new CSubUnitType("destroyer", EUnitBranch.Naval);

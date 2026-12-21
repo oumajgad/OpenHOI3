@@ -150,6 +150,17 @@ public class BuilderTextTests
 		Assert.Equal("5.0%", OfShip("pos"));
 		Assert.Equal("14", OfShip("distance"));
 		Assert.Equal("1.05", OfShip("hull"));
+
+		// With the fix distance_in_km a distance is written to one place, a part of a kilometre with it.
+		var enhanced = new CGameState(new CDate(1936, 1, 1), System.Array.Empty<OpenHOI3.Sim.Provinces.CProvince>(), new[] { country });
+		enhanced.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		ship.Stats.Values.Set("distance", CFixedPoint.Parse("0.105"));
+		ship.Stats.Values.Set(OpenHOI3.Sim.Combat.CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.37"));
+		string Fixed(string element) => CBuilderLists.Text(CBuilderLists.Ship.Single(column => column.Element == element),
+			country, ship, 0, state: enhanced);
+		Assert.Equal("10.5", Fixed("distance"));
+		Assert.Equal("37.0", Fixed("openhoi_torp_dist"));
+		Assert.Equal("10", OfShip("distance"));
 	}
 
 	[Fact]

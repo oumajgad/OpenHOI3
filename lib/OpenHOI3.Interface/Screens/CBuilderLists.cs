@@ -126,13 +126,16 @@ public static class CBuilderLists
 	/// figures, and for the three costs what its country would pay.
 	/// </summary>
 	/// <param name="levels">The levels it is built with, all its technologies together.</param>
-	public static string Text(CBuilderColumn column, CCountry country, CSubUnit subUnit, long levels, bool isReserve = false)
+	/// <param name="state">The game, for whether a distance is written to one place (the fix <c>distance_in_km</c>).</param>
+	public static string Text(CBuilderColumn column, CCountry country, CSubUnit subUnit, long levels, bool isReserve = false,
+		CGameState? state = null)
 	{
 		CFixedPoint value = subUnit.Stats[column.Statistic];
 		switch (column.Figure)
 		{
 			case EBuilderFigure.Hundredfold:
-				return CNumberText.Format(value * 100, column.Decimals);
+				return CNumberText.Format(value * 100,
+					state is not null && CShipDistanceText.Hundredfold(state) ? 1 : column.Decimals);
 			case EBuilderFigure.Percent:
 				return CNumberText.Format(value * 100, column.Decimals) + "%";
 			case EBuilderFigure.Men:

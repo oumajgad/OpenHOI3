@@ -700,6 +700,13 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
   under the mod's `OPENHOI_MODIFIERS_TOTAL` (`mechanics/provinceview.md`, section 7; `CBuildingContributions`). Display
   only. A name a mod may go without; both arms tested.
 
+- ✅ **`distance_in_km`**, by the user's word ("in some places it looks like km, in others it's 0.1"): a ship's firing
+  distance, and the torpedoes' range, are written a hundredfold to one place on the brigade and unit cards, in a
+  technology's tooltip and in the build lists - a destroyer's `distance = 0.065` is 6.5 km everywhere, where the
+  original cuts it to 0.0 km on the cards and in the tooltip and to 6 in the list, and a technology's +0.065 to +0.0 km
+  (`mechanics/navalcombat.md`, section 5.1; `CShipDistanceText`). Display only. A name a mod may go without; both arms
+  tested.
+
 - ✅ **`air_reserve_rebase`**, by the user's word: "air reserve mission should take away org like rebase
   when the wing needs to move to another base". An air reserve that makes another airfield its unit's base halves
   every wing's organisation the first hour the unit is there, as a change of base does; one at the unit's own base

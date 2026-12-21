@@ -42,8 +42,9 @@ public sealed class CBuilderListEntry
 	/// The same type as its country would build it today. A figure that differs from
 	/// that one's is written in yellow, which is how a ship's chosen equipment shows.
 	/// </param>
+	/// <param name="state">The game, for how a figure is written.</param>
 	public static CBuilderListEntry? Create(CGuiContext context, string entryType, CBuilderColumn[] columns,
-		CCountry country, CSubUnit subUnit, CSubUnit? against = null)
+		CCountry country, CSubUnit subUnit, CSubUnit? against = null, CGameState? state = null)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, entryType);
 		if (window is null)
@@ -67,7 +68,7 @@ public sealed class CBuilderListEntry
 			{
 				continue;
 			}
-			string text = CBuilderLists.Text(column, country, subUnit, levels);
+			string text = CBuilderLists.Text(column, country, subUnit, levels, state: state);
 			bool differs = against is not null
 				&& subUnit.Stats[column.Statistic].Raw != against.Stats[column.Statistic].Raw;
 			box.Text = differs ? CColouredText.Escape + "Y" + text : text;

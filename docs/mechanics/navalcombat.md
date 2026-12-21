@@ -524,6 +524,11 @@ nothing to fire at.
 The rounds a ship has fired are held on the side and are not in the save, as the surprise is not (`enhanced.md`,
 *A whole game's replay*).
 
+**How a distance is written.** The original writes a ship's `distance` a hundredfold and whole in the build lists,
+and as it stands, cut to one place with "km" after it, on the brigade and unit cards and in a technology's tooltip `[exe]`;
+the torpedoes' range is written the same way in each. With the enhanced fix `distance_in_km` the cards, the tooltip and
+the lists write it a hundredfold to one place, so a destroyer's 0.065 is 6.5 everywhere, where the original's cards say 0.0 (`CShipDistanceText`).
+
 **A country's torpedoes may be made harder to avoid** (the user's ask): the modifier `torpedo_hit_chance`, `[mod]`
 from a technology's line or anything else a modifier comes from, is percentage points the firing ship's country -
 its lender's where it is lent - takes off both of a target's chances of avoiding its torpedoes, met by the torpedo

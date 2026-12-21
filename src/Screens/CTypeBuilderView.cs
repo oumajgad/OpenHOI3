@@ -217,7 +217,7 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 			built = CBuildQueue.AsBuilt(order, IsReserve, out long _);
 		}
 		if (_statistics is not null
-			&& CBuilderListEntry.Create(Context, EntryType, Columns, Player, built, today) is { } line)
+			&& CBuilderListEntry.Create(Context, EntryType, Columns, Player, built, today, Simulation.State) is { } line)
 		{
 			if (GroupSprite is { } sprite)
 			{

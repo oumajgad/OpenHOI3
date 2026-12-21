@@ -402,4 +402,12 @@ public enum EFix
 	/// that is months old (docs/mechanics/buildqueue.md, section 2).
 	/// </summary>
 	QueuePricesCurrent,
+
+	/// <summary>
+	/// A ship's firing distance, and an enhanced game's torpedo range, are written a hundredfold to one place on the
+	/// brigade and unit cards, in a technology's tooltip and in the build lists. The original writes them there as
+	/// they stand, cut to one place with "km" after them - a distance of 0.065 as 0.0 km, beside a 6 in the build list
+	/// (docs/mechanics/navalcombat.md, section 5.1). Display only.
+	/// </summary>
+	DistanceInKm,
 }

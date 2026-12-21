@@ -145,7 +145,7 @@ public static class CUnitCardText
 				break;
 			case EUnitBranch.Naval:
 				Row("RANGE", Fig(Made("range", EHow.Least), 0) + localise("KM"));
-				Row("DISTANCE", Fig(Made("distance", EHow.Best), 1) + localise("KM"));
+				Row("DISTANCE", CShipDistanceText.Format(state, Made("distance", EHow.Best)) + localise("KM"));
 				// The torpedoes and the armour, after the rows the brigade card puts them after (navalcombat.md, 5.1).
 				void Own(string after)
 				{
@@ -156,7 +156,7 @@ public static class CUnitCardText
 							EHow how = statistic is Sim.Combat.CNavalWeapons.TorpedoAttack or Sim.Combat.CNavalWeapons.TorpedoDefence
 								? EHow.Sum
 								: EHow.Best;
-							Row(key, km ? Fig(Made(statistic, how), 1) + localise("KM") : Fig(Made(statistic, how), 2));
+							Row(key, km ? CShipDistanceText.Format(state, Made(statistic, how)) + localise("KM") : Fig(Made(statistic, how), 2));
 						}
 					}
 				}

@@ -162,7 +162,7 @@ public static class CBrigadeCardText
 				break;
 			case EUnitBranch.Naval:
 				Row("RANGE", Fig("range", 0) + localise("KM"));
-				Row("DISTANCE", Fig("distance", 1) + localise("KM"));
+				Row("DISTANCE", CShipDistanceText.Format(state, stats["distance"]) + localise("KM"));
 				// An enhanced game's torpedoes and armour, each where the mod's localisation has its row's key.
 				void Own(string after)
 				{
@@ -174,7 +174,7 @@ public static class CBrigadeCardText
 					{
 						if (anchor == after && find(key) is { } label)
 						{
-							rows.Add((label, km ? Fig(statistic, 1) + localise("KM") : Fig(statistic, 2)));
+							rows.Add((label, km ? CShipDistanceText.Format(state, stats[statistic]) + localise("KM") : Fig(statistic, 2)));
 						}
 					}
 				}

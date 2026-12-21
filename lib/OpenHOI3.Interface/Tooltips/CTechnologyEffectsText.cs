@@ -251,7 +251,13 @@ public static class CTechnologyEffectsText
 			{
 				value *= 100;
 			}
-			text.Append(StatLine(localise, label, value, better, places, unit == "%" || unit.Length == 0 ? unit : localise(unit), plus));
+			// A firing distance, and the torpedoes' range, written as the cards write them (the fix distance_in_km).
+			int shownPlaces = places;
+			if (key is "distance" or Sim.Combat.CNavalWeapons.TorpedoDistance)
+			{
+				(value, shownPlaces) = CShipDistanceText.Shown(state, value);
+			}
+			text.Append(StatLine(localise, label, value, better, shownPlaces, unit == "%" || unit.Length == 0 ? unit : localise(unit), plus));
 		}
 		foreach ((string adjuster, string label) in Circumstances)
 		{

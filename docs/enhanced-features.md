@@ -200,6 +200,7 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 | `unit_ordinals` | A new unit's number takes the ending of its last two digits: 111th, 112th, 113th, where the original writes 111st, 112nd, 113rd. Changes the names of units made from then on. | [`builders.md`](mechanics/builders.md), section 8 |
 | `air_orders_for_all` | With several air units selected, the orders window offers the missions every one of them may fly. The original offers the first unit's and gives them to all. | [`selection.md`](mechanics/selection.md), section 6 |
 | `map_text_by_time` | A message's text on the map lives by the second and not by the frame, so it is as long on every machine. Display only. | [`messages.md`](mechanics/messages.md), section 6 |
+| `distance_in_km` | A ship's firing distance and torpedo range are written a hundredfold to one place on the cards, in a technology's tooltip and in the build lists: 6.5 km for `distance = 0.065`. The original writes 0.0 km on the cards and in the tooltip, and 6 in the lists. Display only. | [`navalcombat.md`](mechanics/navalcombat.md), section 5.1 |
 | `building_contributions` | A tooltip that lists what makes up a province's figure lists its buildings too, and the resource figure's ends with what its modifiers come to. Display only. | [`provinceview.md`](mechanics/provinceview.md), section 7 |
 
 ## Choices
