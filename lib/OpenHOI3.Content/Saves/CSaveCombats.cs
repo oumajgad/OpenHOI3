@@ -199,6 +199,12 @@ public static class CSaveCombats
 				case SizeByTypeKey when entry.IsBlock:
 					ReadSizeByType(state, side, entry, report, where);
 					break;
+				case "tactic" when combat.Kind == ECombatKind.Naval && state.NavalTactics.Count != 0:
+					// A side at sea in a game with tactics at sea holds one of those or none: the land's number the
+					// original writes for it would stand in for one, its picture shown and its figures on the side's
+					// hits, until the next swap. Without one the side picks at the next hour.
+					report.Unread(where, "a land battle's tactic on a side at sea, in a game with tactics at sea");
+					break;
 				case "tactic":
 					int number = (int)CSaveValues.Whole(entry.Value);
 					if (number >= 1 && number <= state.Tactics.Count)
@@ -530,7 +536,8 @@ public static class CSaveCombats
 		if (side.Tactic is { } tactic)
 		{
 			// An enhanced game's tactic at sea under a key of ours, which the original passes over: its "tactic" is a
-			// number among the land's, and a side at sea that a save gave one of those keeps it as it was read.
+			// number among the land's, and a side at sea that a save gave one of those, in a game with no tactics at sea, keeps
+			// it as it was read.
 			int naval = combat.Kind == ECombatKind.Naval ? IndexOf(state.NavalTactics, tactic) : -1;
 			int land = naval < 0 ? IndexOf(state.Tactics, tactic) : -1;
 			if (naval >= 0)

@@ -299,7 +299,9 @@ without tactics.
 
 **A save** keeps a side's tactic at sea under `openhoi_tactic`, its number in the file, a scalar the original passes
 over; the land's `tactic` key is a number among the land's. What the two tactics make of the battle is summed again on
-load, so a game saved and loaded fights on as it would have.
+load, so a game saved and loaded fights on as it would have. A side at sea that a save gives the land's `tactic` key -
+a save the original wrote, loaded into a game with tactics at sea - is given no tactic from it, and picks one at the
+next hour: held, a land tactic would be shown in the window and weigh on the side's hits until the next swap.
 
 ## 4. Who a ship shoots at
 

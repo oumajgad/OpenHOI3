@@ -318,4 +318,29 @@ public class SaveCombatTests
 		Assert.Contains("\t\t\topenhoi_tactic=2\r\n", writer.Text);
 		Assert.DoesNotContain("\ttactic=", writer.Text);
 	}
+
+	[Fact]
+	public void A_land_tactic_on_a_side_at_sea_is_passed_over_in_a_game_with_tactics_at_sea_and_kept_in_one_without()
+	{
+		const string Save = """
+			naval_combat = { location = 3 day = 2 duration = 2
+				attacker = { dice = 4 losses = 0.000 size = { 0 0 0 0 0 } tactic = 2 positioning = 0.560 }
+				defender = { dice = 5 losses = 0.000 size = { 0 0 0 0 0 } tactic = 1 openhoi_tactic = 1 positioning = 0.300 } }
+			""";
+		var tactics = new[] { new CCombatTactic("naval_one", 1) };
+		CGameState state = State(out Dictionary<int, CUnit> units, tactics);
+		var report = new CSaveReport();
+		Read(state, units, Save, report);
+
+		CCombat combat = Assert.Single(state.Combats);
+		Assert.Null(combat.Attacker.Tactic);
+		Assert.Same(tactics[0], combat.Defender.Tactic);
+		Assert.Contains(("naval_combat side", "a land battle's tactic on a side at sea, in a game with tactics at sea"),
+			report.UnreadKeys.Keys);
+
+		// A game without tactics at sea keeps the land's number as the original wrote it.
+		CGameState faithful = State(out Dictionary<int, CUnit> faithfulUnits);
+		Read(faithful, faithfulUnits, Save, new CSaveReport());
+		Assert.Same(faithful.Tactics[1], Assert.Single(faithful.Combats).Attacker.Tactic);
+	}
 }
