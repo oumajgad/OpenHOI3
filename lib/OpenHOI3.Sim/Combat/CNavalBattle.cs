@@ -280,6 +280,11 @@ public static class CNavalBattle
 			CCombatTactics.Pick(state, combat);
 			CBattleTrace.Picked(state, combat);
 		}
+		else if (state.NavalTactics.Count != 0)
+		{
+			// What a tactic's openhoi_cancelled_by asks - the night, a technology - can turn from hour to hour.
+			CCombatTactics.SumEffects(combat, state);
+		}
 		combat.Duration++;
 		if (combat.Hour == CCombat.NotStarted)
 		{

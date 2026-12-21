@@ -299,6 +299,12 @@ and fights as a ship with none - it looks no further than its guns, does not clo
 them (section 5.1). **A submarine fires its torpedoes under any tactic** (the user's word). A game with no tactics at
 sea frees every ship's, as before (`CNavalWeapons.HasTorpedoes`).
 
+**`openhoi_cancelled_by = { ... }`**, a condition block of a tactic at sea's, `[mod]`, the user's ask of 2026-12-21 (a
+smoke screen a poor admiral may still lay against radar, which then does nothing): where it holds for the side that
+holds the tactic, the tactic adds nothing, as a countered one adds nothing. It takes the conditions a `trigger` takes
+and is asked when the tactics are picked, on load, and again at the top of every hour that picks none - so a cancel
+that hangs on the night or a technology turns with it. It changes nothing of the pick.
+
 **When and how.** Exactly as on land, by the same code: at the top of the hour, before the round is counted, where a
 side has none and again whenever the rounds fought are a whole number of `OPENHOI_NAVAL_TACTIC_SWAP_FREQUENCY` hours,
 `[defines]` section `military` - `TACTIC_SWAP_FREQUENCEY` where a mod gives none. The side whose highest ranked leader

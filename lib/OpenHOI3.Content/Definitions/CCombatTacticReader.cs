@@ -32,6 +32,9 @@ public static class CCombatTacticReader
 	/// <summary>A tactic at sea's key under which its side's surface ships fire their torpedoes (<see cref="CCombatTactic.Torpedoes"/>).</summary>
 	public const string TorpedoesKey = "openhoi_torpedoes";
 
+	/// <summary>A tactic at sea's condition block under which it adds nothing (<see cref="CCombatTactic.CancelledBy"/>).</summary>
+	public const string CancelledByKey = "openhoi_cancelled_by";
+
 	public static List<CCombatTactic> Read(CDirectorySettings directories, Action<string>? warn = null)
 	{
 		return ReadFile(directories, TacticFile, false, warn);
@@ -95,6 +98,7 @@ public static class CCombatTacticReader
 			string picture = "";
 			string counteredBy = "";
 			bool torpedoes = false;
+			CCombatCondition? cancelledBy = null;
 			var figures = new Dictionary<string, CFixedPoint>(StringComparer.OrdinalIgnoreCase);
 			foreach (ClausewitzNode entry in block.Children)
 			{
@@ -117,6 +121,9 @@ public static class CCombatTacticReader
 					case TorpedoesKey when atSea && entry.Value is { } yesNo
 						&& (yesNo.Equals("yes", StringComparison.OrdinalIgnoreCase) || yesNo.Equals("no", StringComparison.OrdinalIgnoreCase)):
 						torpedoes = yesNo.Equals("yes", StringComparison.OrdinalIgnoreCase);
+						break;
+					case CancelledByKey when atSea && entry.IsBlock:
+						cancelledBy = CCombatConditionReader.ReadGroup(entry, ECombatCondition.All, UnknownCondition, atSea);
 						break;
 					case "combat_width" when atSea:
 					case "movement_speed" when atSea:
@@ -147,6 +154,7 @@ public static class CCombatTacticReader
 			{
 				Picture = picture,
 				Torpedoes = torpedoes,
+				CancelledBy = cancelledBy,
 				CounteredBy = counteredBy,
 				Base = figures.GetValueOrDefault("base"),
 				Aggressiveness = figures.GetValueOrDefault("aggressiveness"),

@@ -126,7 +126,7 @@ public static class CSaveCombats
 		else if (kind == ECombatKind.Naval)
 		{
 			// An enhanced game's tactics at sea are summed again as a land battle's are; with none, to nothing.
-			CCombatTactics.SumEffects(combat);
+			CCombatTactics.SumEffects(combat, state);
 		}
 		else if (kind == ECombatKind.GroundBombing && state.Province(province).Controller is { } holder)
 		{

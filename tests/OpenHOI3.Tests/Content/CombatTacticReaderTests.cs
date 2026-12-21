@@ -158,13 +158,17 @@ public class CombatTacticReaderTests
 		const string Text = @"
 			torpedo_attack = { base = 10 openhoi_torpedoes = yes trigger = { has_torpedoes = yes } }
 			starshells = { base = 10 trigger = { is_night = yes NOT = { technology = { small_warship_surface_radar = 2 } } } }
-			smoke_screen = { base = 10 trigger = { NOT = { enemy_technology = { mediumwarship_surface_radar = 3 largewarship_surface_radar = 0.5 } } } }
+			smoke_screen = { base = 10 trigger = { NOT = { enemy_technology = { mediumwarship_surface_radar = 3 largewarship_surface_radar = 0.5 } } }
+				openhoi_cancelled_by = { enemy_technology = { largewarship_surface_radar = 3 } } }
 		";
 		List<CCombatTactic> tactics = CCombatTacticReader.Read(ClausewitzParser.Parse(Text), _warnings.Add,
 			CCombatTacticReader.NavalTacticFile, atSea: true);
 
 		Assert.True(tactics[0].Torpedoes);
 		Assert.False(tactics[1].Torpedoes);
+		CCombatCondition cancel = Assert.Single(Assert.Single(tactics[2].CancelledBy!.Children).Children);
+		Assert.Equal((ECombatCondition.EnemyTechnology, "largewarship_surface_radar", 3), (cancel.Kind, cancel.Name, cancel.Amount));
+		Assert.Null(tactics[0].CancelledBy);
 		Assert.Equal(ECombatCondition.HasTorpedoes, Assert.Single(tactics[0].Condition!.Children).Kind);
 		Assert.Equal(ECombatCondition.IsNight, tactics[1].Condition!.Children[0].Kind);
 		CCombatCondition radar = Assert.Single(Assert.Single(tactics[1].Condition!.Children[1].Children).Children);
@@ -182,6 +186,7 @@ public class CombatTacticReaderTests
 		List<CCombatTactic> land = CCombatTacticReader.Read(ClausewitzParser.Parse(Text), _warnings.Add);
 		Assert.False(land[0].Torpedoes);
 		Assert.Equal(ECombatCondition.Never, land[1].Condition!.Children[0].Kind);
-		Assert.Equal(5, _warnings.Count);
+		Assert.Null(land[2].CancelledBy);
+		Assert.Equal(6, _warnings.Count);
 	}
 }

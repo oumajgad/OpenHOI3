@@ -26,6 +26,13 @@ public sealed class CCombatTactic
 	/// </summary>
 	public bool Torpedoes { get; init; }
 
+	/// <summary>
+	/// An enhanced game's tactic at sea's <c>openhoi_cancelled_by</c>: a condition of the side that holds it under which
+	/// it adds nothing, as a countered tactic adds nothing - asked each hour (<see cref="CCombatTactics.SumEffects"/>).
+	/// Null where none is given.
+	/// </summary>
+	public CCombatCondition? CancelledBy { get; init; }
+
 	/// <summary>The picture under <c>gfx/pictures/tactics</c> it is shown with, without the extension.</summary>
 	public string Picture { get; init; } = "";
 

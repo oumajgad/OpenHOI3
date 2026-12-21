@@ -1050,6 +1050,26 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void ATacticAtSeaAddsNothingWhileWhatCancelsItHoldsForItsSide()
+	{
+		var cancelled = new CCombatCondition(ECombatCondition.All);
+		cancelled.Children.Add(new CCombatCondition(ECombatCondition.EnemyTechnology, amount: 3, name: "mediumwarship_surface_radar"));
+		var smoke = new CCombatTactic("smoke_screen", 1) { Defender = CFixedPoint.Parse("-0.3"), CancelledBy = cancelled };
+		CCombat combat = CloseDuel(out CGameState state, out _, out _, enhanced: true, navalTactics: new[] { smoke });
+		combat.Attacker.Tactic = smoke;
+
+		CCombatTactics.SumEffects(combat, state);
+		Assert.Equal(CFixedPoint.Parse("-0.3"), combat.TacticDefender);
+		// Poland's ships fight on the other side: its radar at 3 cancels the smoke, and an hour of the battle sums again.
+		state.Country(Pol)!.TechnologyLevels["mediumwarship_surface_radar"] = 3;
+		CCombatTactics.SumEffects(combat, state);
+		Assert.Equal(CFixedPoint.Zero, combat.TacticDefender);
+		// Without the game nothing is asked, as a land battle's sum asks nothing.
+		CCombatTactics.SumEffects(combat);
+		Assert.Equal(CFixedPoint.Parse("-0.3"), combat.TacticDefender);
+	}
+
+	[Fact]
 	public void ATacticAtSeaAsksWhetherTheSideCarriesTorpedoesAndWhatTechnologyEitherSidesCountriesHold()
 	{
 		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);

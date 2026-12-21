@@ -131,7 +131,7 @@ public static class CCombatTactics
 					combat.Attacker.Tactic?.CounteredByNumber ?? 0);
 			}
 		}
-		SumEffects(combat);
+		SumEffects(combat, state);
 	}
 
 	/// <summary>
@@ -253,9 +253,10 @@ public static class CCombatTactics
 	/// <summary>
 	/// What the two tactics make of the battle: its width, the damage of each side's
 	/// hits and the attackers' pace. A tactic the other side's counters adds nothing,
-	/// and nothing is added once a side has no country left in the fight.
+	/// and nothing is added once a side has no country left in the fight. Given the game, a tactic at sea whose
+	/// <see cref="CCombatTactic.CancelledBy"/> holds for the side that holds it adds nothing either.
 	/// </summary>
-	public static void SumEffects(CCombat combat)
+	public static void SumEffects(CCombat combat, CGameState? state = null)
 	{
 		combat.TacticWidth = CFixedPoint.Zero;
 		combat.TacticAttacker = CFixedPoint.Zero;
@@ -267,7 +268,8 @@ public static class CCombatTactics
 		}
 		foreach (CCombatSide side in new[] { combat.Attacker, combat.Defender })
 		{
-			if (side.Tactic is not { } tactic || Counters(combat.Other(side).Tactic, tactic))
+			if (side.Tactic is not { } tactic || Counters(combat.Other(side).Tactic, tactic)
+				|| (state is not null && tactic.CancelledBy is { } cancelled && cancelled.Holds(state, combat, side)))
 			{
 				continue;
 			}
