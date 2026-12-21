@@ -113,6 +113,11 @@ public sealed class CNavalSideView : ICombatSideView
 			{
 				_tacticPicture?.ShowPicture(texture);
 			}
+			else
+			{
+				// A tactic whose picture the mod does not have shows the element's own sprite, not the last tactic's.
+				_tacticPicture?.ShowSprite();
+			}
 		}
 	}
 
