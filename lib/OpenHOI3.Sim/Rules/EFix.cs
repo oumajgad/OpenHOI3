@@ -37,7 +37,7 @@ public enum EFix
 	/// needed, a fleet's hourly regain of organisation at sea, tribute sent to a master, a leader's share at the
 	/// table's last skill, a terrain's own attrition in the designer's line, and the air's and the navy's supplies, fuel
 	/// and need each under its own name in the Statistics' pies of all units, and a consumer goods need below nought
-	/// counted as nought in the wasted IC (<c>docs/enhanced.md</c>, <i>Interface</i>). Display only. It wrote attrition times a hundred until 2026-11-27, which was wrong.
+	/// counted as nought in the wasted IC (<c>docs/enhanced.md</c>, <i>Interface</i>). Display only. It wrote attrition times a hundred for a while, which was wrong.
 	/// </summary>
 	ShownFigures,
 
@@ -393,4 +393,13 @@ public enum EFix
 	/// take twenty levels off every building of the province (docs/mechanics/effects.md, section 5).
 	/// </summary>
 	BuildingEffectFloor,
+
+	/// <summary>
+	/// Every line of a build queue is priced again each day, at the end of the day's production share, so what a line
+	/// costs and takes follows the country as it is - a practical that has decayed or grown, a technology or a minister
+	/// that changes the cost. The original prices a line again only when it is queued, on a day any line of the queue
+	/// is finished, for the next unit of a series, at a new game and on a change of law, so a small queue keeps a price
+	/// that is months old (docs/mechanics/buildqueue.md, section 2).
+	/// </summary>
+	QueuePricesCurrent,
 }

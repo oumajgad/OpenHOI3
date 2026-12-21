@@ -12,6 +12,7 @@ namespace OpenHOI3.Content.Settings;
 /// <param name="TimedMinutes">The autosave on a timer: every so many minutes of real time, 1 to 240, or nought for none.</param>
 /// <param name="EdgeScrolling">Whether the map moves with the pointer at the screen's edge, as the original's always does.</param>
 /// <param name="EventWindow">Where a country event's window comes up.</param>
+/// <param name="MessagePopup">Where a message's popup comes up, before the cascade moves each further right and down.</param>
 /// <param name="WindowMode">
 /// How the game's window stands on the screen, in any game, a faithful one too; null until the player has chosen,
 /// and the window is then left as the system opened it.
@@ -45,7 +46,7 @@ namespace OpenHOI3.Content.Settings;
 /// Whether a save, an autosave or a quick save is written as a zip archive of one entry, the save's text: about half
 /// the file, which the original cannot open. Null until the player has chosen, and then by the game
 /// (<see cref="Compresses"/>): an enhanced game's saves are compressed, a faithful game's are the text the original
-/// opens (decided 2026-12-11). The player's choice holds in any game; set by the game options' Game tab where a mod
+/// opens (so decided). The player's choice holds in any game; set by the game options' Game tab where a mod
 /// declares its box (gameoptions.md, section 3; savegame.md, section 30; <c>docs/compatibility.md</c>, entry 49).
 /// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
@@ -53,7 +54,8 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
-	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null)
+	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
+	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled)
 {
 	/// <summary>
 	/// Whether a save of a game is written compressed: as the player chose, and where nothing is chosen an enhanced
@@ -86,12 +88,20 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 
 	public static readonly string[] MapPalettes = { "green", "heat" };
 
+	/// <summary>
+	/// How the weather's custom map modes are drawn: one of <see cref="WeatherDisplays"/>, shaded over the terrain or in full
+	/// colours as every other custom map mode (custommapmodes.md, section 9).
+	/// </summary>
+	public const string DefaultWeatherDisplay = "shaded";
+
+	public static readonly string[] WeatherDisplays = { "shaded", "full" };
+
 	/// <summary>The look of a mod's windows: one of <see cref="WindowThemes"/>.</summary>
 	public const string DefaultWindowTheme = "dark";
 
 	/// <summary>
 	/// The looks offered: the three the drawing library has of its own, and <c>army_green</c> - olive panels and
-	/// amber headings, asked for by the user on 2026-11-22 after the look of that name BlackICE's overlay has on the
+	/// amber headings, asked for by the user after the look of that name BlackICE's overlay has on the
 	/// original. Its colours are this engine's own, made from that description.
 	/// </summary>
 	public static readonly string[] WindowThemes = { "dark", "light", "classic", "army_green" };
@@ -107,7 +117,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	public static readonly string[] WikiThemes = { "classic", "light", "dark", "army" };
 
 	/// <summary>
-	/// The name the dark look was first written under, from 5 December 2026 until it had a light one beside it: read as
+	/// The name the dark look was first written under, until it had a light one beside it: read as
 	/// <c>dark</c>, unreported.
 	/// </summary>
 	public const string FormerDarkWikiTheme = "material";
@@ -132,6 +142,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			WindowKey = string.IsNullOrWhiteSpace(WindowKey) ? DefaultWindowKey : WindowKey.Trim(),
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
 			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
+			WeatherDisplay = Array.IndexOf(WeatherDisplays, WeatherDisplay) >= 0 ? WeatherDisplay : DefaultWeatherDisplay,
 			WikiTheme = Array.IndexOf(WikiThemes, WikiTheme) >= 0 ? WikiTheme : DefaultWikiTheme,
 			WikiFontSize = Array.IndexOf(WikiFontSizes, WikiFontSize) >= 0 ? WikiFontSize : DefaultWikiFontSize,
 			WikiWindow = WikiWindow is { Width: >= LeastWikiWidth, Height: >= LeastWikiHeight } ? WikiWindow : null,

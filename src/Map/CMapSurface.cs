@@ -337,7 +337,7 @@ public partial class CMapSurface : Node3D
 	{
 		uint Sea(string? technique) => technique is not null && _seaWays.TryGetValue(technique, out var sea) ? sea.Layer : 0;
 		_camera3D.CullMask = BaseLayer | (_shownWay >= 0 ? WayLayer(_shownWay) : 0) | (_bordersShown ? BorderLayer : 0) | Sea(_shownSea)
-			| (Far ? SurfFarLayer : SurfNearLayer) | (_treesShown ? TreeLayer : 0);
+			| (Far ? SurfFarLayer : SurfNearLayer) | (_treesShown ? TreeLayer : 0) | (_tintShown ? TintLayer : 0);
 	}
 
 	/// <summary>
@@ -359,7 +359,7 @@ public partial class CMapSurface : Node3D
 		return _camera is not null && PrepareNext();
 	}
 
-	/// <summary>Makes the first way, then the first sea technique, that nothing has made yet; nothing once all are.</summary>
+	/// <summary>Makes the first way, then the first sea technique, then the tint where a game may want it, that nothing has made yet; nothing once all are.</summary>
 	private bool PrepareNext()
 	{
 		for (int way = 0; way < CSurfaceTile.Ways; way++)
@@ -380,6 +380,11 @@ public partial class CMapSurface : Node3D
 				MakeSea(sea);
 				return true;
 			}
+		}
+		if (PreparesTint && _tintNode is null)
+		{
+			MakeTint();
+			return true;
 		}
 		_prepareIn = int.MaxValue;
 		return false;
@@ -433,7 +438,7 @@ public partial class CMapSurface : Node3D
 	/// <summary>An effect's parameter on a material by every name the given translations have for it.</summary>
 	private void Set(ShaderMaterial material, CGodotShader?[] translations, string fxName, Variant value)
 	{
-		foreach (string name in Names(translations, fxName, texture: false))
+		foreach (StringName name in Names(translations, fxName, texture: false))
 		{
 			material.SetShaderParameter(name, value);
 		}
@@ -446,29 +451,34 @@ public partial class CMapSurface : Node3D
 		{
 			return;
 		}
-		foreach (string name in Names(translations, texture, texture: true))
+		foreach (StringName name in Names(translations, texture, texture: true))
 		{
 			material.SetShaderParameter(name, value);
 		}
 	}
 
-	/// <summary>The shaders' names for an effect's parameter or texture across a set of translations, worked out once.</summary>
-	private string[] Names(CGodotShader?[] translations, string fxName, bool texture)
+	/// <summary>
+	/// The shaders' names for an effect's parameter or texture across a set of translations, worked out once and kept as the
+	/// engine's names: a name handed over as a string is made into one at every call, and the tiles' world matrices, set as
+	/// they pass half the world away, made some thousands a second of a scroll at the camera's highest.
+	/// </summary>
+	private StringName[] Names(CGodotShader?[] translations, string fxName, bool texture)
 	{
 		var key = (translations, fxName, texture);
-		if (!_names.TryGetValue(key, out string[]? names))
+		if (!_names.TryGetValue(key, out StringName[]? names))
 		{
-			names = texture
+			string[] found = texture
 				? translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>())
 					.Where(t => string.Equals(t.Texture, fxName, StringComparison.Ordinal)).Select(t => t.Name).Distinct().ToArray()
 				: translations.SelectMany(t => t?.Uniforms ?? Array.Empty<CShaderUniform>())
 					.Where(u => u.FxName == fxName && !u.Shared).Select(u => u.Name).Distinct().ToArray();
+			names = Array.ConvertAll(found, name => new StringName(name));
 			_names[key] = names;
 		}
 		return names;
 	}
 
-	private readonly Dictionary<(CGodotShader?[], string, bool), string[]> _names = new();
+	private readonly Dictionary<(CGodotShader?[], string, bool), StringName[]> _names = new();
 
 	/// <summary>A D3DX row-major matrix as the translation takes it: each row a column of Godot's (<c>shaders.md</c>, 3.3).</summary>
 	private static Projection Matrix(float[] m)
@@ -504,7 +514,7 @@ public partial class CMapSurface : Node3D
 		float height = plain?.GetHeight() ?? 1;
 		(int x, int y, int w, int h) = tile.LandRectangle(_columns);
 		(int midX, int midY) = tile.Middle(_columns);
-		Texture2D? index = _cache.Find(CQuadCache.TextureFile(tile.Index)) is { } indexFile ? _gui.Textures.LoadFromFile(indexFile) : null;
+		Texture2D? index = GroundOf(tile.Index);
 		{
 			Set(material, translations, "ColorMapWidth", width);
 			Set(material, translations, "ColorMapHeight", height);
@@ -530,18 +540,34 @@ public partial class CMapSurface : Node3D
 
 	// ----------------------------------------------------------------------------------------------------------- camera
 
-	/// <summary>The 2D view's middle, zoom and the screen: the camera made again where any has changed.</summary>
+	/// <summary>How long the camera has stood still: since the view was last made again.</summary>
+	private readonly System.Diagnostics.Stopwatch _stillSince = System.Diagnostics.Stopwatch.StartNew();
+
+	/// <summary>
+	/// The 2D view's middle, zoom and the screen: the camera made again where any has changed. The view folds its camera back
+	/// onto the map as it crosses the seam; the surface's runs on a lap east or west instead (<see cref="CMapSurfaceCamera.Lap"/>),
+	/// so that a tile is given another copy of the map only as it passes half the world away, as when the camera moves
+	/// anywhere else - a fold that moved every tile at once held its frame some 40 ms.
+	/// </summary>
 	public void SetView(Vector2 centre, float zoom, Vector2 screen)
 	{
-		if (_camera is { } last && last.X == centre.X - 0.5f && last.Z == _map.Height - 0.5f - centre.Y
+		int lap = CMapSurfaceCamera.LapAfter(_camera, centre.X, _map.Width, zoom);
+		if (_camera is { } last && last.Lap == lap && last.FoldedX == centre.X - 0.5f && last.Z == _map.Height - 0.5f - centre.Y
 			&& Mathf.IsEqualApprox(last.Height, screen.Y / zoom / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f)))
 			&& _screen == screen)
 		{
-			return;
+			// Standing still, a camera far out is set back on the map, where its frame of giving every tile its copy again
+			// shows nothing moving (CMapSurfaceCamera.RestLaps).
+			lap = CMapSurfaceCamera.LapAtRest(lap, _stillSince.Elapsed.TotalMilliseconds);
+			if (lap == last.Lap)
+			{
+				return;
+			}
 		}
+		_stillSince.Restart();
 		_screen = screen;
 		_camera = new CMapSurfaceCamera(new System.Numerics.Vector2(centre.X, centre.Y), zoom,
-			new System.Numerics.Vector2(screen.X, screen.Y), _map.Width, _map.Height);
+			new System.Numerics.Vector2(screen.X, screen.Y), _map.Width, _map.Height, lap);
 		if (IsInsideTree())
 		{
 			ApplyView();
@@ -573,14 +599,20 @@ public partial class CMapSurface : Node3D
 			if (shift != part.Shift)
 			{
 				part.Shift = shift;
-				Projection world = Matrix(_camera.WorldAt(midX, midY));
+				Variant world = Matrix(_camera.WorldAt(midX, midY));
 				for (int way = 0; way < CSurfaceTile.Ways; way++)
 				{
 					if (_wayTranslations[way] is { } translations)
 					{
-						foreach (ShaderMaterial material in part.Materials(way))
+						// The tile's two materials asked for by their places, not through Materials, which makes an
+						// enumerator a way.
+						if (part.Land[way] is { } land)
 						{
-							Set(material, translations, "WorldMatrix", world);
+							Set(land, translations, "WorldMatrix", world);
+						}
+						if (part.Beach[way] is { } beach)
+						{
+							Set(beach, translations, "WorldMatrix", world);
 						}
 					}
 				}
@@ -590,6 +622,7 @@ public partial class CMapSurface : Node3D
 				}
 			}
 		}
+		ApplyTintView();
 		ApplyBorderHeight(_camera.Height);
 		ApplyWaterBorderView(_camera);
 		ApplyCopies(_camera);
@@ -663,7 +696,7 @@ public partial class CMapSurface : Node3D
 
 	/// <summary>
 	/// The surface given to another view of the same map: what the last view drew on it wiped - the selection, the
-	/// hierarchy's lines, the fronts, the air bases' rings, the click's marks, the battle plans and the trees' snow - every
+	/// tint, the hierarchy's lines, the fronts, the air bases' rings, the click's marks, the battle plans and the trees' snow - every
 	/// layer shown again, and
 	/// the corners of this view's own borders taken, since their bytes carry over from one change of hands to the next of one
 	/// game alone. The meshes, the materials and every way and sea technique already made are kept, which is the point.
@@ -680,6 +713,7 @@ public partial class CMapSurface : Node3D
 			return;
 		}
 		SetSelection(_ => false);
+		SetTint(null);
 		ClearHierarchy();
 		SetRings(new List<CAirBaseCircle>());
 		ClearMarks();
@@ -743,7 +777,10 @@ public partial class CMapSurface : Node3D
 			material.Dispose();
 		}
 		_copyMaterials.Clear();
+		_copySets.Clear();
+		_riverBodies = _riverMouths = null;
 		_copied.Clear();
+		ReleaseTint();
 		// The ways' instances share each tile's meshes, which are given back once, after them.
 		foreach (Node3D? way in _wayNodes)
 		{
@@ -768,6 +805,7 @@ public partial class CMapSurface : Node3D
 			part.Border?.Dispose();
 		}
 		_parts.Clear();
+		ReleaseGround();
 		foreach ((ShaderMaterial material, CGodotShader?[] _, uint _) in _seaWays.Values)
 		{
 			material.Dispose();
@@ -962,8 +1000,10 @@ public partial class CMapSurface : Node3D
 				indices[q * 6 + 4] = (ushort)(n + 3);
 				indices[q * 6 + 5] = (ushort)n;
 			}
+			int middle = index % columns * CQuadTile.Size + CQuadTile.Size / 2;
+			int slot = SlotAt(middle);
 			MeshInstance3D instance = MakeMesh($"WaterBorder{index}", indices, quads.Count * 4, effect.Translation,
-				_waterBorderMaterials[1],
+				_waterBorderMaterials[slot],
 				(semantic, v) =>
 				{
 					CWaterBorderQuad quad = quads[v / 4];
@@ -975,9 +1015,9 @@ public partial class CMapSurface : Node3D
 						_ => null,
 					};
 				});
-			instance.MaterialOverride = _waterBorderMaterials[1];
+			instance.MaterialOverride = _waterBorderMaterials[slot];
 			_waterBorders.AddChild(instance);
-			_waterBorderTiles.Add((instance, index % columns * CQuadTile.Size + CQuadTile.Size / 2, 1));
+			_waterBorderTiles.Add((instance, middle, slot));
 			// The quads' own corners, which are the map's: (x − 1, y − 1) to (x, y).
 			float x0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, z1 = float.MinValue;
 			foreach (CWaterBorderQuad quad in quads)
@@ -1024,29 +1064,52 @@ public partial class CMapSurface : Node3D
 	/// <summary>The surf's meshes, each drawn by two instances, one for each technique, and so given back apart.</summary>
 	private readonly List<ArrayMesh> _surfMeshes = new();
 
-	/// <summary>Every set of three materials made for the copies of the map a width west, where it is and a width east.</summary>
+	/// <summary>Every material made for the copies of the map about the camera's lap, given back with the surface.</summary>
 	private readonly List<ShaderMaterial> _copyMaterials = new();
 
-	/// <summary>Each river or surf instance with the middle of its tile, the copy it was last given and its three materials.</summary>
-	private readonly List<(MeshInstance3D Instance, int MiddleX, int Copy, ShaderMaterial[] Materials)> _copied = new();
+	/// <summary>Each river, surf or tree instance with the middle of its tile, the slot it was last given and its three materials.</summary>
+	private readonly List<(MeshInstance3D Instance, int MiddleX, int Slot, ShaderMaterial[] Materials)> _copied = new();
+
+	/// <summary>Every set of three materials <see cref="CopyMaterials"/> made, with its effect's translations.</summary>
+	private readonly List<(ShaderMaterial[] Materials, CGodotShader?[] Translations)> _copySets = new();
+
+	/// <summary>The lap the copy sets' world matrices were last given for.</summary>
+	private int _copyLap;
+
+	/// <summary>The lap the copies are drawn about: the camera's, or the map itself with no camera yet.</summary>
+	private int CopyLap => _camera?.Lap ?? 0;
 
 	/// <summary>
-	/// Three materials of an effect, one for each copy of the map, the world matrix each copy's shift. *Ours*, as the water
-	/// borders': the vertices hold the map's own coordinates, and the original's world matrix - a tile's middle less the
-	/// camera's place - is folded into them and the shared view, the product the same.
+	/// Three materials of an effect, one for each slot of the copies of the map (<see cref="CMapSurfaceCamera.CopySlots"/>),
+	/// the world matrix the shift of the copy the slot draws. *Ours*, as the water borders': the vertices hold the map's own
+	/// coordinates, and the original's world matrix - a tile's middle less the camera's place - is folded into them and the
+	/// shared view, the product the same.
 	/// </summary>
 	private ShaderMaterial[] CopyMaterials(Shader shader, CGodotShader?[] translations, int priority, Action<ShaderMaterial> set)
 	{
-		var materials = new ShaderMaterial[3];
-		for (int copy = 0; copy < 3; copy++)
+		var materials = new ShaderMaterial[CMapSurfaceCamera.CopySlots];
+		for (int slot = 0; slot < materials.Length; slot++)
 		{
 			var material = new ShaderMaterial { Shader = shader, RenderPriority = priority };
-			Set(material, translations, "WorldMatrix", Matrix(CD3DMatrix.Translation((copy - 1) * _map.Width, 0, 0)));
+			Set(material, translations, "WorldMatrix", Matrix(CD3DMatrix.Translation(CopyInSlot(slot) * (float)_map.Width, 0, 0)));
 			set(material);
-			materials[copy] = material;
+			materials[slot] = material;
 			_copyMaterials.Add(material);
 		}
+		_copySets.Add((materials, translations));
 		return materials;
+	}
+
+	/// <summary>The copy a slot draws for the lap the copy sets were last given.</summary>
+	private int CopyInSlot(int slot)
+	{
+		return _copyLap - 1 + CMapSurfaceCamera.SlotOf(slot - (_copyLap - 1));
+	}
+
+	/// <summary>The slot an instance of a tile about <paramref name="middleX"/> is drawn through: its copy's, the map itself's with no camera.</summary>
+	private int SlotAt(int middleX)
+	{
+		return CMapSurfaceCamera.SlotOf(_camera?.CopyOf(middleX) ?? 0);
 	}
 
 	/// <summary>
@@ -1056,9 +1119,10 @@ public partial class CMapSurface : Node3D
 	private void AddCopied(Node3D parent, string name, Mesh mesh, ShaderMaterial[] materials, int middleX, uint layer,
 		(float X0, float Z0, float X1, float Z1) covers)
 	{
-		MeshInstance3D instance = Instance(name, mesh, materials[1], layer);
+		int slot = SlotAt(middleX);
+		MeshInstance3D instance = Instance(name, mesh, materials[slot], layer);
 		parent.AddChild(instance);
-		_copied.Add((instance, middleX, 1, materials));
+		_copied.Add((instance, middleX, slot, materials));
 		_culling.Add(instance, covers.X0, covers.Z0, covers.X1, covers.Z1, middleX);
 	}
 
@@ -1076,121 +1140,31 @@ public partial class CMapSurface : Node3D
 		return (x0, z0, x1, z1);
 	}
 
-	/// <summary>Each river and surf instance given the copy of the map nearest the camera.</summary>
+	/// <summary>
+	/// Each river, surf and tree instance given the copy of the map nearest the camera: where the camera has passed into
+	/// another lap, first each set's slot that the copy left behind given the copy coming up, which no instance draws yet.
+	/// </summary>
 	private void ApplyCopies(CMapSurfaceCamera camera)
 	{
+		if (camera.Lap != _copyLap)
+		{
+			_copyLap = camera.Lap;
+			foreach ((ShaderMaterial[] materials, CGodotShader?[] translations) in _copySets)
+			{
+				for (int slot = 0; slot < materials.Length; slot++)
+				{
+					Set(materials[slot], translations, "WorldMatrix", Matrix(CD3DMatrix.Translation(CopyInSlot(slot) * (float)_map.Width, 0, 0)));
+				}
+			}
+		}
 		for (int i = 0; i < _copied.Count; i++)
 		{
-			(MeshInstance3D instance, int middleX, int copy, ShaderMaterial[] materials) = _copied[i];
-			int wanted = 1 + (int)MathF.Round(camera.Shift(middleX) / _map.Width);
-			if (wanted != copy)
+			(MeshInstance3D instance, int middleX, int slot, ShaderMaterial[] materials) = _copied[i];
+			int wanted = CMapSurfaceCamera.SlotOf(camera.CopyOf(middleX));
+			if (wanted != slot)
 			{
 				instance.MaterialOverride = materials[wanted];
 				_copied[i] = (instance, middleX, wanted, materials);
-			}
-		}
-	}
-
-	/// <summary>
-	/// The rivers traced out of the map's river bitmap and made into strips as the original makes them at the map's build
-	/// (FINDINGS-mapdraw.md, C.6), drawn through river.fx at every height, a tile's rivers - by the tile of their source - in
-	/// one mesh, and the mouths in another through river_exit.dds. *Ours*: the sources are read from the bitmap, where the
-	/// original takes them from map.bin's list, which holds the same pixels in the same order while that cache is the map's.
-	/// </summary>
-	private void BuildRivers()
-	{
-		if (_map.RiversFile is not { } file)
-		{
-			return;
-		}
-		var effect = _gui.Effects.Get(RiverFile, RiverTechnique, EShaderTarget.Spatial, device: RiverStates, shared: TimedShared);
-		if (effect.Shader is null)
-		{
-			return;
-		}
-		CGodotShader?[] translations = { effect.Translation };
-		Texture2D? water = File("colormap_water.dds");
-		Texture2D? exitPicture = File("river_exit.dds");
-		void Common(ShaderMaterial material)
-		{
-			// The colour map's size twice, the texture kept at the picture's own size - ours, as the land's.
-			float width = water?.GetWidth() ?? 1, height = water?.GetHeight() ?? 1;
-			Set(material, translations, "ColorMapWidth", width);
-			Set(material, translations, "ColorMapHeight", height);
-			Set(material, translations, "ColorMapTextureWidth", width);
-			Set(material, translations, "ColorMapTextureHeight", height);
-			Set(material, translations, "MapWidth", (float)_map.Width);
-			Set(material, translations, "MapHeight", (float)_map.Height);
-			Set(material, translations, "AbsoluteWorldMatrix", Matrix(CD3DMatrix.Translation(0, 0, 0)));
-			SetTexture(material, translations, "tex1", File("river_movement.tga"));
-			SetTexture(material, translations, "tex3", water);
-		}
-		ShaderMaterial[] bodies = CopyMaterials(effect.Shader, translations, RiverPriority, material =>
-		{
-			Common(material);
-			SetTexture(material, translations, "tex0", File("river_body.tga"));
-		});
-		ShaderMaterial[]? mouths = null;
-
-		byte[] raster = CRiverTracer.Raster(CBitmapFile.Read(file));
-		void Warn(string problem) => GD.PushWarning($"map: {problem}");
-		IReadOnlyList<(int X, int Y)> sources = CMapBin.RiverSources(_cache, raster, _map.Width, _map.Height, Warn);
-		List<CRiverPiece> pieces = CRiverTracer.Trace(raster, _map.Width, _map.Height, sources, _map.IsWaterPixel, Warn);
-		float frameWidth = exitPicture is { } picture ? 128f / picture.GetWidth() : 0.25f;
-		List<CRiverStrip> strips = CRiverMeshes.Build(pieces, (x, y) => _map.IsSea(_map.ProvinceAt(x, y)), frameWidth);
-		int columns = _map.Width / CQuadTile.Size + 1;
-		var byTile = new SortedDictionary<int, List<int>>();
-		for (int i = 0; i < pieces.Count; i++)
-		{
-			CRiverNode source = pieces[i].Nodes[0];
-			int tile = source.X / CQuadTile.Size + columns * (source.Y / CQuadTile.Size);
-			if (!byTile.TryGetValue(tile, out List<int>? list))
-			{
-				byTile[tile] = list = new List<int>();
-			}
-			list.Add(i);
-		}
-		foreach ((int tile, List<int> members) in byTile)
-		{
-			int middleX = tile % columns * CQuadTile.Size + CQuadTile.Size / 2;
-			var vertices = new List<CRiverVertex>();
-			var indices = new List<ushort>();
-			var exitVertices = new List<CRiverVertex>();
-			var exitIndices = new List<ushort>();
-			int part = 0;
-			void Flush()
-			{
-				if (indices.Count > 0)
-				{
-					AddCopied(_rivers, $"River{tile}_{part++}", RiverMesh(vertices, indices, effect.Translation), bodies, middleX, BaseLayer,
-						Covers(vertices));
-				}
-				vertices.Clear();
-				indices.Clear();
-			}
-			foreach (int i in members)
-			{
-				CRiverStrip strip = strips[i];
-				if (vertices.Count + strip.Vertices.Count > MeshVertices)
-				{
-					Flush();
-				}
-				Append(vertices, indices, strip.Vertices);
-				if (strip.Exit is { } exit)
-				{
-					Append(exitVertices, exitIndices, exit);
-				}
-			}
-			Flush();
-			if (exitIndices.Count > 0)
-			{
-				mouths ??= CopyMaterials(effect.Shader, translations, RiverPriority, material =>
-				{
-					Common(material);
-					SetTexture(material, translations, "tex0", exitPicture);
-				});
-				AddCopied(_rivers, $"RiverMouths{tile}", RiverMesh(exitVertices, exitIndices, effect.Translation), mouths, middleX, BaseLayer,
-					Covers(exitVertices));
 			}
 		}
 	}
@@ -1469,10 +1443,10 @@ public partial class CMapSurface : Node3D
 				_ => null,
 			});
 			ShaderMaterial[] materials = _treeMaterials[type];
-			int copy = _camera is { } camera ? 1 + (int)MathF.Round(camera.Shift(middleX) / _map.Width) : 1;
-			MeshInstance3D instance = Instance($"Trees{tile}_{type}", mesh, materials[copy], TreeLayer);
+			int copySlot = SlotAt(middleX);
+			MeshInstance3D instance = Instance($"Trees{tile}_{type}", mesh, materials[copySlot], TreeLayer);
 			_trees.AddChild(instance);
-			_copied.Add((instance, middleX, copy, materials));
+			_copied.Add((instance, middleX, copySlot, materials));
 			instances.Add(instance);
 		}
 		_treeSlots[slot] = (tile, instances);
@@ -1673,7 +1647,9 @@ public partial class CMapSurface : Node3D
 	{
 		if (_frontMaterial is not null)
 		{
-			Set(_frontMaterial, _frontTranslations, "WorldViewProjectionMatrix", Matrix(CD3DMatrix.Multiply(camera.ViewAt, camera.Projection)));
+			// The lines hold the map's own places: drawn in the camera's lap, as they were before it ran on past the seam.
+			Set(_frontMaterial, _frontTranslations, "WorldViewProjectionMatrix", Matrix(CD3DMatrix.Multiply(
+				CD3DMatrix.Translation(camera.Lap * (float)_map.Width, 0, 0), CD3DMatrix.Multiply(camera.ViewAt, camera.Projection))));
 		}
 	}
 
@@ -1728,7 +1704,7 @@ public partial class CMapSurface : Node3D
 		_hierarchyMesh = null;
 	}
 
-	/// <summary>The lines' view × projection, the second a map's width east [exe].</summary>
+	/// <summary>The lines' view × projection, the second a map's width east [exe], both in the camera's lap.</summary>
 	private void ApplyHierarchyView(CMapSurfaceCamera camera)
 	{
 		if (_hierarchyMaterials is not { } materials)
@@ -1738,7 +1714,7 @@ public partial class CMapSurface : Node3D
 		float[] viewProjection = CD3DMatrix.Multiply(camera.ViewAt, camera.Projection);
 		for (int copy = 0; copy < 2; copy++)
 		{
-			float[] world = CD3DMatrix.Translation(copy * _map.Width, 0, 0);
+			float[] world = CD3DMatrix.Translation((camera.Lap + copy) * (float)_map.Width, 0, 0);
 			Set(materials[copy], _hierarchyTranslations, "WorldViewProjectionMatrix", Matrix(CD3DMatrix.Multiply(world, viewProjection)));
 		}
 	}
@@ -2011,7 +1987,10 @@ public partial class CMapSurface : Node3D
 		}
 	}
 
-	/// <summary>The water borders' three matrices, and each tile given the copy of the map nearest the camera.</summary>
+	/// <summary>
+	/// The water borders' three matrices, one for each slot of the copies of the map (<see cref="CMapSurfaceCamera.CopySlots"/>),
+	/// and each tile given the copy nearest the camera.
+	/// </summary>
 	private void ApplyWaterBorderView(CMapSurfaceCamera camera)
 	{
 		if (_waterBorderTiles.Count == 0)
@@ -2019,15 +1998,15 @@ public partial class CMapSurface : Node3D
 			return;
 		}
 		float[] viewProjection = CD3DMatrix.Multiply(camera.ViewAt, camera.Projection);
-		for (int copy = 0; copy < 3; copy++)
+		for (int slot = 0; slot < CMapSurfaceCamera.CopySlots; slot++)
 		{
-			float[] world = CD3DMatrix.Translation((copy - 1) * _map.Width, 0, 0);
-			Set(_waterBorderMaterials[copy], _waterBorderAll, "WorldViewProjectionMatrix", Matrix(CD3DMatrix.Multiply(world, viewProjection)));
+			float[] world = CD3DMatrix.Translation(camera.CopyInSlot(slot) * (float)_map.Width, 0, 0);
+			Set(_waterBorderMaterials[slot], _waterBorderAll, "WorldViewProjectionMatrix", Matrix(CD3DMatrix.Multiply(world, viewProjection)));
 		}
 		for (int i = 0; i < _waterBorderTiles.Count; i++)
 		{
 			(MeshInstance3D instance, int middleX, int copy) = _waterBorderTiles[i];
-			int wanted = 1 + (int)MathF.Round(camera.Shift(middleX) / _map.Width);
+			int wanted = CMapSurfaceCamera.SlotOf(camera.CopyOf(middleX));
 			if (wanted != copy)
 			{
 				instance.MaterialOverride = _waterBorderMaterials[wanted];
@@ -2264,9 +2243,10 @@ public partial class CMapSurface : Node3D
 		}
 	}
 
+	/// <summary>The sea's camera: its own view and projection, with the camera's place on the map itself, as it places its quad from it.</summary>
 	private void SetSeaCamera(ShaderMaterial material, CGodotShader?[] translations, CMapSurfaceCamera camera)
 	{
-		Set(material, translations, "CameraPosition", new Vector3(camera.X, 0, camera.Z));
+		Set(material, translations, "CameraPosition", new Vector3(camera.FoldedX, 0, camera.Z));
 		Set(material, translations, "ViewProjectionMatrix", Matrix(camera.ViewProjection));
 	}
 

@@ -118,13 +118,13 @@ owns is ever added**, though the rule names it: the adder every rule goes throug
 `CAIStrategy::AddConquerProv`, refuses a province the country owns (`reversing/findings/FINDINGS-laterstart.md`, section
 14). So a country's own land held by an enemy is never on its list - (measured) Norway's Vemork and Poland's 2096 at both
 1941 starts, China's 5420 at 1939, the Soviet Union's three at 1941.12.11, none on the saves' lists, where ours had them
-until 2026-11-15; the 1936 start has no such case. `docs/enhanced.md` lists the dead half.
+at first; the 1936 start has no such case. `docs/enhanced.md` lists the dead half.
 
 **`defend_prov`**: the capital, 200, where the country holds it; then each province the country holds, 50 for a strategic
 resource and 20 for an air base built, where that is anything. **The adder takes no province the country does not hold**
 (`CAIStrategy::AddDefendProv` tests the province's controller), so a government in exile has no capital on its list: at
-the Day of Infamy France, Denmark, Norway, Belgium and the Netherlands, as the bookmark's start save has them (**measured**,
-`Ireland1941_12_11_00.hoi3`). In the order of the country's list of the provinces it controls, which is the order
+the Day of Infamy France, Denmark, Norway, Belgium and the Netherlands, as the bookmark's first screen has them (**measured**; anybody's -
+a new game at the Day of Infamy saved before the clock is started). In the order of the country's list of the provinces it controls, which is the order
 it took them (`supply.md`, section 2): at a new game of 1936 the provinces' numbers, at a later start the land the
 history gave it after 1936 at the end.
 
@@ -219,7 +219,7 @@ tag to the country's list**, with no test of one already held, and a save keeps 
 written only where it is not empty, straight before `mobilize` (`savegame.md`, section 15). Only the strategy reads it:
 the antagonism's two terms (section 7) and the befriend builder's pass-over and +400 (section 8). **No
 file of Their Finest Hour or BlackICE gives a country any**, and the reference saves hold none, so every term is inert
-there; a mod's are read since 2026-11-21 (`CCountry.HistoricalFriends`).
+there; a mod's are read (`CCountry.HistoricalFriends`).
 
 ### 9.3 The scaling
 
@@ -273,7 +273,7 @@ BlackICE fire none.
   strategy between the day of the country before it and its own.
 - **A faction's new member's neighbours are taken in the countries' order**; the original's list is in the order its
   walk of the provinces met them, which matters only to a personality not yet made.
-- ~~**A change of government does not make the strategy at once**~~ - it does since 2026-11-21, section 1.
+- ~~**A change of government does not make the strategy at once**~~ - it does, section 1.
 - **Not built**: military access, the production shares and the brigades the AI aims for - **read by nothing the AI
   does** (`FINDINGS-aistrategy.md`, C.1a): military access and the two Lua getters no script calls, `max_subunits` and the
   land and air shares only by the save; the naval share and the armour bias only by the force needs of a played
@@ -283,7 +283,7 @@ BlackICE fire none.
   (`savegame.md`, section 16), and nothing here acts on them; and in the walk `has_building` and a unit type, whose lists **feed nothing** in the original (`FINDINGS-aistrategy.md`,
   D.3a) - a building's list is saved, as `building_prov`, whose entries' form was not read - and no file of the base game
   or BlackICE uses either: both still reported where met. Historical friends are
-  read since 2026-11-21 (9.2).
+  read (9.2).
 
 ## 13. Checked against the start save
 
@@ -292,7 +292,7 @@ a player gets it and sets every country's strategy beside the save's: the person
 with their weights; given a tag, that country's lists both ways; `explain=` prints the figures one country's terms of
 another are made of.
 
-**Measured, 2026-10-16**, against `Germany1936_01_01_00.hoi3`: **the personality and all eight lists agree entry for
+**Measured, 2026-10-16**, against Germany's first screen of 1936 in the original, which anybody's new game gives: **the personality and all eight lists agree entry for
 entry, in order and weight, for all 78 countries with a strategy** - the save's other 23 blocks are empty, the rebels and
 countries that do not exist on the start date. Germany's leave the walk out, the save's player being Germany. Two things
 were found by the check rather than by the reading, and then read: the region scope, without which the Soviet Union's,

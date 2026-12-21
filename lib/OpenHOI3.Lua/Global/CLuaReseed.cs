@@ -36,11 +36,15 @@ public sealed class CLuaReseed : ILuaGlobalPart
 		["reseed"] = Reseed,
 	};
 
-	public string Glue =>
-		"OpenHOI3.Seed = function() local seed, may_change = seed() " +
-		"if seed == nil then return nil end " +
-		"return { seed = seed, may_change = may_change } end " +
-		"OpenHOI3.Reseed = function(seed) return reseed(seed) end";
+	public string Glue => @"
+OpenHOI3.Seed = function()
+	local seed, may_change = seed()
+	if seed == nil then return nil end
+	return { seed = seed, may_change = may_change }
+end
+OpenHOI3.Reseed = function(seed)
+	return reseed(seed)
+end";
 
 	/// <summary>The seed the game holds and whether this machine may seed it again; nothing with no game to ask.</summary>
 	private int Seed(CLuaCall call)
@@ -85,7 +89,7 @@ public sealed class CLuaReseed : ILuaGlobalPart
 	/// <summary>
 	/// A seed drawn from the program's own source, any of the 4294967296 as likely. Not the clock's, as a new game's is:
 	/// its ticks' two halves folded together change only in their low digits from one press to the next minutes later,
-	/// so every seed of an afternoon began with the same figure (the user's, 2026-12-15). Chosen where the order is given
+	/// so every seed of an afternoon began with the same figure (the user's). Chosen where the order is given
 	/// and carried in it, so nothing of the game hangs on where it came from.
 	/// </summary>
 	private static uint DrawnSeed()

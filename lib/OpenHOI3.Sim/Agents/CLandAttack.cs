@@ -24,6 +24,9 @@ public static class CLandAttack
 
 	private const long Ramp = 500;
 
+	/// <summary>What every front province weighs in the Arcade game mode, where no depot is measured against.</summary>
+	private const long ArcadeWeight = 100 * Scale;
+
 	private const long OnWay = 90 * Scale;
 
 	private const long BesideWay = 45 * Scale;
@@ -81,8 +84,10 @@ public static class CLandAttack
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		long most = 0;
 		long least = long.MaxValue;
+		// In the Arcade game mode the front is not measured against a depot: every front province weighs the same.
+		bool arcade = state.GamePlay.IsArcade;
 		CProvince? depot = agent.Area.Count > 0 ? state.Province(network.DepotOf(agent.Area[0])) : null;
-		if (depot is not null && depot.Id > 0)
+		if (!arcade && depot is not null && depot.Id > 0)
 		{
 			foreach (int id in agent.FrontProvinces)
 			{
@@ -105,7 +110,11 @@ public static class CLandAttack
 				continue;
 			}
 			long weight = Scale;
-			if (spread > 0 && depot is not null && depot.Id > 0)
+			if (arcade)
+			{
+				weight = ArcadeWeight;
+			}
+			else if (spread > 0 && depot is not null && depot.Id > 0)
 			{
 				weight = (most - CMapDistance.Between(p, depot, state.MapWidth)) * Ramp * Scale / spread;
 			}
@@ -553,7 +562,7 @@ public static class CLandAttack
 
 	/// <summary>
 	/// For the human's delegated AI, a unit with no agent anywhere above it - the player's own: the attack neither sends it
-	/// nor calls it back (CAIUnit_ManageLandUnits' launch and cancel, read on the listing 2026-11-28).
+	/// nor calls it back (CAIUnit_ManageLandUnits' launch and cancel, read on the listing).
 	/// </summary>
 	private static bool IsHumansOwn(CCountry country, CUnit unit)
 	{

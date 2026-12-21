@@ -13,6 +13,8 @@ src/Debug/              ours: the debug menu of developer switches, on Shift and
 src/Multiplayer/        this machine's part in a game between machines: a host's or a client's connections,
                         kept across the sessions of it
 src/Loading/            the loading screen, and the steps of the front end's and a game's making it runs
+src/MapInspector/       ours: the map inspector, a mod's map looked at and edited without a game (docs/mapinspector.md,
+                        docs/mapeditor.md)
 src/Screenshots/        F11 and F12, the screen's picture and the whole map's
 src/Audio/              the music and the sound effects, one player of each for the whole run
 src/FrontEnd/           the main menu and the lobby, with the world they offer, and the game Play
@@ -139,6 +141,10 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
                         kinds and distances, terrain, a province's points, and the
                         declarations of the unit counters, their pointer and the arrows
       Cache/            the map cache made from the map files, in the original's formats
+    MapCheck/           ours: what a mod's map files say of each province and where, and what looks wrong in them
+                        (docs/mapinspector.md)
+    MapEdit/            ours: a mod's map changed and saved - the brush, the points, what a colour stands for, Mend,
+                        the provinces' shapes (docs/mapeditor.md, docs/mapshapes.md), its rivers (docs/maprivers.md)
     Definitions/        what common/, technologies/ and units/ declare
     History/            what history/ gives on the start date, orders of battle among it
     Gui/                the interface files' declarations, and font descriptors
@@ -212,6 +218,7 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Map/                the unit counters: which units have one, how they stack, what one
                         says, where its parts go, the painting of one, and the shape of
                         the arrow along a selected unit's way
+    MapInspect/         ours: the map inspector's views, their colours and legends (docs/mapinspector.md)
     Events/             an event's and a decision's text with its $VARIABLES$, and which
                         window an event is shown in and where its options stand
     Script/             what a block of conditions and a block of effects say of
@@ -243,8 +250,14 @@ tools/build_*.sh        the same three for Linux (docs/linux.md, section 5)
 launcher/OpenHOI3.Launcher/ the launcher, in Avalonia: the window that lists the mods and starts an engine
 docs/mechanics/         one spec per system: what the original computes, and how sure that is
 docs/compatibility.md   where a valid file of the original's is treated differently on purpose
+docs/enhanced-features.md   everything an enhanced game has that is built, kept in step with the sources by a test
+docs/mapinspector.md    the map inspector: a province's sheet, the views, the checks
+docs/mapeditor.md       the map editor: painting, moving points, saving, the colours, Mend
+docs/mapshapes.md       the map editor: borders, the coast, provinces split and merged
+docs/maprivers.md       the map editor: rivers, river crossings, straits and canals
 docs/launcher.md        the launcher: choosing the mods and the engine each one runs on
-tests/OpenHOI3.Tests/   Sim/, Content/, Interface/ and Lua/: the tests of each library
+tests/OpenHOI3.Tests/   Sim/, Content/, Interface/ and Lua/: the tests of each library; Docs/: a document set
+                        beside the sources it describes (docs/enhanced-features.md)
 ```
 
 Nothing under `lib/` references Godot, and `OpenHOI3.Sim` references nothing at all. The

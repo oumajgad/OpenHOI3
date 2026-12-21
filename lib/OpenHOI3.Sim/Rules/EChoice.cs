@@ -190,4 +190,12 @@ public enum EChoice
 	/// (<c>docs/mechanics/navalcombat.md</c>, section 1). A rule of ours and no mending of the original's.
 	/// </summary>
 	SubsIgnoreScreens,
+
+	/// <summary>
+	/// A fleet's or an air unit's strength tooltip lists every ship or wing, those at their most too, under the mod's
+	/// <c>OPENHOI_UW_FOLLOWING_UNITS</c>; the original lists only those short of their most, under
+	/// <c>UW_FOLLOWING_HURT</c>, and says <c>UW_ALL_FIT</c> where none is (<c>docs/mechanics/unitpanel.md</c>, section
+	/// 10). Display only: it moves no figure of a game.
+	/// </summary>
+	StrengthListsAll,
 }

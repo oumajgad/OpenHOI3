@@ -2,7 +2,7 @@
 
 How much a province is minded to rise: an accumulator the day moves while its holder is at war with its owner, held
 down by the troops in and around it, and the figure everything reads - made of it, the holder's and the province's
-modifiers and that suppression. Read out of the original on 2026-09-30 and 2026-10-14
+modifiers and that suppression. Read out of the original
 (`reversing/findings/FINDINGS-occupation.md`, sections 1 and B; `reversing/findings/FINDINGS-revolt.md`, section 3).
 `confirmed` unless marked.
 
@@ -117,7 +117,8 @@ in Their Finest Hour or BlackICE.
 holders, revolt risk, the policies and every division of the start's orders of battle where it stands with its
 brigades' strength - and steps every province once.
 
-- **`Germany1936_01_07_22.hoi3` to `_01_08_02`**: Italy took 9987 at 19:00 on 7 January. Its suppression comes to
+- **The German week, 7 January 22:00 to 8 January 02:00** (one game's; `docs/savecheck.md`, *The games the checks were
+  run on*): Italy took 9987 at 19:00 on 7 January. Its suppression comes to
   **0.692** - its own militia division counted twice (98 + 98), 9995 one edge out (331), 10003 (98) and a corps
   headquarters two edges out at 10022 (67) - and the day's step to **0.031**, the save's figure: **1 of 1**.
 - The six Ethiopian provinces of 20 April (0.081, 1.375, 0.974, 0.147, 1.500, 1.500) were taken between 7 January and
@@ -157,8 +158,8 @@ The map's tooltip adds nothing in this mode. The button `mapmode_5` turns it on 
 starts in it.
 
 **The alert** `alert_revoltrisk_in_provinces` ("Possible Partisans") is made and sorted every pass in the original and
-**never shown**: none of its calls passes it. Here it is never shown either - alert 3 among the sixteen built since
-2026-11-09 (`alerts.md`).
+**never shown**: none of its calls passes it. Here it is never shown either - alert 3 among the sixteen built
+(`alerts.md`).
 
 ## What looks wrong and is built so
 
@@ -173,8 +174,8 @@ starts in it.
 
 ## Ours
 
-- ~~**The fog of war is always on**, its switch not being built (`remove_fow`).~~ The fog of war is turned off since
-  2026-11-08 by a switch of the debug menu (Shift and 4) or the console's `debug fow`, for the countries played alone
+- ~~**The fog of war is always on**, its switch not being built (`remove_fow`).~~ The fog of war is turned off
+  by a switch of the debug menu (Shift and 4) or the console's `debug fow`, for the countries played alone
   (`intelligence.md`, section 3; `console.md`). The script's `remove_fow`, the condition and the effect, is still not
   built.
 - **The province's day keeps each province's own suppression for the pass** and works it out again for one whose

@@ -124,8 +124,8 @@ public class RulesTests
 			Assert.Equal(choice, CChoices.Named(CChoices.Name(choice)));
 			Assert.Null(CFixes.Named(CChoices.Name(choice)));
 		}
-		// The four that were defines until 2026-12-14, and subs_ignore_screens a define for a day on 2026-12-15, each name
-		// the choice that took a define's place; the rest never were.
+		// The four that were defines at first, and subs_ignore_screens a define for a day, each name the choice that
+		// took a define's place; the rest never were.
 		Assert.Equal(5, CChoices.RetiredDefines.Select(retired => retired.Choice).Distinct().Count());
 	}
 

@@ -246,6 +246,8 @@ public partial class Main : Control
 
 		GD.Print("OpenHOI3 starting.");
 		GD.Print(Content.Memory.CGcSettings.Line());
+		// The machine and the graphics said once, and the memory from here on (docs/mechanics/logs.md, section 6).
+		Debug.CMemoryLog.Install(this);
 		AnswerTermination();
 		MouseFilter = MouseFilterEnum.Ignore;
 		ChooseLua();
@@ -278,6 +280,10 @@ public partial class Main : Control
 		Debug.CFileLog.Instance?.Open(Content.Logs.CLogFiles.Start(logs));
 		Debug.CValidationLog.Instance.Open(Content.Logs.CLogFiles.Validation(logs));
 		Debug.CCrashLog.Folder = logs;
+		if (Debug.CMemoryLog.Instance is { } memoryLog)
+		{
+			memoryLog.Folder = logs;
+		}
 		// The install is the working folder, as the original's launcher starts it: a mod's script opens its files by paths
 		// written against it (docs/mechanics/mods.md, section 6). A path switch is kept against the folder started in.
 		CSession.LaunchFolder = System.IO.Directory.GetCurrentDirectory();
@@ -286,20 +292,38 @@ public partial class Main : Control
 		// (docs/mechanics/music.md, section 3). The settings it is played by are the screen's that has them, else the file's.
 		_startSettings = Content.Settings.CUserSettingsReader.Read(Content.Settings.CUserSettingsReader.DefaultPath(directories));
 		_language = CLocalisation.LanguageOf(_startSettings.Language);
-		// The window as the player last chose it on the game options' Video tab - where one was chosen: with none the
-		// window stays as the system opened it. Not under the editor, whose runs are a developer's and stay windows
-		// (docs/mechanics/gameoptions.md, section 3).
+		// The window as the player last chose it on the game options' Video tab, and with none chosen as the settings'
+		// fullScreen has it, a window of the settings' size; the map drawn at that size in a full screen
+		// (docs/mechanics/gameoptions.md, section 3, The resolution). Not in a developer's run - under the editor or one a
+		// script drives - which stays the window it was opened as; and a test game's window that takes no focus is never
+		// made to cover the screen, a window of the settings' size instead.
 		Content.Settings.CEnhancedSettings ownSettings =
 			Content.Settings.CEnhancedSettingsFile.Read(Content.Settings.CEnhancedSettingsFile.DefaultPath(directories));
 		ApplyGraphicsSettings(_startSettings);
-		if (!OS.HasFeature("editor") && ownSettings.WindowMode is { } windowMode)
+		bool scripted = CSession.UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot="));
+		Screens.CGameOptionsWindow.Running = (_startSettings.Width, _startSettings.Height, _startSettings.RefreshRate);
+		if (!OS.HasFeature("editor") && !scripted)
 		{
-			Screens.CGameOptionsWindow.ApplyWindowMode(windowMode);
+			Content.Settings.EWindowMode startMode =
+				Interface.Screens.CScreenResolution.StartMode(ownSettings.WindowMode, _startSettings.FullScreen);
+			if (ProjectSettings.GetSetting("display/window/size/no_focus").AsBool())
+			{
+				startMode = Content.Settings.EWindowMode.Windowed;
+			}
+			Screens.CGameOptionsWindow.StartWindow(startMode);
+		}
+		Window root = GetTree().Root;
+		root.SizeChanged += () => Screens.CGameOptionsWindow.ApplyMapScale(root);
+		Screens.CGameOptionsWindow.ApplyMapScale(root);
+		if (DisplayServer.GetName() != "headless")
+		{
+			GD.Print($"Window: {DisplayServer.WindowGetSize().X}x{DisplayServer.WindowGetSize().Y}, "
+				+ $"{Screens.CGameOptionsWindow.CurrentWindowMode()}; settings {_startSettings.Width}x{_startSettings.Height}, "
+				+ $"the map drawn at {root.Scaling3DScale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} of it.");
 		}
 		// The interface's scale as the player chose it there, in any run - but not one a script drives, whose clicks
 		// are points of the canvas as it is with no scale: such a run takes the scale --uiscale= gives it, or none.
 		string? scaleSwitch = CSession.UserArguments().LastOrDefault(argument => argument.StartsWith(UiScaleSwitch));
-		bool scripted = CSession.UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot="));
 		float? uiScale = scaleSwitch is null ? (scripted ? null : ownSettings.UiScale)
 			: float.TryParse(scaleSwitch[UiScaleSwitch.Length..], System.Globalization.NumberStyles.AllowDecimalPoint,
 				System.Globalization.CultureInfo.InvariantCulture, out float asked) ? asked : null;
@@ -321,6 +345,12 @@ public partial class Main : Control
 		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);
 		AddChild(_cursors);
 		_surfaces = new Map.CMapSurfaceKeeper(this);
+		// The map inspector instead of a game, in silence (docs/mapinspector.md, section 6).
+		if (CLaunchContract.WantsMapInspector(CSession.UserArguments()))
+		{
+			Guarded(ShowMapInspector());
+			return;
+		}
 		PlayTitleOnFirstFrame();
 		if (CSession.UserArguments().Any(SaysWhatToPlay))
 		{
@@ -525,6 +555,46 @@ public partial class Main : Control
 		return screen;
 	}
 
+	private MapInspector.CMapInspector? _inspector;
+
+	/// <summary>
+	/// The map inspector read and shown under the loading screen - and, as its window asks for a reload, read again and put in
+	/// the place of the one there was, which keeps what it was looking at (docs/mapinspector.md, section 6).
+	/// </summary>
+	private async Task ShowMapInspector(MapInspector.CMapInspectorContent? before = null, MapInspector.CMapInspectorKept? kept = null)
+	{
+		CLoadingScreen screen = OpenLoadingScreen(before?.Localisation);
+		await screen.Drawn();
+		if (_inspector is { } old)
+		{
+			_inspector = null;
+			RemoveChild(old);
+			old.QueueFree();
+		}
+		// The map of the folder it is edited in, where that is not the mod's own (docs/mapeditor.md, section 3).
+		CDirectorySettings directories = kept?.Folder is { } folder && _directories.Mods.Count > 0
+			? _directories.WithMods(_directories.Mods.Select((mod, place) => place == 0 ? mod with { Folder = folder } : mod).ToList()) : _directories;
+		MapInspector.CMapInspectorContent content = await MapInspector.CMapInspectorContent.Load(screen, directories, _surfaces, _language, before);
+		content.Gui.Cursors = _cursors;
+		var inspector = new MapInspector.CMapInspector();
+		inspector.Setup(directories, content, _surfaces, kept);
+		inspector.ReloadRequested += now => Guarded(ShowMapInspector(content, now));
+		await screen.OnMain(CLoadingSteps.World, () =>
+		{
+			AddChild(inspector);
+			MoveChild(inspector, 0);
+		}, steps: 2);
+		_inspector = inspector;
+		await screen.Settled();
+		screen.QueueFree();
+		_cursors.Show(Content.Cursors.ECursor.Normal);
+		_menuReached = true;
+		if (kept is null && CLaunchContract.InspectedProvince(CSession.UserArguments()) is { } province)
+		{
+			inspector.GoTo(province);
+		}
+	}
+
 	/// <summary>A new front end, any game ended first; called deferred, at the end of a frame.</summary>
 	private void ShowFrontEnd()
 	{
@@ -587,7 +657,27 @@ public partial class Main : Control
 		// The recordings no save leads to any more, cleared at the main menu, where nothing of this run's records - on a
 		// worker, the saves' tops read (docs/replay.md, section 10.1).
 		string saveFolder = frontEnd.SaveFolder;
+		if (Content.Rules.CRulesReader.IsEnhanced(_directories))
+		{
+			MakeReplayFolders(saveFolder);
+		}
 		_ = Task.Run(() => ClearRecordings(saveFolder));
+	}
+
+	/// <summary>
+	/// Makes the folders a replay is put in and written to (docs/replay.md, section 17): an enhanced game's alone, whose
+	/// lobby has the buttons - a faithful game's folder of saves is the original's too.
+	/// </summary>
+	private static void MakeReplayFolders(string saveFolder)
+	{
+		try
+		{
+			Content.Replays.CReplayArchive.MakeFolders(saveFolder);
+		}
+		catch (System.Exception failed) when (failed is System.IO.IOException or System.UnauthorizedAccessException)
+		{
+			CDiagnostics.Warn($"Replays: the import and export folders were not made: {failed.Message}");
+		}
 	}
 
 	/// <summary>Clears the recordings beside a folder of saves that no save leads to, and says what it took.</summary>
@@ -871,7 +961,7 @@ public partial class Main : Control
 		_replayAt = 0;
 		_replaySwitched = switched;
 		_replayStore = store;
-		_replayPlaces = new Content.Replays.CReplayPlaces(chain.Select(segment => segment.UntilMark).ToList());
+		_replayPlaces = new Content.Replays.CReplayPlaces(chain.Select(segment => segment.Until).ToList());
 		_seekTarget = null;
 		_standing = (0, -1);
 		// When each place stands and which saves name it, read beside the playback for the bar (section 18).
@@ -942,7 +1032,7 @@ public partial class Main : Control
 		bool standing = _seekTarget is not null || Standing(session, at);
 		Content.Replays.CReplayTimeline? timeline = _replayTimeline;
 		return new Interface.Screens.CReplaySeekView(places.Previous(at, standing), places.Next(at), at, places.Count - 1,
-			timeline?.Hours, timeline?.Saves);
+			timeline?.Hours, timeline?.Saves, place => places[place].Mark == 0 && HasStart(places[place].Recording));
 	}
 
 	/// <summary>The replay bar's previous (-1) or next (+1) save (docs/replay.md, section 18), a second press moving a seek's target on.</summary>
@@ -956,10 +1046,11 @@ public partial class Main : Control
 	}
 
 	/// <summary>
-	/// The playback moved to a place (docs/replay.md, section 18). Ahead: it runs at the top speed to the place and stops
-	/// there. Behind - or the place it last passed, where it has played on from it: the nearest start at or before the
-	/// place is loaded - the recording's own where it has one - and the playback runs on from it to the place. The place
-	/// it stands at: nothing.
+	/// The playback moved to a place (docs/replay.md, section 18). Behind - or the place it last passed, where it has
+	/// played on from it - the nearest start at or before the place is loaded, the recording's own where it has one, and
+	/// the playback runs on from it to the place. Ahead the same where the player loaded a save on the way and its start
+	/// is kept: the hours up to it are not played. Ahead with none on the way, it runs on at the top speed from where it
+	/// stands. The place it stands at: nothing.
 	/// </summary>
 	private void SeekTo(CSession session, int to)
 	{
@@ -973,17 +1064,17 @@ public partial class Main : Control
 		}
 		_seekSpeed ??= session.Speed;
 		_seekTarget = to;
-		// A place still ahead - the next, or a seek's target moved back but not past where the playback stands - is run to.
-		if (to > SeekAt(session))
+		// A start at or before the place, loaded in this session's place: back, or on past a load the player made.
+		int? from = places.LoadFor(to, SeekAt(session), _replayAt, HasStart);
+		byte[]? start = from is null ? null
+			: Content.Replays.CReplayStore.ReadStart(_replayStore!, _replayChain![from.Value].Header.Segment ?? "");
+		// A place still ahead - the next, or a seek's target moved back but not past where the playback stands - is run to
+		// where no start kept lies on the way, or it cannot be read.
+		if (start is null && to > SeekAt(session))
 		{
 			RunTowardsTarget(session);
 			return;
 		}
-		// Back: a start at or before the place, loaded in this session's place.
-		int? from = places.StartFor(to, index =>
-			System.IO.File.Exists(Content.Replays.CReplayStore.StartPathOf(_replayStore!, _replayChain![index].Header.Segment ?? "")));
-		byte[]? start = from is null ? null
-			: Content.Replays.CReplayStore.ReadStart(_replayStore!, _replayChain![from.Value].Header.Segment ?? "");
 		if (start is null)
 		{
 			GD.Print("--replay: no start of a recording at or before that save is kept; the playback stays where it is.");
@@ -991,10 +1082,14 @@ public partial class Main : Control
 			return;
 		}
 		_replayAt = from!.Value;
-		GD.Print($"--replay: back to save {to}; from the start of recording {_replayAt + 1} of {_replayChain!.Count}.");
+		GD.Print($"--replay: to save {to}; from the start of recording {_replayAt + 1} of {_replayChain!.Count}.");
 		session.GiveWayToReload();
 		Guarded(PlayRecording(null, start));
 	}
+
+	/// <summary>Whether the save a recording of the chain begins from is kept beside it.</summary>
+	private bool HasStart(int recording) => System.IO.File.Exists(
+		Content.Replays.CReplayStore.StartPathOf(_replayStore!, _replayChain![recording].Header.Segment ?? ""));
 
 	/// <summary>The playback set running to the seek's target: to its mark where it is in this recording, else to the recording's end.</summary>
 	private void RunTowardsTarget(CSession session)
@@ -1073,7 +1168,7 @@ public partial class Main : Control
 			CReplayFile file = CReplayFile.Open(segment.Path, state);
 			state.Replay = CReplay.Replaying(file, segment.Until);
 			return file;
-		}, switched: _replaySwitched, asSaved: !first);
+		}, switched: _replaySwitched, asSaved: !first, recorded: segment.Header);
 	}
 
 	/// <summary>
@@ -1409,9 +1504,10 @@ public partial class Main : Control
 	/// <param name="over">What is written over the loading screen where a game being played gives way; null for nothing.</param>
 	/// <param name="taken">Run on the game as loaded, before it is entered: answers the recording the session is to own.</param>
 	/// <param name="asSaved">Whether the save is loaded with its own player, the countries given taken up by <paramref name="taken"/>.</param>
+	/// <param name="recorded">The recording about to be played back, whose headless game's stand-ins the game is loaded with.</param>
 	private async Task LoadNetGame(byte[] bytes, IReadOnlyList<CCountryTag> played, CLoadingScreen? screen = null,
 		string? over = "Syncing games...", System.Func<Sim.CGameState, CReplayFile?>? taken = null, bool switched = false,
-		bool asSaved = false)
+		bool asSaved = false, CReplayHeader? recorded = null)
 	{
 		CSession? old = _session;
 		// The game is here whole: what said how far it had come gives way to the loading screen's own line.
@@ -1426,7 +1522,7 @@ public partial class Main : Control
 		FrontEnd.CFrontEnd? frontEnd = _frontEnd;
 		screen ??= OpenLoadingScreen(left?.Read.Localisation ?? frontEnd?.Localisation);
 		// Over the loading screen, what it is for: a game already being played is loaded again only to bring the
-		// machines into step - a machine joined, or one was out of step. Ours (asked for on 2026-11-20).
+		// machines into step - a machine joined, or one was out of step. Ours (asked for).
 		if (old is not null && over is not null)
 		{
 			var syncing = new Label
@@ -1494,7 +1590,7 @@ public partial class Main : Control
 			Content.Map.CMap map = left?.Read.Map ?? Content.Map.CMap.Load(_directories);
 			var scripts = new OpenHOI3.Lua.CAiScripts(_directories);
 			(Sim.CGameState state, _) = Content.Saves.CSaveLoader.Load(_directories, map, localisation, countries, path,
-				played.Count > 0 && !asSaved ? played[0] : null, scripts);
+				played.Count > 0 && !asSaved ? played[0] : null, scripts, standIns: recorded?.StandIns, standInAnswers: recorded?.StandInAnswers);
 			foreach (CCountryTag other in asSaved ? Enumerable.Empty<CCountryTag>() : played.Skip(1))
 			{
 				if (!state.Played.Contains(other) && state.Country(other) is { } country)

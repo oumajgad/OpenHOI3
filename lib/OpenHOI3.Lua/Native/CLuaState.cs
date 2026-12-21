@@ -62,19 +62,42 @@ public sealed unsafe class CLuaState : IDisposable
 		}
 
 		Load(Encoding.Latin1.GetBytes(IndexMaker), "=ohoi.index");
-		_indexMaker = CLuaNative.luaL_ref(_state, CLuaNative.LUA_REGISTRYINDEX);	}
+		_indexMaker = CLuaNative.luaL_ref(_state, CLuaNative.LUA_REGISTRYINDEX);
+		CLuaStates.Add(this);
+	}
+
+	/// <summary>
+	/// The memory the state's own collector counts as in use, in bytes, or nought once it is closed: read as it stands,
+	/// nothing collected for it - for a memory report (<see cref="CLuaStates"/>). It may be asked from another thread
+	/// than the one the state runs on: the interpreter only reads a figure for it.
+	/// </summary>
+	public long MemoryBytes
+	{
+		get
+		{
+			lock (_closing)
+			{
+				return _state == IntPtr.Zero
+					? 0
+					: CLuaNative.lua_gc(_state, CLuaNative.LUA_GCCOUNT, 0) * 1024L + CLuaNative.lua_gc(_state, CLuaNative.LUA_GCCOUNTB, 0);
+			}
+		}
+	}
+
+	/// <summary>Held while the state is closed, so that its memory is not asked for meanwhile.</summary>
+	private readonly object _closing = new();
 
 	/// <summary>
 	/// Makes the <c>__index</c> of a class with fields from its table of methods and its C# function
 	/// of fields: a method of that name, else the field's value.
 	/// </summary>
-	private const string IndexMaker =
-		"local methods, fields = ...\n" +
-		"return function(object, key)\n" +
-		"  local method = methods[key]\n" +
-		"  if method ~= nil then return method end\n" +
-		"  return fields(object, key)\n" +
-		"end\n";
+	private const string IndexMaker = @"
+local methods, fields = ...
+return function(object, key)
+	local method = methods[key]
+	if method ~= nil then return method end
+	return fields(object, key)
+end";
 
 	/// <summary><see cref="IndexMaker"/>, loaded, by its key in the registry.</summary>
 	private readonly int _indexMaker;
@@ -322,10 +345,14 @@ public sealed unsafe class CLuaState : IDisposable
 
 	public void Dispose()
 	{
-		if (_state != IntPtr.Zero)
+		CLuaStates.Remove(this);
+		lock (_closing)
 		{
-			CLuaNative.lua_close(_state);
-			_state = IntPtr.Zero;
+			if (_state != IntPtr.Zero)
+			{
+				CLuaNative.lua_close(_state);
+				_state = IntPtr.Zero;
+			}
 		}
 		foreach (GCHandle handle in _handles)
 		{

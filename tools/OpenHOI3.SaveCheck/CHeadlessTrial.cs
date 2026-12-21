@@ -8,6 +8,7 @@ using OpenHOI3.Content;
 using OpenHOI3.Content.Clausewitz;
 using OpenHOI3.Content.Definitions;
 using OpenHOI3.Content.Map;
+using OpenHOI3.Content.Replays;
 using OpenHOI3.Lua;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
@@ -23,7 +24,7 @@ using OpenHOI3.Sim.Units;
 ///   OpenHOI3.SaveCheck headless &lt;install folder&gt; [until year or date] [from=DATE | load=FILE] [savegame ...]
 ///
 /// 1948 with none given; from= makes the game at a later bookmark's date, and load= plays the game of a save of ours
-/// on where a new one would be made. Twice a year it writes each great power's
+/// on where a new one would be made; arcade makes the new game in the Arcade game mode. Twice a year it writes each great power's
 /// figures and the world's; every day it looks for a stockpile or a manpower below nought; at the end it tells how
 /// long each year took, what fired, what the Lua failed and what of the script met something not built. Given savegames of the same start, it sets every country's
 /// stockpile, manpower, officers, influence and technology beside each save as the run reaches its hour. A run that
@@ -37,7 +38,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -109,11 +110,21 @@ internal static class CHeadlessTrial
 			return 2;
 		}
 		CCountryTag? standIn = setup.Player;
+		// arcade: a new game made and played in the Arcade game mode, as the lobby's Game Mode row sets it before Play
+		// (supply.md, section 19). A save keeps its own mode, so with load= it says nothing.
+		int gameMode = CToolGameMode.Of(args);
+		if (gameMode != 0 && loadFrom is not null)
+		{
+			Console.Error.WriteLine("arcade makes a new game in the Arcade game mode; a save played on with load= keeps its own mode");
+			return 2;
+		}
 		CGameState state = loadFrom is null
 			? CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts, date: from,
-				standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup))
+				standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup),
+				gameMode: gameMode)
 			: OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, loadFrom, played: null, scripts,
 				warnings.Add, standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup)).State;
+		Console.WriteLine($"the game mode: {(state.GamePlay.IsArcade ? "Arcade" : "Normal")}");
 		// What the making or the load let go of given back before the hours begin, as the client does (docs/performance.md,
 		// section 12).
 		Console.WriteLine(OpenHOI3.Content.Memory.CMemoryReturn.GiveBack());
@@ -171,6 +182,37 @@ internal static class CHeadlessTrial
 		// need, have and want, and the target set for it.
 		int journalArea = args.FirstOrDefault(a => a.StartsWith("journalarea=", StringComparison.Ordinal)) is { } areaArgument
 			? int.Parse(areaArgument["journalarea=".Length..], CultureInfo.InvariantCulture) : 0;
+		string? recordTo = args.FirstOrDefault(a => a.StartsWith("record=", StringComparison.Ordinal))?["record=".Length..];
+		string? replayFrom = args.FirstOrDefault(a => a.StartsWith("replay=", StringComparison.Ordinal))?["replay=".Length..];
+		// recordreplay, with saves=: the game recorded beside its saves as the client records one (docs/replay.md, section
+		// 10): with load= a recording in the folder's replays, on from the place the save names or with the save as a start of
+		// its own, each save a mark in it. A recorded game is always one loaded from a save, so a new game is written as its
+		// first save and the run ends there, to be played on with load=.
+		bool recordReplay = args.Contains("recordreplay");
+		string? savesFolder = args.FirstOrDefault(a => a.StartsWith("saves=", StringComparison.Ordinal))?["saves=".Length..];
+		if (recordReplay && (savesFolder is null || recordTo is not null || replayFrom is not null || !state.Rules.Enhanced))
+		{
+			Console.Error.WriteLine("recordreplay wants saves=FOLDER and an enhanced game, and neither record= nor replay=");
+			return 2;
+		}
+		CReplayFile? Beside()
+		{
+			if (!recordReplay || loadFrom is null)
+			{
+				return null;
+			}
+			string store = CReplayStore.Folder(savesFolder!);
+			CReplayLink? parent = state.ReplayLink is { } link && File.Exists(CReplayStore.PathOf(store, link.Segment)) ? link : null;
+			string name = CReplayStore.NewName();
+			CReplayStore.WriteStart(store, name, OpenHOI3.Content.Saves.CSaveArchive.ReadBytes(loadFrom));
+			(CReplayFile file, CReplay recording) = CReplayStore.Begin(store, new CReplayHeader(state.Played.ToList(), state.Seed, name,
+				parent, "SaveCheck headless " + state.Rules.Text, StandIns: state.StandIns.ToList(), StandInAnswers: state.StandInAnswers.ToList()));
+			state.ReplayLink = parent;
+			state.Replay = recording;
+			Console.WriteLine($"recording {name}" + (parent is null ? ", from a start of its own" : $", on from {parent.Text}"));
+			return file;
+		}
+		using CReplayFile? besideFile = Beside();
 		var simulation = new CSimulation(state);
 		string playing = standIn is { } asWho ? $"played as {asWho} by the AI" : "nobody playing";
 		Console.WriteLine($"{(loadFrom is null ? "a new game" : $"the game of {Path.GetFileName(loadFrom)}")}, {state.Date}, {playing}, loaded in {loading.ElapsedMilliseconds} ms; " +
@@ -192,8 +234,6 @@ internal static class CHeadlessTrial
 		// The AI recorded to a file as the game runs, or a recording played back in its place, from the first hour
 		// (docs/replay.md). A recording holds only while the rules are the same; a run that adds only what it tells may
 		// replay one.
-		string? recordTo = args.FirstOrDefault(a => a.StartsWith("record=", StringComparison.Ordinal))?["record=".Length..];
-		string? replayFrom = args.FirstOrDefault(a => a.StartsWith("replay=", StringComparison.Ordinal))?["replay=".Length..];
 		using CReplayFile? replayFile = recordTo is not null
 			? CReplayFile.Create(recordTo, new CReplayHeader(state.Played.ToList(), state.Seed))
 			: replayFrom is not null ? CReplayFile.Open(replayFrom, state) : null;
@@ -274,18 +314,34 @@ internal static class CHeadlessTrial
 			Directory.CreateDirectory(savesTo);
 			string path = Path.Combine(savesTo, quarterly is null ? $"{state.Date.Year}.hoi3" : $"{quarterly}_{state.Date.Year}_{state.Date.Month:00}.hoi3");
 			var writing = Stopwatch.StartNew();
-			OpenHOI3.Content.Saves.CSaveFiles.Write(state, localisation.Localise, path);
+			if (besideFile is not null)
+			{
+				// As the menu's save: after a drain, its place marked and the recording on disk up to it before the save names it.
+				simulation.Pump();
+				simulation.MarkSaved();
+				besideFile.Flush();
+			}
+			OpenHOI3.Content.Saves.CSaveFiles.Write(state, localisation.Localise, path, args.Contains("compress"));
 			string recording = "";
 			if (recordTo is not null && replayFile is not null)
 			{
 				replayFile.Flush();
 				recording = $", recording {new FileInfo(recordTo).Length} bytes";
 			}
+			if (besideFile is not null)
+			{
+				recording = $", at {state.ReplayLink?.Text} of its recording";
+			}
 			Console.WriteLine($"SAVE {state.Date} {new FileInfo(path).Length} bytes, written in {writing.ElapsedMilliseconds} ms{recording}");
 		}
 		if (loadFrom is null)
 		{
 			SaveYear();
+			if (recordReplay)
+			{
+				Console.WriteLine("the new game is saved; play it on, recorded, with load= and recordreplay");
+				return 0;
+			}
 		}
 		var clock = Stopwatch.StartNew();
 		var yearClock = Stopwatch.StartNew();

@@ -40,6 +40,15 @@ public sealed partial class CMessageLogView : Control
 
 	public CMessageLog Log { get; private set; } = null!;
 
+	/// <summary>
+	/// The six category filters, from the player's <c>categories</c>: which categories the log shows and which boxes
+	/// are ticked as the game is entered (<c>messages.md</c>, section 5.1). Set before the view enters the tree.
+	/// </summary>
+	public CMessageLogFilter Filter { get; set; } = new(Content.Settings.CUserSettings.DefaultCategories);
+
+	/// <summary>Raised with the six numbers when a box changes one, for the player's settings.</summary>
+	public event Action<IReadOnlyList<int>>? CategoriesChanged;
+
 	/// <summary>Raised with a map mode button's number, from one, when it is pressed.</summary>
 	public event Action<int>? ModeButtonPressed;
 
@@ -78,7 +87,7 @@ public sealed partial class CMessageLogView : Control
 
 	/// <summary>
 	/// Shows a map mode button down - its second frame - and every other up, as the original's does by the button's own
-	/// number. Nothing is ever hidden or greyed.
+	/// number. Nothing is ever hidden, and only the supply mode's is ever greyed (<see cref="GreyModeButtons"/>).
 	/// </summary>
 	public void ShowModeButton(int number)
 	{
@@ -87,6 +96,25 @@ public sealed partial class CMessageLogView : Control
 			_modeButtons[index]?.SetFrame(index + 1 == number
 				? Interface.Map.CMapModeButtons.PressedFrame
 				: Interface.Map.CMapModeButtons.ReleasedFrame);
+		}
+	}
+
+	/// <summary>
+	/// Greys the map mode buttons the game's play settings grey - the supply mode's in the Arcade game mode - and lets the
+	/// rest be pressed, each frame as the original does (<c>minimap.md</c>, section 4).
+	/// </summary>
+	public void GreyModeButtons(Sim.Settings.CGamePlaySettings play)
+	{
+		for (int index = 0; index < _modeButtons.Length; index++)
+		{
+			if (_modeButtons[index] is { } button)
+			{
+				bool greyed = Interface.Map.CMapModeButtons.IsGreyed(index + 1, play);
+				if (button.Disabled != greyed)
+				{
+					button.Disabled = greyed;
+				}
+			}
 		}
 	}
 
@@ -228,12 +256,21 @@ public sealed partial class CMessageLogView : Control
 		_list = _log?.FindListBox("messagelog");
 		foreach ((string box, EMessageCategory category) in Boxes)
 		{
+			// The category as the player's settings have it, whether its box is found or not.
+			Log.SetHidden(category, !Filter.Shown(category));
 			if (_log?.TryFindButton(box) is { } shown)
 			{
+				shown.Checked = Filter.Ticked(category);
 				shown.Pressed += () =>
 				{
-					Log.SetHidden(category, shown.Checked);
+					// The original asks each box each frame and changes a number only where the two disagree.
+					if (!Filter.BoxSet(category, shown.Checked))
+					{
+						return;
+					}
+					Log.SetHidden(category, !Filter.Shown(category));
 					Refill();
+					CategoriesChanged?.Invoke(Filter.Values);
 				};
 				// The original answers for the boxes by name, the message settings' tabs' names (ingamemenu.md, section 4).
 				if (CMessageSettingsText.TabTooltip(_context.Localisation.Localise, box) is { } tooltip)

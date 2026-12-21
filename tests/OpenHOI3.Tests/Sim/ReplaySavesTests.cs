@@ -41,8 +41,8 @@ public class ReplaySavesTests
 	public void AStepTheGameCalledInADrainBetweenTwoHoursIsPlayedBackInThatDrain()
 	{
 		// A game played with frames between its hours: an order runs in a drain of the queue that has no hour, and the
-		// game calls a decision of the AI's as it runs. A playback has to make that drain to be given the step - until
-		// 2026-11-25 it found the step where it looked for an hour and stopped, as a played game's did on the day
+		// game calls a decision of the AI's as it runs. A playback has to make that drain to be given the step - at first
+		// it found the step where it looked for an hour and stopped, as a played game's did on the day
 		// provinces changed hands.
 		CGameState recorded = State();
 		recorded.FogOfWar = true;
@@ -310,6 +310,29 @@ public class ReplaySavesTests
 	}
 
 	[Fact]
+	public void AHeadlessGamesRecordingNamesItsStandInAndTheAnswersOfItsEvents()
+	{
+		string folder = Folder();
+		string store = CReplayStore.Folder(folder);
+		try
+		{
+			var standIns = new[] { new CCountryTag("BOL") };
+			var answers = new[] { KeyValuePair.Create(48957, "Normal"), KeyValuePair.Create(50163, "Normal Soviets") };
+			CReplayStore.Begin(store, new CReplayHeader(Array.Empty<CCountryTag>(), 9, "a", StandIns: standIns, StandInAnswers: answers)).File.Dispose();
+			CReplayHeader read = CReplayFile.ReadHeader(CReplayStore.PathOf(store, "a"));
+			Assert.Equal(standIns, read.StandIns);
+			Assert.Equal(answers, read.StandInAnswers);
+			CReplayStore.Begin(store, new CReplayHeader(Array.Empty<CCountryTag>(), 9, "b")).File.Dispose();
+			Assert.Null(CReplayFile.ReadHeader(CReplayStore.PathOf(store, "b")).StandIns);
+			Assert.Null(CReplayFile.ReadHeader(CReplayStore.PathOf(store, "b")).StandInAnswers);
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
+	}
+
+	[Fact]
 	public void ARecordingKeepsTheLobbysChoicesAndANewGamesRecordingTheSaveItBeginsFrom()
 	{
 		string folder = Folder();
@@ -365,10 +388,14 @@ public class ReplaySavesTests
 
 			// Taken in elsewhere: nothing waits until the file is put in the import folder.
 			Assert.Empty(CReplayArchive.Waiting(theirs));
-			Directory.CreateDirectory(CReplayArchive.ImportFolder(theirs));
+			CReplayArchive.MakeFolders(theirs);
+			Assert.True(Directory.Exists(CReplayArchive.ExportFolder(theirs)));
+			Assert.Empty(CReplayArchive.Waiting(theirs));
 			string dropped = Path.Combine(CReplayArchive.ImportFolder(theirs), "Germany1936" + CReplayArchive.Extension);
 			File.Copy(exported!, dropped);
 			File.WriteAllText(Path.Combine(CReplayArchive.ImportFolder(theirs), "notes.txt"), "not one");
+			// Made again, as at every start, they keep what is in them.
+			CReplayArchive.MakeFolders(theirs);
 			Assert.Equal(new[] { dropped }, CReplayArchive.Waiting(theirs));
 			// A save of that name is there already and is another: the import's is put beside it.
 			File.WriteAllText(Path.Combine(theirs, "Germany1936.hoi3"), "another game");

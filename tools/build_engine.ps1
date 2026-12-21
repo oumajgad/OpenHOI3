@@ -63,8 +63,17 @@ if (-not (Test-Path (Join-Path $root '.godot\imported'))) {
 
 $mode = if ($Debug) { '--export-debug' } else { '--export-release' }
 $exe = Join-Path $out 'OpenHOI3.exe'
-# The editor's binary is a GUI program; piping it through Out-Host makes PowerShell wait for it.
-& $Godot --headless --path $root $mode 'Windows' $exe 2>&1 | Out-Host
+# The editor's binary is a GUI program; piping it through Out-Host makes PowerShell wait for it. It waits for the pipe to
+# close, which the compiler's helpers hold open where this export is the first to start them - they stay for some
+# quarter of an hour to be used again, and the build stood still so long. So here they end with the compiling.
+$helpers = $env:MSBUILDDISABLENODEREUSE, $env:UseSharedCompilation
+$env:MSBUILDDISABLENODEREUSE, $env:UseSharedCompilation = '1', 'false'
+try {
+    & $Godot --headless --path $root $mode 'Windows' $exe 2>&1 | Out-Host
+}
+finally {
+    $env:MSBUILDDISABLENODEREUSE, $env:UseSharedCompilation = $helpers
+}
 if (-not (Test-Path $exe)) {
     throw "The export made no $exe. Are the Godot 4.7.1 .NET export templates installed?"
 }
@@ -101,14 +110,15 @@ if (-not (Test-Path $fraktur)) {
 
 # What the launcher reads to know this engine without starting it (docs/launcher.md, section 2): the engine's version -
 # a release's by its tag, any other build's by the date and the commit (tools/engine_version.ps1) - and the version of
-# the launcher's command line it understands, which is CLaunchContract.Version.
+# the launcher's command line it understands, which is CLaunchContract.Version. And that it has the map inspector, which
+# the launcher's button asks (docs/mapinspector.md).
 $contract = Select-String -Path (Join-Path $root 'lib\OpenHOI3.Content\Launch\CLaunchContract.cs') -Pattern 'const int Version = (\d+);' |
     Select-Object -First 1
 if (-not $contract) {
     throw 'CLaunchContract.Version was not found, so engine.txt cannot say which command line this engine understands.'
 }
 $engineText = "# The engine in this folder, as the launcher reads it (docs/launcher.md).`n" +
-    "version = `"$version`"`nexecutable = `"OpenHOI3.exe`"`ncontract = $($contract.Matches[0].Groups[1].Value)`n"
+    "version = `"$version`"`nexecutable = `"OpenHOI3.exe`"`ncontract = $($contract.Matches[0].Groups[1].Value)`nmapinspector = yes`n"
 [System.IO.File]::WriteAllText((Join-Path $out 'engine.txt'), $engineText, (New-Object System.Text.UTF8Encoding $false))
 
 Write-Host "Exported $out, engine $version"

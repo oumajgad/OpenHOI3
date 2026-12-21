@@ -180,8 +180,8 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// Whether <c>--click=</c> is this session's to play: where the developer switches made the game, and not where the
-	/// front end handed it over, having played the clicks itself. Every game has come prepared since 2026-11-11, so that
-	/// can no longer be told from the prepared game, and until 2026-11-12 no game played them.
+	/// front end handed it over, having played the clicks itself. Every game comes prepared now, so that
+	/// can no longer be told from the prepared game, and at first no game played them.
 	/// </summary>
 	public bool PlaysClicks { get; init; }
 
@@ -321,7 +321,7 @@ public partial class CSession : Node
 		else if (Player is { ActingCapital: > 0 } played)
 		{
 			// A game opens over the player's capital, at the height the original's camera starts at - a new game and a
-			// loaded one alike (decided on 2026-11-12). Before the map modes are prepared, so that the view
+			// loaded one alike (so decided). Before the map modes are prepared, so that the view
 			// the loading screen makes ready is the one the game opens on.
 			_mapView.CentreOnFrom(played.ActingCapital, CMapCamera.StartHeight);
 		}
@@ -1087,7 +1087,14 @@ public partial class CSession : Node
 			_unitPanel.UnitDragStarted += browser.BeginDragUnit;
 			_unitPanel.LeaderDragStarted += browser.BeginDragLeader;
 			_browser = browser;
+			// The leader window over the browser: with its two lists side by side the second stands where the window
+			// does, and the original's window, made anew at each press, is in front of it (leaders.md, section 12).
+			layer.AddChild(_unitPanel.Over);
 			layer.AddChild(cards);
+		}
+		else
+		{
+			layer.AddChild(_unitPanel.Over);
 		}
 		_mapView.CombatSelected += ShowCombat;
 
@@ -1229,12 +1236,17 @@ public partial class CSession : Node
 			var messageLog = new CMessageLogView
 			{
 				ModeButtonsTakeRightClicks = _enhancedGame,
-				// An enhanced game's: the three buttons with a list say so (custommapmodes.md, section 2).
+				// An enhanced game's: the four buttons with a list say so (custommapmodes.md, section 2).
 				ModeButtonHint = button => _enhancedGame && ModeOfButton(button) is { } listed && CCustomMapModes.KindOf(listed) is not null
 					? gui.Localisation.Localise(Interface.Map.CCustomMapLegend.ListHint)
 					: null,
 			};
 			messageLog.Setup(gui);
+			// The log's category filters are the player's `categories`, and go back there as a box changes one, written
+			// with the rest as the game is left (docs/mechanics/messages.md, section 5.1; docs/compatibility.md, entry 55).
+			messageLog.Filter = new Interface.Messages.CMessageLogFilter(Settings.Categories);
+			Settings = Settings with { Categories = messageLog.Filter.Values };
+			messageLog.CategoriesChanged += list => Settings = Settings with { Categories = list };
 			// An Alt and a click on a row: its message's battle, unit, province or country in the Wiki (wiki.md, section 1).
 			if (_wikiView is not null)
 			{
@@ -1285,7 +1297,7 @@ public partial class CSession : Node
 			if (_enhancedGame)
 			{
 				var customModes = new CCustomMapModes();
-				customModes.Setup(gui, _simulation, _mapView, EnhancedSettings.MapPalette, () => GameBusy);
+				customModes.Setup(gui, _simulation, _mapView, EnhancedSettings.MapPalette, EnhancedSettings.WeatherDisplay != "full", () => GameBusy);
 				layer.AddChild(customModes);
 				_customMapModes = customModes;
 				customModes.ScreenOpen = () => _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
@@ -1293,6 +1305,12 @@ public partial class CSession : Node
 				customModes.PaletteChanged += palette =>
 				{
 					EnhancedSettings = EnhancedSettings with { MapPalette = palette };
+					Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings,
+						Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
+				};
+				customModes.ShadedChanged += shaded =>
+				{
+					EnhancedSettings = EnhancedSettings with { WeatherDisplay = shaded ? "shaded" : "full" };
 					Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings,
 						Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
 				};
@@ -1355,6 +1373,8 @@ public partial class CSession : Node
 			var popups = new CMessagePopups();
 			popups.Setup(gui, _simulation);
 			popups.KeepOnScreen = () => State.Rules.Has(Sim.Rules.EFix.PopupsOnScreen);
+			// Where the player chose in an enhanced game's options; a faithful game's settings are the defaults.
+			popups.Place = () => EnhancedSettings.MessagePopup;
 			layer.AddChild(popups);
 			// Under every window of the interface, the bottom bar and the picture behind a country screen with them: the
 			// original sends a popup's window behind all the others as it is made (docs/mechanics/messages.md, section 4).
@@ -1543,8 +1563,7 @@ public partial class CSession : Node
 		// and opening it lets the selection go and shuts the side menus and a country view (docs/mechanics/ingamemenu.md).
 		// Its Game Options window holds the player's settings (docs/mechanics/gameoptions.md).
 		var options = new CGameOptionsWindow();
-		options.Setup(gui, () => Settings, settings => Settings = settings, DisplayModes(),
-			(Settings.Width, Settings.Height, Settings.RefreshRate));
+		options.Setup(gui, () => Settings, settings => Settings = settings, DisplayModes());
 		options.SettingsPath = Content.Settings.CUserSettingsReader.DefaultPath(_directories);
 		// The window's mode is kept in this engine's own file in any game; the copy held here follows it, so that a
 		// later write of that file - a mod's window key, a palette - does not put the old mode back.
@@ -1900,7 +1919,7 @@ public partial class CSession : Node
 	/// <summary>
 	/// A battle was chosen, by its marker or by its row in a unit's panel: everything
 	/// selected is let go, units and provinces, and the battle's window comes up. The map stays where it is -
-	/// decided on 2026-10-09 - where the original's row in a unit's panel
+	/// so decided - where the original's row in a unit's panel
 	/// takes it to the province fought over.
 	/// </summary>
 	private void ShowCombat(CCombat combat)
@@ -2214,6 +2233,12 @@ public partial class CSession : Node
 		// Whether a save is still being made beside the frames, for its owed time above and the notice (SayWrittenSaves).
 		_savingBeside &= busy;
 		HoldInterface(busy);
+		// A mod's page asked, as it drew, for the map over a province - BlackICE's OOB Browser's "Move to". The camera alone
+		// moves, which it may while hours run (docs/mechanics/modwindows.md, section 6.10).
+		if (_modWindows?.TakeMapCentre() is > 0 and int province)
+		{
+			_mapView.CentreOn(province);
+		}
 		if (busy)
 		{
 			// The game is the hours' until they are collected: the map's camera moves and nothing else reads it.
@@ -2330,6 +2355,10 @@ public partial class CSession : Node
 				_modWindows = new CLuaWindows(scripts, _directories, _localisation.Localise)
 				{
 					EngineFigures = EngineFigures,
+					// The program's memory with the engine's own, and a report on a press (docs/mechanics/logs.md, sections 6 and 7).
+					MemoryFigures = Debug.CMemoryLog.Figures,
+					MemoryReport = () => Debug.CMemoryLog.Instance?.WriteReport("Asked for from a mod's page."),
+					MemoryTop = Debug.CMemoryLog.Top,
 					// Between machines only the host changes the game's rules (docs/multiplayer.md, section 4.1).
 					MayGiveHostOrders = () => Net is null or { IsHost: true },
 					Inspector = _interfaceInspector,
@@ -2357,7 +2386,8 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// The enhanced settings in force: the map's scrolling at the screen's edge - off too in a run a script drives,
-	/// whose pointer lies wherever it was left - and where an event's window comes up.
+	/// whose pointer lies wherever it was left - and where an event's window comes up. Where a message's popup comes up
+	/// is read from <see cref="EnhancedSettings"/> as each is opened.
 	/// </summary>
 	private void ApplyEnhancedSettings(Content.Settings.CEnhancedSettings settings)
 	{
@@ -2740,6 +2770,8 @@ public partial class CSession : Node
 			_shownModeButton = button;
 			_modeButtons?.ShowModeButton(button);
 		}
+		// And the supply mode's greyed in the Arcade game mode, each frame as the original's is.
+		_modeButtons?.GreyModeButtons(State.GamePlay);
 
 		// The counters are worked out again when a day has gone by, a unit of the
 		// player's has been placed or ordered, or an hour has gone by with a unit on the
@@ -2752,10 +2784,12 @@ public partial class CSession : Node
 			_executedSeen = _simulation.Executed;
 			_unitsMoved = true;
 		}
-		// The weather's pictures follow the hour; its colours do not (weather.md, section 6).
+		// The weather's pictures follow the hour; its colours do not (weather.md, section 6) - but an enhanced game's
+		// figures of it do (custommapmodes.md, section 9).
 		if (_hourPassed)
 		{
 			_mapView.Counters?.RefreshWeather();
+			_mapView.HourPassed();
 		}
 		if (_ordered || _hourPassed)
 		{
@@ -3231,8 +3265,13 @@ public partial class CSession : Node
 				break;
 			case Key.Escape:
 				// What nothing took first - the map lets a selection go on the first, a shown button with the shortcut
-				// takes its own - opens the in-game menu, or closes it (ingamemenu.md, section 1).
-				_menu?.Toggle();
+				// takes its own - shuts the Wiki or the mod window where one is shown though it was not clicked last
+				// (the user's word; wiki.md, section 5), and else opens the in-game menu, or closes it
+				// (ingamemenu.md, section 1).
+				if (!HideAWindow())
+				{
+					_menu?.Toggle();
+				}
 				break;
 			case Key.KpAdd or Key.Plus or Key.Equal:
 				// A change of speed clicks, by key as by button (sound.md, section 7).
@@ -3257,6 +3296,27 @@ public partial class CSession : Node
 			default:
 				return;
 		}
+	}
+
+	/// <summary>
+	/// The Wiki or the mod window hidden, whichever is shown - both, the one that had the focus later, which stands in
+	/// front: one an Escape. Answers whether one was.
+	/// </summary>
+	private bool HideAWindow()
+	{
+		CWikiWindow? wiki = _wikiView is { IsShown: true } shownWiki ? shownWiki : null;
+		CModWindows? mod = _modWindowsView is { IsShown: true } shownMod ? shownMod : null;
+		if (wiki is not null && (mod is null || wiki.FocusedFrame >= mod.FocusedFrame))
+		{
+			wiki.Hide();
+			return true;
+		}
+		if (mod is not null)
+		{
+			mod.Hide();
+			return true;
+		}
+		return false;
 	}
 
 	/// <summary>
@@ -3637,7 +3697,7 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// The playback stopped for good here, nothing more run or said, because another game is being loaded in this
-	/// session's place - a start of the recording, for a seek back.
+	/// session's place - a start of a recording, for a seek back or on past a load.
 	/// </summary>
 	public void GiveWayToReload()
 	{
@@ -3942,6 +4002,8 @@ public partial class CSession : Node
 	/// behaviour or <c>wiki_intel</c> tick does, over a save's or a new game's on - <c>yes</c> and <c>no</c> too, another name left aside
 	/// (read by <c>Main</c> as the game is made; <c>docs/mechanics/wiki.md</c>, section 10),
 	/// <c>--hash</c> prints the game's hash each midnight,
+	/// <c>--memory-report</c> writes a memory report into the logs folder once what stands before it is done
+	/// (<c>docs/mechanics/logs.md</c>, section 7),
 	/// <c>--trees</c> plants the map's trees whatever settings.txt's <c>renderTrees</c> says (read as the map is made, not here),
 	/// <c>--unitnames=no</c> or <c>--unitnames=yes</c> gives the counters that <c>show_unit_names</c> for the run, the file
 	/// left as it is (read as the map is made, not here),
@@ -3984,7 +4046,7 @@ public partial class CSession : Node
 	/// <c>--click=700,310;r1240,886;h48</c> clicks at those points of the canvas, in turn -
 	/// with r the right button, with s shift held, with c Ctrl held, with a Alt held, with t1.5: before the point
 	/// the button held down 1.5 seconds of real time, and h48 lets 48 hours go by, m460,40 moves
-	/// the pointer there without clicking, d700,310>900,500 drags from the one point to the
+	/// the pointer there without clicking, alt+ holds Alt down until alt- lets it go, d700,310>900,500 drags from the one point to the
 	/// other - sd with shift held as it lets go, D holding on at the end - ck1 presses Ctrl and 1, esc presses Escape,
 	/// type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
 	/// those keys - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
@@ -4129,6 +4191,11 @@ public partial class CSession : Node
 			{
 				_victoryConditions?.Toggle();
 			}
+			else if (argument == "--memory-report")
+			{
+				// A memory report written here, as a mod's page asks for one (docs/mechanics/logs.md, section 7).
+				Debug.CMemoryLog.Instance?.WriteReport("Asked for by --memory-report.");
+			}
 			else if (argument.StartsWith("--export-video=", System.StringComparison.Ordinal))
 			{
 				// A video of the war from the record, then quit (docs/mechanics/video.md); its --video-* switches read by ExportVideo.
@@ -4174,16 +4241,22 @@ public partial class CSession : Node
 			else if (argument.StartsWith("--custommap=", System.StringComparison.Ordinal))
 			{
 				// An enhanced game's custom map source by its kind and key, as its list would choose it:
-				// --custommap=supply:days_of_supplies, --custommap=buildings:industry, --custommap=resources:energy.
-				string[] parts = argument["--custommap=".Length..].Split(':', 2);
+				// --custommap=supply:days_of_supplies, --custommap=buildings:industry, --custommap=resources:energy,
+				// --custommap=weather:temperature - with :full or :shaded after a weather figure, drawn so for the run.
+				string[] parts = argument["--custommap=".Length..].Split(':');
+				if (parts.Length == 3 && parts[2] is "full" or "shaded")
+				{
+					_mapView.CustomShaded = parts[2] == "shaded";
+				}
 				CMapView.MapMode? customHost = parts[0] switch
 				{
 					"buildings" => CMapView.MapMode.Infrastructure,
 					"resources" => CMapView.MapMode.Resources,
 					"supply" => CMapView.MapMode.Supply,
+					"weather" => CMapView.MapMode.Weather,
 					_ => null,
 				};
-				if (_customMapModes is not null && customHost is { } mode && parts.Length == 2 && CCustomMapModes.KindOf(mode) is { } kind
+				if (_customMapModes is not null && customHost is { } mode && parts.Length >= 2 && CCustomMapModes.KindOf(mode) is { } kind
 					&& Interface.Map.CCustomMapSources.Find(State, kind, parts[1]) is { } source)
 				{
 					_mapView.SetCustom(source, mode, _customMapModes.Palette);
@@ -4659,6 +4732,11 @@ public partial class CSession : Node
 		if (clicks is not null && PlaysClicks)
 		{
 			await Click(clicks);
+			if (_crossing)
+			{
+				// The playback goes on in the session being loaded, which runs the switches for itself.
+				return;
+			}
 		}
 
 		if (screenshot is null)

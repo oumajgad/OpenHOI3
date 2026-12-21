@@ -38,20 +38,28 @@ public sealed class CLuaWindows : IModPages
 	/// The Lua the pages are kept and called through: each page's table by its name, and what its <c>Collect</c> last
 	/// answered. No part of the global - a page never sees these.
 	/// </summary>
-	private const string Glue =
-		"local pages, data = {}, {} " +
-		"function __ohoi_window_register(name, page) " +
-		"if type(page) ~= 'table' then error('the page ' .. name .. ' does not return a table', 0) end " +
-		// A page that names a window is a native one and fills it; any other draws itself.
-		"local native = type(page.window) == 'string' and page.window ~= '' " +
-		"if native and type(page.Fill) ~= 'function' then error('the page ' .. name .. ' names a window and has no Fill function', 0) end " +
-		"if not native and type(page.Draw) ~= 'function' then error('the page ' .. name .. ' has no Draw function', 0) end " +
-		"pages[name] = page return tostring(page.title or ''), tonumber(page.order) or 0, tostring(page.group or ''), tonumber(page.group_order) or 0, " +
-		"native and page.window or '', tostring(page.host or ''), tostring(page.opener or '') end " +
-		"function __ohoi_window_fill(name, player) pages[name].Fill(data[name], player) end " +
-		"function __ohoi_window_collect(name, player) local page = pages[name] " +
-		"if type(page.Collect) == 'function' then data[name] = page.Collect(player) end end " +
-		"function __ohoi_window_draw(name, player) pages[name].Draw(data[name], player) end";
+	private const string Glue = @"
+local pages, data = {}, {}
+function __ohoi_window_register(name, page)
+	if type(page) ~= 'table' then error('the page ' .. name .. ' does not return a table', 0) end
+	-- A page that names a window is a native one and fills it; any other draws itself.
+	local native = type(page.window) == 'string' and page.window ~= ''
+	if native and type(page.Fill) ~= 'function' then error('the page ' .. name .. ' names a window and has no Fill function', 0) end
+	if not native and type(page.Draw) ~= 'function' then error('the page ' .. name .. ' has no Draw function', 0) end
+	pages[name] = page
+	return tostring(page.title or ''), tonumber(page.order) or 0, tostring(page.group or ''), tonumber(page.group_order) or 0,
+		native and page.window or '', tostring(page.host or ''), tostring(page.opener or '')
+end
+function __ohoi_window_fill(name, player)
+	pages[name].Fill(data[name], player)
+end
+function __ohoi_window_collect(name, player)
+	local page = pages[name]
+	if type(page.Collect) == 'function' then data[name] = page.Collect(player) end
+end
+function __ohoi_window_draw(name, player)
+	pages[name].Draw(data[name], player)
+end";
 
 	private readonly CAiScripts _scripts;
 	private readonly Action<string> _report;
@@ -69,6 +77,7 @@ public sealed class CLuaWindows : IModPages
 	private readonly CLuaReseed _reseed;
 	private readonly CLuaProfile _profile;
 	private readonly CLuaLogs _logs = new();
+	private readonly CLuaMemory _memory = new();
 	private readonly CLuaInterface _interface = new();
 	private readonly CLuaImGui _widgets = new();
 	private readonly CLuaGui _gui = new();
@@ -116,9 +125,10 @@ public sealed class CLuaWindows : IModPages
 			global.Add(_fixes);
 			global.Add(_reseed);
 
-			// The program itself and not the game: Profile, Logs, Interface.
+			// The program itself and not the game: Profile, Logs, Memory, Interface.
 			global.Add(_profile);
 			global.Add(_logs);
+			global.Add(_memory);
 			global.Add(_interface);
 
 			// What a page shows itself with: ImGui and Window for one that draws, Gui for one that fills a window.
@@ -175,6 +185,36 @@ public sealed class CLuaWindows : IModPages
 	}
 
 	/// <summary>
+	/// What the program holds, for <c>OpenHOI3.Memory</c>: the process's and the collector's figures unless the screen
+	/// gives its own, with the engine's among them.
+	/// </summary>
+	public Func<Content.Memory.CMemoryFigures> MemoryFigures
+	{
+		get => _memory.Figures;
+		set => _memory.Figures = value;
+	}
+
+	/// <summary>
+	/// A memory report written now and its file's path, for <c>OpenHOI3.Memory.Report</c>: given by the screen, which
+	/// knows the logs folder and the engine; none in a tool, where the call answers nothing.
+	/// </summary>
+	public Func<string?>? MemoryReport
+	{
+		get => _memory.Report;
+		set => _memory.Report = value;
+	}
+
+	/// <summary>
+	/// The classes there are most objects of and the largest single objects, for <c>OpenHOI3.Memory.Objects</c>: given
+	/// by the screen, whose engine's objects they are; none in a tool, where the call answers nothing.
+	/// </summary>
+	public Func<Content.Memory.CMemoryTop?>? MemoryTop
+	{
+		get => _memory.Top;
+		set => _memory.Top = value;
+	}
+
+	/// <summary>
 	/// Whether this machine may give an order that is the host's alone (<see cref="Sim.Commands.IHostOrder"/>): the
 	/// host of a game between machines, and anybody in a game on one. The screen says which; a tool's game is its own.
 	/// </summary>
@@ -220,8 +260,12 @@ public sealed class CLuaWindows : IModPages
 		{
 			return;
 		}
-		if (!_scripts.RunChunk(Encoding.Latin1.GetBytes(
-			$"function __ohoi_w_register() local page = __ohoi_w_page __ohoi_w_page = nil return __ohoi_window_register('{name}', page) end"), "=OpenHOI3"))
+		if (!_scripts.RunChunk(Encoding.Latin1.GetBytes($@"
+function __ohoi_w_register()
+	local page = __ohoi_w_page
+	__ohoi_w_page = nil
+	return __ohoi_window_register('{name}', page)
+end"), "=OpenHOI3"))
 		{
 			return;
 		}
@@ -316,6 +360,8 @@ public sealed class CLuaWindows : IModPages
 	}
 
 	public string? TakeWikiOpen() => _calls.TakeWikiOpen();
+
+	public int TakeMapCentre() => _calls.TakeMapCentre();
 
 	public bool TakeRefresh() => _calls.TakeRefresh();
 

@@ -7,7 +7,7 @@ files arrive at once - apply each to its own folder.*
 at an install, it plays that game, its content and its mods as they are written, by the
 original's own rules, on new technology. Godot **4.7.1 .NET/mono** and C#.
 
-**It reimplements what `hoi3_tfh.exe` does, not how it is built.** Decided 2026-10-09. The rules
+**It reimplements what `hoi3_tfh.exe` does, not how it is built.** The rules
 of the simulation follow the original as closely as they can be read and checked; the
 engine, the rendering and every line of code are our own, and no address, offset or byte of
 the original's binary comes here (*What this repository may not do*). What is read from an
@@ -15,8 +15,8 @@ install is the **language its content is written in** - script, data files, inte
 because that is where the modding knowledge is. `readme.md` sets that goal out for players and
 contributors.
 
-**This has turned twice.** Until 2026-10-07 the rule was our own formats throughout, fed by a
-one-way converter; and until 2026-10-09 this file and the readme said "in the spirit of the
+**This has turned twice.** At first the rule was our own formats throughout, fed by a
+one-way converter; and for a while after that this file and the readme said "in the spirit of the
 original" and "not a reimplementation". The repository's history has both stances everywhere;
 neither is the one to apply.
 
@@ -33,11 +33,13 @@ an enhanced mode holds what goes beyond the original.
 | `docs/mechanics/*.md` | a spec for each system: formulas, orderings, what was checked and what is not established |
 | `docs/savecheck.md` | every command of the savegame tool, what it covers and what it gave |
 | `docs/compatibility.md` | every deliberate departure from the original |
+| `docs/enhanced-features.md` | everything an enhanced game has that is built, for a player and a modder to look up: what is on screen, the fixes, the choices, what a mod supplies |
+| `changelog.md` | what changes from one release to the next, for players and modders, in the Keep a Changelog form |
 | `docs/enhanced.md`, `docs/blackice.md` | the enhanced mode, the faults of the original kept for it, and BlackICE's release on it |
 | `docs/layout.md` | the folders and what each is for |
-| `docs/replay.md`, `docs/multiplayer.md`, `docs/launcher.md`, `docs/performance.md` | those four |
+| `docs/replay.md`, `docs/multiplayer.md`, `docs/launcher.md`, `docs/performance.md`, `docs/mapinspector.md`, `docs/mapeditor.md`, `docs/mapshapes.md`, `docs/maprivers.md` | those eight |
 
-**This file holds the rules and none of the state.** It was 195 KB until 2026-11-29, most of
+**This file holds the rules and none of the state.** It was once 195 KB, most of
 it lists of what was built and what each check had given, parts of them long overtaken. When
 a piece lands, its account goes in its spec, `docs/built.md` and the worklist - not here. A
 count of tests, a dated result and "this is not built yet" do not belong in this file.
@@ -98,7 +100,7 @@ Nothing should be designed around these coming back. A decision reversed is in
     nothing recognises is reported, where the original drops it silently.
   - **A condition about something the simulation does not hold answers false, an effect on it
     does nothing, and both are reported as unbuilt** - never answered from the history files
-    or any other stand-in (decided 2026-10-12: that "would just be adding a system that is
+    or any other stand-in (decided: that "would just be adding a system that is
     wrong and would be removed later on anyways"). An event that holds only because of one
     fires. Take a keyword off `CUnansweredConditions` or `CUndoneEffects` when its system
     arrives.
@@ -111,7 +113,7 @@ Nothing should be designed around these coming back. A decision reversed is in
     take effect, so each is read as it is and translated into a Godot shader at load
     (`docs/mechanics/shaders.md`); a look the original gets from an effect file is drawn
     through the translated technique with the inputs the original sets, not a shader of ours.
-    A compatibility entry is no substitute (decided 2026-11-06).
+    A compatibility entry is no substitute (so decided).
 - **Their Finest Hour is the reference; a mod is a layer over it** (`docs/mechanics/mods.md`).
   Every check is against the base game's saves first. BlackICE plays here without its DLL, as
   the test of the original's own modding API: **BiceLib's functions are not provided**
@@ -227,7 +229,7 @@ own. `docs/mechanics/interface.md` is the spec; `lib/OpenHOI3.Content/Gui` reads
   as it would in the original. No `.gui` file sets a tooltip of its own: every tooltip is a
   screen's code, chosen by the element's name (`tooltips.md`).
 - **A control of this engine's own is declared by a mod's interface files, never made by the
-  engine** (the user's word, 2026-11-21 and 2026-11-28): a window named `openhoi_...` that
+  engine** (the user's word): a window named `openhoi_...` that
   the engine makes as a part of the original's, its elements found by name, its words the
   mod's localisation - the engine words nothing. Such files live in `interface/openhoi/` and
   `localisation/openhoi/`, which the original never opens. With nothing declared, the
@@ -242,7 +244,7 @@ own. `docs/mechanics/interface.md` is the spec; `lib/OpenHOI3.Content/Gui` reads
   reproduces those widths. A `.ttf` or `.otf` of the font's name beside the descriptor is
   used first, which is how a mod supplies one and stays valid in the original. **A font whose
   capital H stands 38 pixels or more** is drawn from its own glyphs as distance fields
-  (decided 2026-11-18). Do not bring a small font's glyph textures back, and do not size text
+  (so decided). Do not bring a small font's glyph textures back, and do not size text
   from a descriptor's `size` figure. `interface.md`, section 6.
 - **Typefaces are shipped, and nothing is taken from the machine.** No `SystemFont`, no
   lookup of an installed font by name, `allow_system_fallback` off on every typeface.
@@ -366,9 +368,19 @@ these ways, each looking like a result until a control showed the test was dead:
 
 ## Always
 
-- **Never commit unless asked.** A commit message is **one line**, with no body and **no
-  attribution trailer** - no `Co-Authored-By`, no "Generated with" - whatever a tool adds by
-  default.
+- **Never commit unless asked.** A commit message is a **subject of at most 72 characters**
+  that begins with the area and says what changed for the player or the modder. Where one
+  commit holds several changes, a blank line and **one short bullet for each** - what changed
+  and why, in plain English, a line or two, never a paragraph and never what the spec already
+  says at length. **No attribution trailer** - no `Co-Authored-By`, no "Generated with" -
+  whatever a tool adds by default.
+- **Always build an export after finishing a feature** (the user's word): `tools/build_both.ps1`, in the
+  worktree the feature was built in, started once to see that it runs - without being asked for it.
+- **Always start a test game in the background, and without a console** (the user's word): the user is at the
+  same machine. Godot's windowed program, never the `_console` one, which opens a console window of its own - its output
+  redirected to files by `Start-Process` all the same; `window/size/no_focus=true` in the worktree's own `override.cfg`,
+  and for an export in one beside a scratch copy of it, so that the window takes no focus; and the window sent behind the
+  others as it appears.
 - **Undo a probe by reversing the edit, never by `git checkout`, `restore` or `reset`.** Files
   here routinely carry days of uncommitted work; a checkout to drop a one-line probe once put a
   file back to its commit of two days before, and it had to be rebuilt from a transcript. Plan
@@ -403,10 +415,16 @@ these ways, each looking like a result until a control showed the test was dead:
   beside saves the original wrote; a rule that reproduces a save to the thousandth is worth
   more than one that reads well. **After touching a loader, a formula or a pass, run the
   check that covers it** - `docs/savecheck.md` has every command, what it covers and what it
-  gave, and is where a new result is written down. The reference saves are in
-  `Documents\Paradox Interactive\Hearts of Iron III\save games`; anything that moves from day
+  gave, and is where a new result is written down. The games the checks were run on, and how
+  each is made, are in its *The games the checks were run on*; a player's own saves are in
+  `Documents\Paradox Interactive\Hearts of Iron III\save games`. Anything that moves from day
   to day is checked against two saves of one game. A formula measured from a save goes in the
-  spec marked *measured*, with the figure it reproduced. **A mod's save needs `mod=<name>`**
+  spec marked *measured*, with the figure it reproduced. **A spec does not hang on a save only
+  one machine has** (the user's word): it says what the original's own game holds and how that
+  game is made - the mod, the start, the country, the lobby's options, what was ordered, the hour
+  saved - so that anybody with the original finds the figure again; never a file's name and no
+  more. Where it can be, the figures go in a check that needs no save, as `startfigures` does.
+  **A mod's save needs `mod=<name>`**
   on every command: without it the save loads against the base game with no error, the mod's
   types left out and plausible figures read - check the tool's `mod:` line.
 - **Explain every error a check prints before reporting the work** - also one that main's
@@ -422,6 +440,34 @@ these ways, each looking like a result until a control showed the test was dead:
   from; `docs/built.md` for a piece that lands; `docs/savecheck.md` for a check or its result.
   `readme.md` is the public overview: update it only when what a player or a contributor needs
   to know changes.
+- **Whatever an enhanced game gains gets its row in `docs/enhanced-features.md`, in the
+  session it is built** (the user's word): a fix, a choice, a window a mod
+  declares, a text that switches a line on, a define, a key in a unit's file or a save. That
+  page is where a player and a modder find out what the mode gives - what it is, how a player
+  reaches it, what the mod supplies; `docs/enhanced.md` keeps the candidates and the decisions.
+  `EnhancedFeaturesTests` fails for a fix, a choice, an `openhoi_` name or an `OPENHOI_` key
+  the page lacks, and for a row left behind when one is renamed or taken out. **It cannot
+  tell whether a row says the right thing, and it does not see a feature that brings no new
+  name** - a gesture, a figure added to an existing tooltip - so those are written by hand.
+  When a rule changes what it does, change its row too.
+- **What a player or a modder would notice gets its line in `changelog.md`, in the session it
+  is built** (the user's word), without being asked for it. The file is in the Keep a
+  Changelog form: the line goes under *Unreleased*, beneath *Added*, *Changed*, *Deprecated*,
+  *Removed*, *Fixed* or *Security*, and **is a bullet of one short sentence, about twelve words
+  at most, with no link to the documents** (the user's word) saying what is different for them -
+  no bold heading, no second sentence, no sub-bullets.
+  Not for a refactoring, a test or a document; and a mend of something *Unreleased* itself
+  added gets no line - correct the line that added it. **Until the first release, *Unreleased*
+  is that release's own account and is kept short**: a larger feature of the enhanced mode
+  joins the list there, and a single fix or choice is covered by the enhanced mode's line. A release is the
+  user's to tag; when one is made, *Unreleased* becomes `## [<x>] - <yyyy-mm-dd>` and an empty
+  *Unreleased* is opened above it.
+- **No date in what you write, unless the point does not make sense without one** (the user's
+  word): not in a spec, a document, a comment, a commit message or this file. A rule or a
+  decision stands without the day it was made, and "the user's word" needs no day after it. A
+  date stays where the form asks for one - a release's heading in `changelog.md`, an entry of
+  `docs/compatibility.md` - and where the reader has to know when: a figure that may have
+  changed since it was measured, which of two stances is the later.
 - **Scripts go in the scratchpad, written with the `Write` tool, not a bash heredoc**:
   heredocs here mangle apostrophes, turn `\Users` into a `\U` escape and have turned every
   `\n` inside C# strings into a real line break. Edit a source file with the `Edit` tool, not

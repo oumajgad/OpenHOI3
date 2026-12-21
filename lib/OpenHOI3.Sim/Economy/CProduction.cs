@@ -22,9 +22,11 @@ public static class CProduction
 
 	public const int CategoryCount = 6;
 
-	private const string WarDemand = "war_consumer_goods_demand";
-	private const string PeaceDemand = "peace_consumer_goods_demand";
-	private const string DissentModifier = "dissent";
+	/// <summary>The modifiers that say what fraction of its IC a country wants on consumer goods, at war and at peace.</summary>
+	public const string WarDemand = "war_consumer_goods_demand";
+	public const string PeaceDemand = "peace_consumer_goods_demand";
+	/// <summary>The modifier that adds to dissent each day, and so to what consumer goods need.</summary>
+	public const string DissentModifier = "dissent";
 	private const string GlobalSupplies = "global_supplies";
 	private const string TechnologySupplies = "ic_to_supplies";
 
@@ -32,11 +34,11 @@ public static class CProduction
 	public const string IcToSupplies = "IC_TO_SUPPLIES";
 
 	/// <summary>The share of a brigade per IC the army adds to the demand at peace, in thousandths; built in, no file moves it.</summary>
-	private const long StandingArmyShare = 250;
+	public const long StandingArmyShare = 250;
 
 	/// <summary>The demand for consumer goods is never outside these, whatever the modifiers say.</summary>
-	private static readonly CFixedPoint LeastDemand = CFixedPoint.Parse("0.010");
-	private static readonly CFixedPoint MostDemand = CFixedPoint.Parse("0.990");
+	public static readonly CFixedPoint LeastDemand = CFixedPoint.Parse("0.010");
+	public static readonly CFixedPoint MostDemand = CFixedPoint.Parse("0.990");
 
 	/// <summary>The rebels have a tag and no economy.</summary>
 	private const string Rebels = "REB";
@@ -444,7 +446,7 @@ public static class CProduction
 	/// What a share was given beyond what it needs, in thousandths of IC and never below nought: consumer goods, a
 	/// twentieth over what they need, count only with no dissent; production, over what its whole queue asks a day as
 	/// the queue stands (<see cref="Construction.CBuildQueue.UsedIc"/>) - so a line ordered takes its cost off the spare
-	/// at once, where this took off what the last day's share had spent until 2026-11-29; reinforcement and upgrades,
+	/// at once, where this at first took off what the last day's share had spent; reinforcement and upgrades,
 	/// over a day's cost of their work; and supplies and lend-lease never have any [exe]. A consumer goods need below
 	/// nought is taken off as it stands, but in an enhanced game with the fix <c>shown_figures</c>, which counts it as
 	/// nought.

@@ -509,7 +509,14 @@ public partial class CMapView : Node2D
 	private Func<CProvince, CColor>? _airArea;
 
 	/// <summary>The style the surface draws in: the mode's own.</summary>
-	private int SurfaceStyle => Style(_mode);
+	private int SurfaceStyle => CustomInFull ? FullStyle(CustomSource!) : Style(_mode);
+
+	/// <summary>
+	/// The style a weather figure in full colours is drawn in: the supply and infrastructure modes', as every other custom
+	/// map mode's, in place of the terrain's own, which takes no province's colour - and for one shown of the sea the air
+	/// mode's, whose water takes them too (custommapmodes.md, section 9).
+	/// </summary>
+	private static int FullStyle(Interface.Map.CCustomMapSource source) => source.Sea ? 18 : 9;
 
 	/// <summary>
 	/// Colours every province by the unit or the building being placed from the deploy menu - the original's mode 14 -
@@ -720,9 +727,11 @@ public partial class CMapView : Node2D
 		if (_surface is not null)
 		{
 			_surface.Style = SurfaceStyle;
+			_surface.PreparesTint = _state.Rules.Enhanced;
 		}
 		_material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath) };
-		_material.SetShaderParameter("province_ids", BuildProvinceTexture());
+		_provinceIds = BuildProvinceTexture();
+		_material.SetShaderParameter("province_ids", _provinceIds);
 		_material.SetShaderParameter("map_size", new Vector2I(_map.Width, _map.Height));
 		Material = _material;
 
@@ -903,10 +912,120 @@ public partial class CMapView : Node2D
 	/// <summary>The scale the last colouring worked out for <see cref="CustomSource"/>, which its legend writes out.</summary>
 	public Interface.Map.CCustomMapScale? CustomScale { get; private set; }
 
+	/// <summary>
+	/// Whether a custom source with colours of its own - a weather figure - is only shaded over the map as its host mode draws
+	/// it, the ground, the water and the mode's pictures kept, rather than drawn in full as every other source is
+	/// (custommapmodes.md, section 9): the player's choice, which shows at once.
+	/// </summary>
+	public bool CustomShaded
+	{
+		get => _customShaded;
+		set
+		{
+			if (_customShaded == value)
+			{
+				return;
+			}
+			_customShaded = value;
+			if (CustomShown?.Ramp is not null)
+			{
+				Mode = _mode;
+			}
+		}
+	}
+
+	private bool _customShaded = true;
+
+	/// <summary>The custom source where its host mode is up.</summary>
+	private Interface.Map.CCustomMapSource? CustomShown => CustomSource is not null && CustomHost == _mode ? CustomSource : null;
+
+	/// <summary>Whether a source with colours of its own is up and drawn in full.</summary>
+	private bool CustomInFull => !_customShaded && CustomShown?.Ramp is not null;
+
+	/// <summary>The raster of the provinces as a texture, which the surface's tint of the sea reads too.</summary>
+	private ImageTexture _provinceIds = null!;
+
+	/// <summary>The tint's colours, a province's four bytes at id × 4.</summary>
+	private byte[] _tintBytes = Array.Empty<byte>();
+
+	/// <summary>Whether the hour has changed what a weather figure's colours show, and how long ago they were last made.</summary>
+	private bool _customDue;
+	private double _sinceCustom;
+
+	/// <summary>A weather figure's colours are made again at most four times a second, as the borders are.</summary>
+	private const double CustomInterval = 0.25;
+
+	/// <summary>An hour has gone by: a weather figure shown is coloured again, where the game's own weather mode is not (weather.md, section 6).</summary>
+	public void HourPassed() => _customDue |= CustomShown?.Ramp is not null;
+
+	/// <summary>
+	/// The surface given what a weather figure shades over it, or nothing where none is up or it is drawn in full. The flat
+	/// map, with no surface, has it in its colours (<see cref="Shaded"/>).
+	/// </summary>
+	private void RefreshTint()
+	{
+		var started = Debug.CFrameSections.Start();
+		RefreshTintCore();
+		Debug.CFrameSections.Stop(TintSection, started);
+	}
+
+	private static readonly int TintSection = Debug.CFrameSections.Register("map tint");
+
+	/// <summary>
+	/// A colour laid over each province, its alpha how much of it, over whatever mode is up: the map inspector's views
+	/// (<c>docs/mapinspector.md</c>, section 4); null for none. <see cref="RefreshColours"/> after setting it.
+	/// </summary>
+	public Func<int, Color?>? Shading { get; set; }
+
+	private void RefreshTintCore()
+	{
+		if (_surface is null)
+		{
+			return;
+		}
+		if (Shading is { } shading)
+		{
+			if (_tintBytes.Length != _map.ProvinceCount * 4)
+			{
+				_tintBytes = new byte[_map.ProvinceCount * 4];
+			}
+			for (int id = 1; id < _map.ProvinceCount; id++)
+			{
+				PutColour(_tintBytes, id, shading(id) ?? new Color(0, 0, 0, 0));
+			}
+			_surface.SetTint(_tintBytes, _provinceIds);
+			return;
+		}
+		if (CustomShown is not { Ramp: not null } source || !_customShaded || CustomScale is not { } scale)
+		{
+			_surface.SetTint(null);
+			return;
+		}
+		if (_tintBytes.Length != _map.ProvinceCount * 4)
+		{
+			_tintBytes = new byte[_map.ProvinceCount * 4];
+		}
+		for (int id = 1; id < _map.ProvinceCount; id++)
+		{
+			Color colour = Interface.Map.CCustomMapColours.Over(_state, _state.Provinces[id], source, scale) is { } laid
+				? new Color(laid.Colour.R, laid.Colour.G, laid.Colour.B, laid.Strength) : new Color(0, 0, 0, 0);
+			PutColour(_tintBytes, id, colour);
+		}
+		_surface.SetTint(_tintBytes, _provinceIds);
+	}
+
+	/// <summary>The flat map's colour with a weather figure shaded over it, as the surface's tint would be.</summary>
+	private Color Shaded(CProvince province, Color ground) => _surface is null && Shading?.Invoke(province.Id) is { } laidOver
+		? ground.Lerp(new Color(laidOver.R, laidOver.G, laidOver.B), laidOver.A) :
+		_surface is null && _customShaded && CustomShown is { } source && CustomScale is { } scale
+		&& Interface.Map.CCustomMapColours.Over(_state, province, source, scale) is { } laid
+			? ground.Lerp(new Color(laid.Colour.R, laid.Colour.G, laid.Colour.B), laid.Strength) : ground;
+
 	/// <summary>Shows a custom source in its host mode, which is set with it.</summary>
 	public void SetCustom(Interface.Map.CCustomMapSource source, MapMode host, string palette)
 	{
 		CustomSource = source;
+		CustomScale = null;
 		CustomHost = host;
 		CustomPalette = Interface.Map.CCustomMapColours.Palette(palette);
 		Mode = host;
@@ -923,6 +1042,11 @@ public partial class CMapView : Node2D
 		CustomScale = null;
 		if (IsInsideTree())
 		{
+			// The host's own style again, which a weather figure in full had changed.
+			if (_surface is not null)
+			{
+				_surface.Style = SurfaceStyle;
+			}
 			RefreshColours();
 		}
 	}
@@ -961,8 +1085,10 @@ public partial class CMapView : Node2D
 		Dictionary<int, CColor>? theatres = _mode == MapMode.Theatre ? CTheatreMapColours.Build(_state, Player, RegionColours) : null;
 		Dictionary<int, List<CUnit>>? landUnits = null;
 		// An enhanced game's custom source, in its host mode: its scale made again with every colouring.
-		Interface.Map.CCustomMapSource? custom = CustomSource is not null && CustomHost == _mode ? CustomSource : null;
-		Interface.Map.CCustomMapScale? customScale = custom is null ? null : Interface.Map.CCustomMapScale.Of(_state, custom);
+		// One with colours of its own has fixed bands, kept while it is up, so that the legend is not written again by the hour.
+		Interface.Map.CCustomMapSource? custom = CustomShown;
+		Interface.Map.CCustomMapScale? customScale = custom is null ? null
+			: custom.Ramp is not null && CustomScale is { } kept ? kept : Interface.Map.CCustomMapScale.Of(_state, custom);
 		if (custom is not null)
 		{
 			CustomScale = customScale;
@@ -1020,17 +1146,22 @@ public partial class CMapView : Node2D
 				// An enhanced game's: the sea in its terrain's colour, handed on as the air mode's colours are.
 				colour = AirOver(province, CSimplifiedTerrainColours.Of(_state, province, Player));
 			}
+			else if (province.IsSea && custom is { Sea: true } && customScale is not null && CustomInFull)
+			{
+				// A weather figure in full, over the water as the air mode's colours are.
+				colour = AirOver(province, Interface.Map.CCustomMapColours.Of(_state, province, Player, custom, customScale, CustomPalette));
+			}
 			else if (province.IsSea)
 			{
-				colour = SeaColour;
+				colour = Shaded(province, SeaColour);
 			}
-			else if (custom is not null && customScale is not null)
+			else if (custom is not null && customScale is not null && (custom.Ramp is null || CustomInFull))
 			{
 				colour = Interface.Map.CCustomMapColours.Of(_state, province, Player, custom, customScale, CustomPalette).ToGodot();
 			}
 			else if (_mode == MapMode.Terrain)
 			{
-				colour = province.Terrain?.Color.ToGodot() ?? UnownedColour;
+				colour = Shaded(province, province.Terrain?.Color.ToGodot() ?? UnownedColour);
 			}
 			else if (_mode == MapMode.Supply)
 			{
@@ -1044,7 +1175,7 @@ public partial class CMapView : Node2D
 			}
 			else if (_mode == MapMode.Weather)
 			{
-				colour = CWeatherMapColours.Of(_state, province, Player).ToGodot();
+				colour = Shaded(province, CWeatherMapColours.Of(_state, province, Player).ToGodot());
 			}
 			else if (_mode == MapMode.Infrastructure)
 			{
@@ -1117,6 +1248,7 @@ public partial class CMapView : Node2D
 		var surface = Debug.CFrameSections.Start();
 		_surface?.SetColours(_paletteBytes, _stripeBytes, OverrideColours is null ? KnownWell : _ => 1f);
 		Debug.CFrameSections.Stop(SurfaceColoursSection, surface);
+		RefreshTint();
 		// The borders follow at most four times a second: at the top speed of a war, hands change most hours.
 		_bordersDirty = true;
 		RefreshNames();
@@ -1857,7 +1989,7 @@ public partial class CMapView : Node2D
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Right } button:
 				// The right button orders the selected unit when it is let go where it went down. It does not move the
-				// map - decided on 2026-11-12; the middle button, the keys and the minimap do.
+				// map - so decided; the middle button, the keys and the minimap do.
 				if (button.Pressed)
 				{
 					_rightPress = button.Position;
@@ -2074,8 +2206,15 @@ public partial class CMapView : Node2D
 			}
 			return;
 		}
+		// A sea zone selects nothing and lets everything go, a battle's window with it, as Shift and a click on it does
+		// (provinceview.md, section 1; combatview.md, section 1).
+		if (sea)
+		{
+			ClearSelection();
+			return;
+		}
 		SelectUnit(null);
-		Select(sea ? 0 : province);
+		Select(province);
 	}
 
 	/// <summary>
@@ -2297,11 +2436,29 @@ public partial class CMapView : Node2D
 		_provinceNames?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, delta);
 		_mapTexts?.SetView(CameraHeight);
 		_sinceBorders += delta;
+		_sinceCustom += delta;
 		// While the game's hours run beside the frame the camera moves and nothing of the game is read: what follows
 		// reads it, and waits for them.
 		if (GameBusy)
 		{
 			return;
+		}
+		if (_customDue && _sinceCustom >= CustomInterval)
+		{
+			_customDue = false;
+			_sinceCustom = 0;
+			if (CustomShown?.Ramp is not null)
+			{
+				// Shaded, the tint alone is made again; in full, or with no surface to tint, the map's colours.
+				if (_customShaded && _surface is not null)
+				{
+					RefreshTint();
+				}
+				else
+				{
+					RefreshColours();
+				}
+			}
 		}
 		UpdateFrontLines();
 		if (_planMarkers is not null && _counters is not null)

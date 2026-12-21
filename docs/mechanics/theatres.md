@@ -36,7 +36,7 @@ is one of a province's edges in their order (`movement.md`, section 2); **an imp
 4. **Made from nothing at once** for a country nobody plays, in a running game, wherever its strategy is made again at
    once: a war joined or left, a faction joined, a peace (`aistrategy.md`, section 1); for a played country there, only
    refreshed. **Checked against the original's own build, called on the running game** at the war's start (Germany, 23
-   hours after `Ireland1939_09_06_18`, once Australia's joining the Allies has made its war change): the same four
+   hours after the Irish watch's save of 6 September 1939 18:00, one game's, once Australia's joining the Allies has made its war change): the same four
    theatres, the old two kept by overlap and two new ones of 3 fronts and 1, not hot, with 182, 103, 53 and 31 provinces
    in both - only the new ids differ. The hourly mark's refresh at that state makes none, in both
    (`reversing/findings/FINDINGS-liveread.md`, section 90).
@@ -88,7 +88,7 @@ Whether a country - the **other** - is an enemy the country draws fronts against
    - the other Japan or Italy and no subject - yes;
    - otherwise yes where `floor((sqrt((d*d/1000 + d*d/1000) / 1000.0f) + 0.0005) * 1000) >= 180000`, d being the
      country's alignment x less the other's;
-     **an enhanced game** with the fix `theatre_alignment_distance` (2026-11-27) squares the x difference and the y
+     **an enhanced game** with the fix `theatre_alignment_distance` squares the x difference and the y
      difference, which is the distance itself (`docs/enhanced.md`);
 5. **the country in a faction**: the other in another faction - yes; then by the country's tag, no to anyone in its own
    faction, and yes to: the Soviet Union - LIT, ROM, POL, SPA, SPR, ETH, SWE, HUN, BUL, TUR, YUG, SLO, CZE, AUS, MAN,
@@ -224,7 +224,7 @@ front. The least wins, the first of equals. No such province: no headquarters th
 moves on by two. The brigade's home is the province, its experience `unit_start_experience / 5` (at most 100), its
 strength **a fifth of its most** and its highest that; its technologies applied **at nought**, every one - the type is
 set and the technologies applied with nothing between, so the start saves' new headquarters hold no doctrine where their
-countries hold several, and the upgrades bring them up later (corrected 2026-11-15: this said "its figures from the
+countries hold several, and the upgrades bring them up later (corrected: this said "its figures from the
 country's technology", and the levels were the country's) - its name by `REGIMENT_NAME`. The army is put in the province
 as any land unit entering one is, so **it brings its fifteen days of supplies and fuel out of the stockpile**
 (`supply.md`, section 14): 2.010 supplies for a fifth of an `hq_brigade`, which every country given one in a new game's
@@ -263,23 +263,23 @@ read. `docs/enhanced.md`, *A whole game's replay*.
   provinces have runs in ascending order, which a flood cannot make; *likely* this, not built - it would mean keeping
   the areas province by province - and where the re-flood starts was not read (`FINDINGS-supplynetwork.md`, section 2).
 - **The war candidate's enemies (section 4) are asked of the wars**, the other side of each of the country's wars in
-  turn, with no list of them made (`CCountryLists.AnyEnemy`, 2026-12-10): the answer is the list's, and the list made for
+  turn, with no list of them made (`CCountryLists.AnyEnemy`): the answer is the list's, and the list made for
   every pair of countries the theatres weighed was a third of what the hours allocated on BlackICE's 1960 save, whose
   great war has about fifty countries a side (`docs/performance.md`, section 15). Inside a country's unit-AI pass both
   section 4's answers are worked out once a pass for each other country and kept to its end (`agents.md`, section 12).
 - **"The first of equals" by the order things were made** where the original goes by memory address: the area a hot
   front faces (3.3), a theatre's areas and its largest (6), and the theatre most of a province's neighbours are in (8).
 - ~~**The theatres are looked after as a step of the hour after every country's units**; the original does each country's
-  right after its own units.~~ Each country's since 2026-11-15, right after its own units and before the next country's
+  right after its own units.~~ Each country's now, right after its own units and before the next country's
   move, as the original's country hour has them: at the Day of Infamy Japan takes Wake Island in the first hour, after the
   United States' theatres are made with it, which the start save of that bookmark has - the island in a theatre of 31
   provinces of Alaska and the Pacific, numbered 76 - where it was made after the island had gone and the rest went into the
-  mainland's (**measured**, `Ireland1941_12_11_00.hoi3`).
+  mainland's (**measured**; anybody's - the Day of Infamy's first screen).
 - **Not built**: the fronts by the sea (section 2), which nothing reads; ~~the AI's unit agents, which the original tells of every theatre made,
-  kept or dropped and which put the history's other top-level units under a theatre - the next piece~~ - built 2026-10-17,
+  kept or dropped and which put the history's other top-level units under a theatre - the next piece~~ - built,
   an agent made with each theatre and removed with it, and the units with no parent put under a theatre's headquarters
   (`agents.md`, section 1); ~~and what the
-  original does for a played country at war in section 6~~ - nothing, read 2026-11-21 (section 6).
+  original does for a played country at war in section 6~~ - nothing, as read (section 6).
 
 ## 13. Checked against the start save
 

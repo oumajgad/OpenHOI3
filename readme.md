@@ -42,7 +42,7 @@ research, units and their movement, land, naval and air combat, supply and convo
 and decisions, diplomacy, trade, war and peace, factions, politics, espionage, occupation and revolts,
 weather, the AI of every country nobody plays, saving and loading, replays of a whole game,
 multiplayer over the network, and most of the original's screens. Expect rough edges and missing
-pieces.
+pieces. What changes from one release to the next is in [`changelog.md`](changelog.md).
 
 Wherever the original can be checked, it is checked: a tool loads an install and sets what OpenHOI3
 computes beside savegames the original wrote, field by field - start-date ownership, technology,
@@ -53,7 +53,11 @@ What is deliberately different from the original is listed in
 [`docs/compatibility.md`](docs/compatibility.md). Faults of the original are kept so that it plays
 the same. **An enhanced mode mends some of them**: a mod turns it on with a file of its own,
 `common/openhoi_enhanced.txt`, and a game made without one is the faithful game.
-[`docs/enhanced.md`](docs/enhanced.md) lists the faults, what the mode is and what of it is built.
+It also holds what goes beyond the original: an in-game Wiki of the playthrough, replays of a whole
+game, more map modes, a search for leaders, tooltips that show how a cost was worked out, windows a
+mod draws itself. [`docs/enhanced-features.md`](docs/enhanced-features.md) lists everything an
+enhanced game has, how a player reaches it and what a mod supplies for it;
+[`docs/enhanced.md`](docs/enhanced.md) lists the faults and what is planned.
 
 **The base game came first; mods are being played now.** A mod is laid over the install as the
 original lays it, and several may be played together. BlackICE, the largest, is played on it in
@@ -87,7 +91,8 @@ the executable. On Linux the Steam libraries are searched after that, so a copy 
 ### On Linux
 
 The Windows game, installed by Steam (which runs it there through Proton), is the install; it is found in Steam's
-library where it is. Get the [Godot 4.7.1 .NET build for Linux](https://godotengine.org/download/archive/4.7.1-stable/),
+library where it is. **A published build is played without building anything**: `OpenHOI3-linux-<x>.tar.gz` on the
+releases page, unpacked anywhere, and `OpenHOI3/OpenHOI3.Launcher` started. To build it yourself, get the [Godot 4.7.1 .NET build for Linux](https://godotengine.org/download/archive/4.7.1-stable/),
 the .NET SDK 9 (`dotnet-sdk-9.0` on Arch, Ubuntu and Fedora), the .NET 8 runtime where the distribution has it, and a
 C compiler, then:
 
@@ -109,8 +114,9 @@ Editor*. Set the path of the Godot executable in the `godotTools.editorPath.godo
 `.vscode/settings.json` (git-ignored) or your user settings. The developer switches are listed above
 `RunDeveloperArguments` in [`src/CSession.cs`](src/CSession.cs).
 
-**Builds are published on GitHub**: a numbered release for each tag `v<x>`, and one called `latest` that is made
-again from the main branch at every change ([`.github/workflows/build.yml`](.github/workflows/build.yml)).
+**Builds are published on GitHub**, for Windows and for Linux: a numbered release for each tag `v<x>`, and one called
+`latest` that is made again from the main branch at every change
+([`.github/workflows/build.yml`](.github/workflows/build.yml)).
 
 **A standalone build** is made by [`tools/build_engine.ps1`](tools/build_engine.ps1) into `export/OpenHOI3/`
 (on Linux [`tools/build_engine.sh`](tools/build_engine.sh)). It
@@ -215,8 +221,13 @@ The documents a contributor needs:
 | --- | --- |
 | [`docs/mechanics/`](docs/mechanics/) | one specification per system |
 | [`docs/compatibility.md`](docs/compatibility.md) | where a valid file of the original's is treated differently on purpose |
-| [`docs/enhanced.md`](docs/enhanced.md) | faults of the original kept as they are, and the enhanced mode that mends some of them |
+| [`docs/enhanced-features.md`](docs/enhanced-features.md) | everything an enhanced game has that is built: what the player sees, the fixes, the choices, and what a mod supplies for each |
+| [`docs/enhanced.md`](docs/enhanced.md) | faults of the original kept as they are, the enhanced mode that mends some of them, and what is planned for it |
 | [`docs/blackice.md`](docs/blackice.md) | how the enhanced mode reaches BlackICE: the plan, step by step, and what of it is built |
+| [`docs/mapinspector.md`](docs/mapinspector.md) | the map inspector, for mapmakers: what a mod's map files say of a province, and what looks wrong in them |
+| [`docs/mapeditor.md`](docs/mapeditor.md) | the map editor in it: painting terrain and climate, moving points, mending wrong weather |
+| [`docs/mapshapes.md`](docs/mapshapes.md) | province shapes in it: borders, the coast, provinces split and merged |
+| [`docs/maprivers.md`](docs/maprivers.md) | rivers in it, and what is a river crossing, a strait or a canal |
 | [`docs/launcher.md`](docs/launcher.md) | the launcher, how a mod names its engine, releases and the pipeline that builds them |
 | [`docs/multiplayer.md`](docs/multiplayer.md) | playing one game on several machines |
 | [`docs/replay.md`](docs/replay.md) | recording a game and playing it back, and the state's hash |

@@ -7,7 +7,7 @@ addresses and no offsets. Each rule says how sure it is - `confirmed`, `likely`,
 the paragraph is marked **Ours**.
 
 Source: `reversing/findings/FINDINGS-countryviews.md`, section 5, read for this. **Nothing
-in it was checked against a running game.**
+in it was checked against a running game** but what a section says was.
 
 What the screen shares with the others the top bar opens is `countryviews.md`; its four
 sliders are `sliders.md`; what research does is `research.md`. Colours are written `§R`,
@@ -137,7 +137,7 @@ each theory and practical, put at the `positionType` named after it - its key +
 from nought to twenty: so the icon's frames are counted from nought, where a button's are
 counted from one (`interface.md`, section 5). *Ours:* drawn that way.
 
-A theory another country shares is built since 2026-10-13 (`aid.md`, section 2): its figure is the sharer's where
+A theory another country shares is built (`aid.md`, section 2): its figure is the sharer's where
 that is above the country's own, and shows green then (`CTechSkillEntry`).
 
 ## 6. The queue
@@ -180,18 +180,22 @@ its folder.
 `tech_details` in its place:
 
 - **`photo`** is the picture `gfx/pictures/tech/` + key + `.tga`, if the install has one;
-- **`name`** is the name and, in brackets, the level it would be: `Agriculture (5)`; a
-  technology of one level always reads `(1)`;
-- **`name_expl`** is the name of that level - **where a model's name comes from**: the text
-  of `TAG_key_level` if there is one, else of `key_level`, else the technology's own name,
-  with `: ` and the level for one of many. `inferred`: the separator between the three
-  parts was not read, and is taken from the keys the localisation files have;
+- **`name`**, the heading, is the name of the level - **where a model's name comes from**:
+  the text of `TAG_key_level` if there is one, `TAG` the played country's, else of
+  `key_level`, else the technology's own name, with `: ` and the level for one of many. The
+  level is the one it would be, the country's plus one; **for a technology of one level it is
+  the country's own**, 0 until it has it and 1 after. The texts are the localisation's, `[mod]`;
+  the keys' pattern and the order they are tried in are `[exe]`;
+- **`name_expl`**, the line under it, is the technology's name and, in brackets, the level it
+  would be: `Agriculture (5)`; a technology of one level always reads `(1)`. **These two were
+  built the other way round at first**, as the reading had them; the user saw it
+  against the original, and the routine read again agrees with the original's screen;
 - **`desc`** is the text of key + `_desc`;
 - `difficulty`, `year` and `input_box` as on an entry - but the input icons are the
   larger `icon_` + category, `likely`;
 - **`icon_finish_type` is the full picture here, `icon_` + category with no `_small`.**
   The routine for the panel builds the name without it. This was drawn small until
-  review in play showed it was the wrong size, 2026-10-08: the reading had it right and the
+  review in play showed it was the wrong size: the reading had it right and the
   first write-up of it said "as on a tree entry";
 - `tech_status_finnished` is shown for a technology of one level that the country has,
   `tech_status_researching` for one on the queue;
@@ -205,7 +209,8 @@ its folder.
     Every figure is the total at that level, not the step to it;
   - **laid out at the row text box's `maxWidth`** in its font, whole: a line breaks where it and one `O` are wider,
     at the last space that leaves it narrow enough, the space dropped, or - its first word too wide - after the most
-    characters that fit. A colour escape measures nothing;
+    characters that fit. A colour escape measures nothing. *Ours*: what is cut from a line starts with the spaces the
+    line began with, as in a tooltip (`tooltips.md`, section 3; `docs/compatibility.md`, entry 58);
   - **then split at its line breaks**, and a row made of each piece as it is - **a piece under two characters is no
     row**, so a blank line vanishes; no colour is carried onto a continuation, no space trimmed. A first row is made
     before any piece, and a new one after a piece only where another follows - so **the list always ends in an empty
@@ -222,21 +227,21 @@ routine for them past the panel's making not being read.
 **A row a piece is put in is made 180 wide and as tall as its text** - its text box's own account of it, its lines
 times its font's line height and its border twice: Arial12's 14 for every filled row, a piece never wrapping again. A
 row left empty - the last, or the only one of a technology that does nothing - keeps its window's file size, 1024 by 16.
-`confirmed` (read 2026-11-14, `reversing/findings/FINDINGS-countryviews.md`, section 5.5). **What that does to the list**,
+`confirmed` (read in `reversing/findings/FINDINGS-countryviews.md`, section 5.5). **What that does to the list**,
 by the list box's rule (`interface.md`, section 2): each row is put in the list before its text is set, so the list
 counts its rows by the 16 of the file - five in the box's 82 - and then lays them out **a first row's height apart, 14**,
 where they were 16 apart before; `spacing` plays no part, so the empty row last is 14 below the last line, not 2.
-`confirmed` from the two readings together; nothing measured on the original's screen. Built 2026-11-14
+`confirmed` from the two readings together; nothing measured on the original's screen. Built
 (`CTechDetailsRows.RowSize`) and tried with `--click`: Small Arms pressed in the tree, its rows 14 apart, two presses of
 the list's down arrow moving it two rows. **A line wider than its row (180) or than the list (310) is drawn whole**,
-past both (read 2026-11-15, `reversing/findings/FINDINGS-listbox.md`, section 4; `interface.md`, section 2): the row's
+past both (read in `reversing/findings/FINDINGS-listbox.md`, section 4; `interface.md`, section 2): the row's
 text box is an `instantTextBoxType`, whose letters are drawn with no test against any rectangle, and nothing in the
 original's interface clips - its draw list's scissor cuts to a rectangle that is only ever zeroed, for an object no
 code flags. So a line laid out to 330 less an `O` - 321 units for "SS: Sea Defence +2.00 , Convoy Attack +4.00 , Sea
 Attack +2.00" of Acoustic Torpedo (`electric_powered_torpedo`), Arial12 - stands 11 past the list's right edge,
 inside the 1120-wide panel. `inferred` as a whole (a store through a computed pointer cannot be ruled out by a scan);
-nothing measured on the original's screen. Here nothing is cut either, as before the reading, and tried with `--click`
-on 2026-11-15 - the top bar's Technology, the Secret tab, Acoustic Torpedo: that line whole past the list's edge, and
+nothing measured on the original's screen. Here nothing is cut either, as before the reading, and tried with `--click` -
+the top bar's Technology, the Secret tab, Acoustic Torpedo: that line whole past the list's edge, and
 cut at it after "+2." with the list box made to clip for the trial, as a control.
 
 ## 8. Ours
@@ -249,17 +254,20 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   `src/Screens/CTechnologyView.cs` and the four entry classes beside it find the elements
   and set them.
 - **Every change to the queue is one command carrying the whole queue**
-  (`CSetResearchQueueCommand`), which the game refuses if any technology in it may not be
-  researched - so a project that has become impossible has to be cancelled before the
-  queue can be changed otherwise.
+  (`CSetResearchQueueCommand`), which the game refuses if a technology it adds may not be
+  researched. A project already queued whose `allow` has stopped holding - a technology
+  that asks for a war, once the war is over - may stay, be moved and be cancelled: the
+  research gives it nothing and it keeps its place (`research.md`, section 2). Until a
+  player's report, the command refused it too, and with two such projects queued nothing
+  on the queue could be changed.
 - **What each project is given is worked out for the screen as the day's research would
   work it out** (`CResearch.ShareOut`), so the backgrounds and dates are right the moment
   the queue is changed, before a day has run.
 
 ## 9. Tooltips
 
-Source: `reversing/findings/FINDINGS-techtooltip.md`, read 2026-10-11. Tried with `--click`;
-reviewed in play on 2026-10-11: "Looks good". How a tooltip is shown is `tooltips.md`; the sliders' own are
+Source: `reversing/findings/FINDINGS-techtooltip.md`. Tried with `--click`;
+reviewed in play: "Looks good". How a tooltip is shown is `tooltips.md`; the sliders' own are
 `sliders.md`, section 6. `confirmed` unless said.
 
 **`leader_ship_label`** says where the leadership comes from:
@@ -271,7 +279,7 @@ reviewed in play on 2026-10-11: "Looks good". How a tooltip is shown is `tooltip
 then of `global_leadership_modifier`, straight on; and where technology adds leadership, a line,
 `FROM_TECHNOLOGY`, `: §G+`, it times a hundred to two places, `%§W` and a line. The original adds a
 line for each technology the country shares with another, `SHARE_TECH_TOOLTIP` with what it costs, and so does this
-since sharing was built on 2026-10-13 (`aid.md`, section 2; `CTechnologyTooltips`).
+since sharing was built (`aid.md`, section 2; `CTechnologyTooltips`).
 
 **An entry of the tree** says the same over any of its elements:
 
@@ -285,7 +293,7 @@ since sharing was built on 2026-10-13 (`aid.md`, section 2; `CTechnologyTooltips
   else `TECH_DC_TO_START`.
 
 **A theory or practical** says its name. Where another country shares it, the second half is
-`TW_SKILL_SHARE` with the sharer and both levels, built since 2026-10-13 (`CTechnologyTooltips.SkillShared`).
+`TW_SKILL_SHARE` with the sharer and both levels, built (`CTechnologyTooltips.SkillShared`).
 
 **A line of the queue** answers by its element: `tech_prio_maxup` `PEN_MAX_PRIO`, `tech_prio_up`
 `PEN_PRIO`, `tech_prio_down` `PEN_NON_PRIO`, `tech_prio_maxdown` `PEN_MAX_NON_PRIO`, `cancel`
@@ -294,6 +302,29 @@ many levels and nothing for one of one. **Then, whichever it was**, research eff
 sources come to two characters or more, or technology adds above nothing, a line,
 `MODIFIER_RESEARCH_EFFICIENCY` and `:` and a line; what technology adds as on the leadership label,
 where above nothing; and the sources, where two characters or more.
+
+*Ours:* **how a line's cost and days were come to**, an enhanced game's, asked for by the user beside
+the production queue's (`productionscreen.md`, section 8; `CResearchCostText`). Under everything above, over the
+line itself and not its five buttons, a blank line, the heading `OPENHOI_RESEARCH_COST_HEAD` and a table of one column
+of figures, worked as `research.md`, sections 2 and 3, have it:
+
+- **the cost**: the plain cost of the technology's difficulty, in leadership-days; for each category it names in
+  `research_bonus_from` its share of the bonus, with the country's level in it and its weight - a level under 5 makes it
+  dearer; nuclear research for a technology marked `is_nuclear`; what the most bonus, nine tenths, gives back where the
+  bonus comes to more; the multiplier, where there is any bonus; and the cost, `CResearch.Cost`;
+- **the days**: the research efficiency the cost is divided by, and the least it may be, a tenth, where that bites; the
+  year's penalty it is multiplied by, for a level researched before the year it is due; the leadership the queue gives
+  the project a day (`CResearch.ShareOut`), which divides it; what is left of the level, where some is done; and the
+  days, `CResearch.DaysToFinish` - the line's own date's, `?` where a day gains nothing.
+
+A level researched early ends with `OPENHOI_RESEARCH_COST_NEWYEAR`: the days are today's penalty's, as the line's date
+is, and the penalty falls every New Year. Fourteen keys `OPENHOI_RESEARCH_COST_...` in the mod's
+`localisation/openhoi/texts.csv`, the heading's switching the block on. A divisor is written `/`: the tooltip's font
+drew `÷` so like `+` that it read as one. The figures between the first row and each total are each rounded to a
+thousandth, so they need not multiply out to it exactly; the totals are the two functions'. Display only. Seen
+with BlackICE, the mouse's own events: Germany's Small Arms on 1 January 1936, 162.5 with two categories and
+Grand Battleplan Doctrine at nought adding a twentieth, x0.942, 153.075 leadership-days; efficiency 1.21, x6 for
+1938, one leadership a day - 763 days, the line's 3 February 1938.
 
 **The panel for one technology:**
 
@@ -318,9 +349,9 @@ country gives research:
 
 The penalty is the year's of `research.md`, section 3; a year has 365 days and today counts as left.
 
-**Why not: the `allow` block's account of itself** (`reversing/findings/FINDINGS-techtext.md`,
-read 2026-10-12; tried with `--click`). The original draws it with the routine a decision's
-`allow` is drawn with, in a scope of the country alone, and so does this: since 2026-11-14 the block
+**Why not: the `allow` block's account of itself** (`reversing/findings/FINDINGS-techtext.md`;
+tried with `--click`). The original draws it with the routine a decision's
+`allow` is drawn with, in a scope of the country alone, and so does this: the block
 is the script's own (`research.md`, section 5) and its account is `CConditionText`'s
 (`scripttext.md`, section 3), so **every condition the script's text has words for says itself
 here**, BlackICE's `year`, `war` and `has_country_flag` among them - tried with `--click` on
@@ -354,7 +385,13 @@ levels' worth:
   name, `: `, and its figures on one line - each a label, ` §G` where it helps or ` §R`, `+` above
   nothing, the figure to its places, `§W `, its unit, the lines joined with commas - then the night,
   fort, river and amphibious adjusters and each terrain's, as the designer writes them
-  (`builders.md`, section 11);
+  (`builders.md`, section 11). **Here the figures go under the name, a level (three spaces) in, every
+  line of them** (`docs/compatibility.md`, entry 58): where a
+  technology changes many types - BlackICE's change nearly all - the original's lines run on over several, each
+  continuation at the left edge, and where one type ends and the next begins cannot be seen. The tooltip and the
+  panel's rows keep a line's indent where they cut it (`tooltips.md`, section 3), so the figures stay in under their
+  type however many lines they take. A ship's list of levels in the designer, which names one type, writes its
+  figures a line each after `name: ` as before;
 - for the whole country, 46 figures in the original's order, each `label: ` and green with a plus
   where it helps, red where not, two places of a percentage for most - some whole, some in hours,
   two with less better - then the two yes-or-no lines, the tactics (**green with a plus whatever
@@ -370,29 +407,29 @@ efficiency has no `%` and radio strength one; a building under `any_owned_provin
 
 - ~~**A condition the reading has no words for is left out**: a category's name as a condition, and
   every trigger the base game's technologies do not use - BlackICE's `war`, `faction`,
-  `has_country_flag` and the rest (*Not established*).~~ Since 2026-11-14 every condition says
+  `has_country_flag` and the rest (*Not established*).~~ Now every condition says
   itself as `scripttext.md` writes it; a category's name is no condition and is not in the block.
 - **A text box lets the mouse through** to what is under it; over an entry's name it is the entry's
   background that answers, which says the same.
 
 ## What is not established, in one place
 
-1. **Little was compared figure for figure.** The screen was used in play on
-   2026-10-08, which found the folder buttons, the queue's priority and cancel buttons,
+1. **Little was compared figure for figure.** The screen was used in play,
+   which found the folder buttons, the queue's priority and cancel buttons,
    `start` and the queue's dates reading year first all right.
 2. **What the buttons do**: the folders, an entry's click and double click, `cancel`, the
    four priority buttons, `start`, the panel's `close`.
 3. ~~**The panel's `effects` list.** The original makes it from the text section 9 gives an
    entry's tooltip, cut into rows and for a level of its own, and neither was read; its rows are
-   ours (section 7).~~ Read 2026-11-13 and built (section 7); ~~how a wide row is clipped is still open~~ - it is
-   not clipped, read 2026-11-15 (section 7).
+   ours (section 7).~~ Read and built (section 7); ~~how a wide row is clipped is still open~~ - it is
+   not clipped, as read (section 7).
 4. **Whether an icon's frames count from nought.**
 5. **The separator in a level's name key.**
 6. **Sharing.** A category another country shares shows green, and an entry's input icons
-   may show the sharer's figure. Sharing is built since 2026-10-13 (`aid.md`, section 2) and a shared theory's
+   may show the sharer's figure. Sharing is built (`aid.md`, section 2) and a shared theory's
    figure shows green (section 5); what the input icons show of a sharer's figure is still open.
 7. ~~**The words of every other condition** a mod's `allow` block may hold, and which condition a
-   category's name makes~~ - settled 2026-11-14: the block is the script's, its words
+   category's name makes~~ - settled: the block is the script's, its words
    `scripttext.md`'s, and a category's name makes none (`research.md`, section 5); still open,
    **the name of the province numbered nothing**, which the original gives a building under
    `any_owned_province` and is empty here.

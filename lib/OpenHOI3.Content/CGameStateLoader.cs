@@ -22,6 +22,7 @@ using OpenHOI3.Sim.Research;
 using OpenHOI3.Sim.Supply;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
+using OpenHOI3.Sim.Weather;
 
 namespace OpenHOI3.Content;
 
@@ -77,11 +78,16 @@ public static class CGameStateLoader
 	/// The options the stand-ins' events are answered with, by event id (<see cref="CGameState.StandInAnswers"/>), put in
 	/// with the stand-ins - before the two days, so that an event fired within them is answered as told.
 	/// </param>
+	/// <param name="gameMode">
+	/// The game mode the new game is made and played in, as the lobby's row gives it: 0 Normal, 1 Arcade
+	/// (<c>docs/mechanics/supply.md</c>, section 19).
+	/// </param>
 	public static CGameState LoadStart(CDirectorySettings directories, CMap map,
 		CLocalisation localisation, CCountries countries, Action<string>? warn = null, bool fill = true,
 		bool firstDays = true, IAiScripts? aiScripts = null, IEnumerable<CCountryTag>? played = null,
 		Action<CGameState>? beforeFirstDays = null, CDate? date = null, uint? seed = null,
-		IEnumerable<CCountryTag>? standIns = null, IEnumerable<KeyValuePair<int, string>>? standInAnswers = null)
+		IEnumerable<CCountryTag>? standIns = null, IEnumerable<KeyValuePair<int, string>>? standInAnswers = null,
+		int gameMode = 0)
 	{
 		warn ??= CDiagnostics.Problem;
 		CGameState state = BuildWorld(directories, map, localisation, countries, warn, aiScripts, date);
@@ -89,6 +95,8 @@ public static class CGameStateLoader
 		{
 			state.Seed = given;
 		}
+		// The lobby's game mode is the world's before the new game is made of it, so its two days are run in it.
+		state.GamePlay.GameMode = gameMode;
 		IReadOnlyDictionary<string, CSubUnitType> unitTypes = state.SubUnitTypes;
 		return SetUpNewGame(directories, state, countries, unitTypes, warn, fill, firstDays, played, beforeFirstDays,
 			standIns: standIns, standInAnswers: standInAnswers);
@@ -133,8 +141,7 @@ public static class CGameStateLoader
 				SeaIndex = map.SeaIndex[id],
 				// The weather's start: climate.bmp's index at the unit point, 0.150 of a degree a step from 100, and the
 				// map terrain's own temperature (weather.md, section 1).
-				BaseTemperature = new CFixedPoint((id < map.ClimateIndex.Count ? map.ClimateIndex[id] - 100 : -100) * 150L
-					+ (map.Terrain[id]?.Temperature.Raw ?? 0)),
+				BaseTemperature = CProvinceWeather.MapBase(id < map.ClimateIndex.Count ? map.ClimateIndex[id] : 0, map.Terrain[id]),
 				IsNorthern = map.Positions[id].Y >= map.Height / 2,
 			};
 		}
@@ -229,7 +236,7 @@ public static class CGameStateLoader
 		};
 		// The rules the game is played by: the enhanced mode's where a layer turns it on (enhanced.md, The shape).
 		state.Rules.CopyFrom(Rules.CRulesReader.Read(directories, warn));
-		// A define that was a mod's choice until 2026-12-14 is read by nothing now: said, so that a mod's rule is not
+		// A define that was once a mod's choice is read by nothing now: said, so that a mod's rule is not
 		// lost without a word.
 		if (state.Rules.Enhanced)
 		{
@@ -454,7 +461,7 @@ public static class CGameStateLoader
 		// Entering the game gives the relations nobody gave, asking the install's Lua for them.
 		CDiplomacy.SetUpNewGame(state, warn);
 		// And every country has its laws looked at by the install's Lua, the player's too (entry 6 of
-		// docs/compatibility.md, reversed 2026-11-02), what it posts held until the two days are run, and every country
+		// docs/compatibility.md, reversed), what it posts held until the two days are run, and every country
 		// nobody plays is given a politics minister (politics.md, section 12). Ours: after the step above, whose effective
 		// neutrality the laws' allow blocks read.
 		if (played is not null)
