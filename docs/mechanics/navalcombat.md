@@ -535,7 +535,8 @@ figure should give the multiplier one too: with neither the define nor the modif
 nought. Their names in a modifier's list are the mod's `OPENHOI_MODIFIER_TORPEDO_HIT_CHANCE`,
 `OPENHOI_MODIFIER_TORPEDO_CRITICAL_CHANCE` and `OPENHOI_MODIFIER_TORPEDO_CRITICAL_DAMAGE`, and in a technology's
 tooltip the same with `_TECH` for `MODIFIER_`'s place: `OPENHOI_TORPEDO_HIT_CHANCE_TECH`,
-`OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH` and `OPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH`. Read in an enhanced game alone;
+`OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH` and `OPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH`, written at the top of the
+tooltip, before the unit types' figures (the user's word). Read in an enhanced game alone;
 the original drops the keys as it does any it does not know.
 
 **The armour**, on a gun's shot that lands: where the shooter's `naval_ap_attack` is below the target's `naval_armor_value`,

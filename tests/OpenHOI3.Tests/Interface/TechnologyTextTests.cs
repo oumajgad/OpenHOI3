@@ -236,6 +236,27 @@ public class TechnologyTextTests
 	}
 
 	[Fact]
+	public void An_enhanced_games_torpedo_figures_come_first_and_the_command_limits_last()
+	{
+		var destroyer = new CSubUnitType("destroyer", EUnitBranch.Naval);
+		var technology = new CTechnology("pure_oxygen_powered_torpedo", 1, new CModifier("pure_oxygen_powered_torpedo"));
+		var effect = new CSubUnitStats();
+		effect.Values.Set("sea_attack", CFixedPoint.Parse("0.5"));
+		technology.UnitEffects["destroyer"] = effect;
+		technology.EffectPerLevel.Set(OpenHOI3.Sim.Units.CCommandLimit.CorpsKind, CFixedPoint.One);
+		technology.EffectPerLevel.Set(OpenHOI3.Sim.Combat.CNavalWeapons.CriticalChanceKind, CFixedPoint.FromInt(20));
+		technology.EffectPerLevel.Set(OpenHOI3.Sim.Combat.CNavalWeapons.CriticalDamageKind, CFixedPoint.Parse("0.2"));
+		(CGameState state, CCountry germany) = State(new[] { technology }, null, new[] { destroyer });
+		string faithful = CTechnologyEffectsText.For(Localise, state, germany, technology, 1);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		string enhanced = CTechnologyEffectsText.For(Localise, state, germany, technology, 1);
+
+		Assert.DoesNotContain("OPENHOI_", faithful);
+		Assert.StartsWith("OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH: §G+20§W\nOPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH: §G+0.20§W\ndestroyer_short:\n", enhanced);
+		Assert.EndsWith("OPENHOI_CORPS_UNIT_LIMIT_TECH: §G+1§W\n", enhanced);
+	}
+
+	[Fact]
 	public void The_countrys_figures_have_each_its_own_colour_scale_and_ending()
 	{
 		CTechnology technology = Technology("logistics");

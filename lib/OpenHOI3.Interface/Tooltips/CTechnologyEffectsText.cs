@@ -105,13 +105,20 @@ public static class CTechnologyEffectsText
 
 	/// <summary>
 	/// An enhanced game's own country-wide figures, written after the original's: how many units a corps, an army and
-	/// an army group may command, and the torpedoes' hit chance and critical hits, by the kind a technology gives a level and the label a
-	/// mod's localisation names.
+	/// an army group may command, by the kind a technology gives a level and the label a mod's localisation names.
 	/// </summary>
 	private static readonly (string Key, string Label)[] EnhancedFigures =
 	{
 		(CCommandLimit.CorpsKind, "OPENHOI_CORPS_UNIT_LIMIT_TECH"), (CCommandLimit.ArmyKind, "OPENHOI_ARMY_UNIT_LIMIT_TECH"),
 		(CCommandLimit.ArmyGroupKind, "OPENHOI_ARMY_GROUP_UNIT_LIMIT_TECH"),
+	};
+
+	/// <summary>
+	/// An enhanced game's figures for the country's torpedoes - their hit chance and critical hits - written at the top,
+	/// before the unit types' figures (the user's word), in the same way as <see cref="EnhancedFigures"/>.
+	/// </summary>
+	private static readonly (string Key, string Label)[] TorpedoFigures =
+	{
 		(Sim.Combat.CNavalWeapons.HitChanceKind, "OPENHOI_TORPEDO_HIT_CHANCE_TECH"),
 		(Sim.Combat.CNavalWeapons.CriticalChanceKind, "OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH"),
 		(Sim.Combat.CNavalWeapons.CriticalDamageKind, "OPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH"),
@@ -205,6 +212,7 @@ public static class CTechnologyEffectsText
 				text.Append(localise("ENABLE_BUILDING_TECH")).Append(" §Y").Append(localise(technology.ActivatesBuilding)).Append(Line);
 			}
 		}
+		text.Append(EnhancedLines(localise, state, technology, levels, TorpedoFigures));
 		foreach ((string key, CSubUnitStats stats) in technology.UnitEffects)
 		{
 			if (!state.SubUnitTypes.TryGetValue(key, out CSubUnitType? type) || !CUnitAvailability.IsUsableBy(country, type)
@@ -291,6 +299,23 @@ public static class CTechnologyEffectsText
 		}
 	}
 
+	/// <summary>An enhanced game's own figures of a technology: a whole figure bare, a part of one to two places.</summary>
+	private static string EnhancedLines(Func<string, string> localise, CGameState state, CTechnology technology, int levels,
+		(string Key, string Label)[] figures)
+	{
+		var text = new StringBuilder();
+		foreach ((string key, string label) in figures)
+		{
+			long value = state.Rules.Enhanced ? technology.EffectPerLevel[key].Raw * levels : 0;
+			if (value != 0)
+			{
+				text.Append(localise(label)).Append(Colour(EColour.More, value))
+					.Append(CNumberText.Format(new CFixedPoint(value), value % CFixedPoint.Scale == 0 ? 0 : 2)).Append(Line);
+			}
+		}
+		return text.ToString();
+	}
+
 	/// <summary>What levels do for the whole country.</summary>
 	public static string CountryFigures(Func<string, string> localise, CGameState state, CTechnology technology, int levels)
 	{
@@ -324,16 +349,7 @@ public static class CTechnologyEffectsText
 					.Append(CNumberText.Format(new CFixedPoint(value * 100), 2)).Append(PercentLine);
 			}
 		}
-		// An enhanced game's own: a whole figure bare, a part of one to two places.
-		foreach ((string key, string label) in EnhancedFigures)
-		{
-			long value = state.Rules.Enhanced ? effect[key].Raw * levels : 0;
-			if (value != 0)
-			{
-				text.Append(localise(label)).Append(Colour(EColour.More, value))
-					.Append(CNumberText.Format(new CFixedPoint(value), value % CFixedPoint.Scale == 0 ? 0 : 2)).Append(Line);
-			}
-		}
+		text.Append(EnhancedLines(localise, state, technology, levels, EnhancedFigures));
 		// A tactic's figure is whole percentage points, and always written green with a plus.
 		foreach (Sim.Combat.CCombatTactic tactic in state.Tactics)
 		{
