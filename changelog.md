@@ -3,10 +3,25 @@
 What changes in OpenHOI3 from one release to the next, for players and modders. The format is
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-A release is a tag `v<x>`, and its engine calls itself `openhoi3-<x>`. The builds published so far were early ones
-for testing and have no section of their own: the first release is the one being written below.
+A release is a tag `v<x>`, and its engine calls itself `openhoi3-<x>`. The builds published before 1.0.0 were early
+ones for testing and have no section of their own.
 
 ## [Unreleased]
+
+### Added
+
+- The enhanced mode gives ships torpedoes and armour, set by the mod.
+- The enhanced mode can pick tactics in battles at sea, as on land.
+- A technology can make a country's torpedoes harder to avoid and deadlier on critical hits.
+- The enhanced mode shows ship and torpedo range in km to one place everywhere.
+
+## [1.1.1] - 2026-12-21
+
+### Fixed
+
+- A game with battle plans on the map no longer takes more and more memory.
+
+## [1.1.0] - 2026-12-21
 
 ### Added
 
@@ -16,14 +31,13 @@ for testing and have no section of their own: the first release is the one being
 - The Arcade game mode can be chosen in the lobby.
 - The log names the graphics card and says the game's memory every five minutes.
 - A mod's window page can show the game's memory and write a memory report.
-- The enhanced mode gives ships torpedoes and armour, set by the mod.
-- The enhanced mode can pick tactics in battles at sea, as on land.
-- A technology can make a country's torpedoes harder to avoid and deadlier on critical hits.
+- A mod can list an earlier version's saves in the lobby, marked as compatible.
 
 ### Changed
 
 - A locked IC or leadership slider keeps its amount when the total changes.
 - A technology's unit figures stand indented under each unit type's name.
+- With no `settings.txt` yet, the resolution is the monitor's, as in the original.
 
 ### Fixed
 

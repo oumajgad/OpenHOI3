@@ -151,7 +151,7 @@ public partial class CSession : Node
 		// The player's settings, from the original's own settings.txt in the Documents folder (settings.md); what of them
 		// is not supported is reported as it is read. Read here and not as the node enters the tree, because the music asks
 		// for them from the moment the session is made, and the defaults would have it play at full volume until then.
-		Settings = Content.Settings.CUserSettingsReader.Read(Content.Settings.CUserSettingsReader.DefaultPath(_directories));
+		Settings = Screens.CGameOptionsWindow.ReadSettings(Content.Settings.CUserSettingsReader.DefaultPath(_directories));
 		// An enhanced game's own, from the file beside it; a faithful game reads none and has the defaults, which are the original's.
 		_enhancedGame = Content.Rules.CRulesReader.IsEnhanced(_directories);
 		if (_enhancedGame)
@@ -4050,6 +4050,7 @@ public partial class CSession : Node
 	/// other - sd with shift held as it lets go, D holding on at the end - ck1 presses Ctrl and 1, esc presses Escape,
 	/// type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
 	/// those keys - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
+	/// <c>memory</c> writes a memory report at that place in the script (docs/mechanics/logs.md, section 7),
 	/// and w2 waits two seconds of real time, which is
 	/// what a tooltip's second half waits on - once everything else is done,
 	/// <c>--run</c> starts the clock at the top speed instead of paused,
