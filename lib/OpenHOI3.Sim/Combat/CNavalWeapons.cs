@@ -57,17 +57,26 @@ public static class CNavalWeapons
 	/// </summary>
 	public const string HitChanceKind = "torpedo_hit_chance";
 
+	/// <summary>The kind of modifier whose percentage points add to <see cref="CriticalChance"/> for the firing country.</summary>
+	public const string CriticalChanceKind = "torpedo_critical_chance";
+
+	/// <summary>The kind of modifier that adds to <see cref="CriticalDamage"/>, the multiplier, for the firing country.</summary>
+	public const string CriticalDamageKind = "torpedo_critical_damage";
+
+	/// <summary>The three kinds of modifier a country's torpedoes are sharpened by.</summary>
+	public static IReadOnlyList<string> Kinds { get; } = new[] { HitChanceKind, CriticalChanceKind, CriticalDamageKind };
+
 	/// <summary>
-	/// What the firing country takes off a target's chance of avoiding its torpedoes, in thousandths of a percentage
-	/// point: its <see cref="HitChanceKind"/> from its modifiers and its technologies. Nought in a faithful game.
+	/// What a country has of one of <see cref="Kinds"/>, in thousandths, from its modifiers and its technologies.
+	/// Nought in a faithful game.
 	/// </summary>
-	public static long HitChance(CGameState state, CCountryTag owner)
+	public static long CountryFigure(CGameState state, CCountryTag owner, string kind)
 	{
 		if (!state.Rules.Enhanced || state.Country(owner) is not { } country)
 		{
 			return 0;
 		}
-		return country.Modifier[HitChanceKind].Raw + country.Technology[HitChanceKind].Raw;
+		return country.Modifier[kind].Raw + country.Technology[kind].Raw;
 	}
 
 	/// <summary>A define of the section <c>military</c>, in thousandths, nought where none is given.</summary>

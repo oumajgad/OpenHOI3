@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace OpenHOI3.Sim.Modifiers;
 
@@ -53,11 +54,11 @@ public sealed class CModifierKeys
 
 	/// <summary>
 	/// The kinds an enhanced game's files may name beyond the original's: how many units a corps, an army and an army
-	/// group may command (<see cref="Units.CCommandLimit"/>), and the points taken off a target's chance of avoiding the
-	/// country's torpedoes (<see cref="Combat.CNavalWeapons.HitChanceKind"/>). The original logs and drops them as it
+	/// group may command (<see cref="Units.CCommandLimit"/>), and what sharpens the country's torpedoes - their hit
+	/// chance and their critical hits (<see cref="Combat.CNavalWeapons.Kinds"/>). The original logs and drops them as it
 	/// does any key it does not know, so a file made for both engines may hold them. <c>docs/enhanced.md</c>.
 	/// </summary>
-	public static IReadOnlyList<string> Enhanced { get; } = new List<string>(Units.CCommandLimit.Kinds) { Combat.CNavalWeapons.HitChanceKind };
+	public static IReadOnlyList<string> Enhanced { get; } = Units.CCommandLimit.Kinds.Concat(Combat.CNavalWeapons.Kinds).ToArray();
 
 	/// <summary>The engine's kinds and the missions', with no faction's: what a faction's own modifier may hold before any.</summary>
 	public static CModifierKeys WithoutFactions { get; } = new(Array.Empty<string>());

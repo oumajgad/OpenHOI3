@@ -1038,7 +1038,37 @@ public class NavalCombatTests
 		Assert.Equal(Hour("90", "0", enhanced: false), Hour("90", "90", enhanced: false));
 		CGameState faithful = State(out CCountry germany, out _);
 		germany.Technology.Set(CNavalWeapons.HitChanceKind, CFixedPoint.FromInt(5));
-		Assert.Equal(0, CNavalWeapons.HitChance(faithful, germany.Tag));
+		Assert.Equal(0, CNavalWeapons.CountryFigure(faithful, germany.Tag, CNavalWeapons.HitChanceKind));
+	}
+
+	[Fact]
+	public void TheFiringCountrysTorpedoCriticalModifiersAddToTheTwoDefines()
+	{
+		long Hour(string chance, string damage, string moreChance, string moreDamage)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChance, CFixedPoint.Zero);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChanceAtNoDefence, CFixedPoint.Zero);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.CriticalChance, CFixedPoint.Parse(chance));
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.CriticalDamage, CFixedPoint.Parse(damage));
+			CCountry country = state.Country(ours.Owner)!;
+			country.Technology.Set(CNavalWeapons.CriticalChanceKind, CFixedPoint.Parse(moreChance));
+			country.Technology.Set(CNavalWeapons.CriticalDamageKind, CFixedPoint.Parse(moreDamage));
+			CSubUnit ship = ours.SubUnits[0];
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.1"));
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		// Every torpedo a critical hit at twice the damage, by the defines alone or by the modifiers alone.
+		long byDefines = Hour("100", "2", "0", "0");
+		Assert.Equal(byDefines, Hour("0", "2", "100", "0"));
+		Assert.Equal(byDefines, Hour("100", "0", "0", "2"));
+		Assert.Equal(byDefines, Hour("60", "1.5", "40", "0.5"));
+		// More damage on a critical hit than without the modifier.
+		Assert.True(Hour("100", "2", "0", "1") > byDefines);
 	}
 
 	[Fact]

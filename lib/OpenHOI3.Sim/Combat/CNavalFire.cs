@@ -288,12 +288,17 @@ public static class CNavalFire
 		long organisationDefine = Either(CNavalWeapons.OrganisationDice, OrganisationDice);
 		long strengthDefine = Either(CNavalWeapons.StrengthDice, StrengthDice);
 		// The firing country's torpedo_hit_chance takes points off both, never below nought.
-		long sharper = CNavalWeapons.HitChance(state, fleet.FiguresOwner);
+		long sharper = CNavalWeapons.CountryFigure(state, fleet.FiguresOwner, CNavalWeapons.HitChanceKind);
 		long better = Math.Max(0, Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChance, CLandFire.ChanceToAvoid), MostAvoidChance) - sharper);
 		long flat = Math.Max(0, Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChanceAtNoDefence, AvoidChance), MostAvoidChance) - sharper);
 		long defence = target.Stats[CNavalWeapons.TorpedoDefence].Raw * target.CombatDefence.Raw / CFixedPoint.Scale;
 		long ignored = Math.Clamp(CNavalWeapons.Define(state, CNavalWeapons.HullIgnored), 0, CFixedPoint.Scale);
 		long hull = target.Stats[CNavalBattle.Hull].Raw * (CFixedPoint.Scale - ignored) / CFixedPoint.Scale;
+		// The firing country's torpedo_critical_chance and torpedo_critical_damage add to the two defines.
+		long criticalChance = CNavalWeapons.Define(state, CNavalWeapons.CriticalChance)
+			+ CNavalWeapons.CountryFigure(state, fleet.FiguresOwner, CNavalWeapons.CriticalChanceKind);
+		long criticalDamage = CNavalWeapons.Define(state, CNavalWeapons.CriticalDamage)
+			+ CNavalWeapons.CountryFigure(state, fleet.FiguresOwner, CNavalWeapons.CriticalDamageKind);
 
 		for (; shots > 0; shots--)
 		{
@@ -311,9 +316,9 @@ public static class CNavalFire
 			}
 			long organisation = (state.Random.Next(Math.Max(organisationDie, 1)) + 1) * (long)CFixedPoint.Scale;
 			long strength = (state.Random.Next(Math.Max(strengthDie, 1)) + 1) * (long)CFixedPoint.Scale;
-			if (state.Random.Next(100) < CNavalWeapons.Define(state, CNavalWeapons.CriticalChance) / CFixedPoint.Scale)
+			if (state.Random.Next(100) < criticalChance / CFixedPoint.Scale)
 			{
-				strength = CNavalWeapons.Define(state, CNavalWeapons.CriticalDamage) * strength / CFixedPoint.Scale;
+				strength = criticalDamage * strength / CFixedPoint.Scale;
 			}
 			strength = ByTactics(combat, side, strength);
 			organisation = ByTactics(combat, side, organisation);
