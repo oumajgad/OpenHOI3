@@ -280,6 +280,25 @@ conditions are asked as on land: `is_attacker`, `is_convoy`, `skill`, `skill_adv
 sea's), `province_temperature`, `has_combat_modifier`. A technology adds to a tactic's weight under its name, as on
 land.
 
+Four conditions are a tactic at sea's alone, `[mod]`, the user's ask of 2026-12-21 (a torpedo attack, a smoke screen
+that radar sees through, star shells for a night without radar). In a land battle's file each is reported and never
+holds.
+
+| condition | holds where |
+| --- | --- |
+| `is_night = yes` / `no` | it is night in the battle's sea zone, by the hour and the light, as a ship's night penalty asks (section 3) |
+| `has_torpedoes = yes` / `no` | a surface ship of the side carries torpedoes - an `openhoi_torpedo_attack` above nought - whether or not it may fire them |
+| `technology = { <name> = <level> ... }` | a country whose ships fight on the side - a lender's for a fleet lent - holds any one of the technologies at its level or higher |
+| `enemy_technology = { ... }` | the same of the other side |
+
+A level is a whole number of one or more; any other is reported and that line never holds.
+
+**`openhoi_torpedoes = yes`**, a key of a tactic at sea's, `[mod]`, frees the torpedoes. In a game with tactics at sea
+**a surface ship fires torpedoes only while its side fights by a tactic that has it**; under any other it holds them
+and fights as a ship with none - it looks no further than its guns, does not close for them and counts no round of
+them (section 5.1). **A submarine fires its torpedoes under any tactic** (the user's word). A game with no tactics at
+sea frees every ship's, as before (`CNavalWeapons.HasTorpedoes`).
+
 **When and how.** Exactly as on land, by the same code: at the top of the hour, before the round is counted, where a
 side has none and again whenever the rounds fought are a whole number of `OPENHOI_NAVAL_TACTIC_SWAP_FREQUENCY` hours,
 `[defines]` section `military` - `TACTIC_SWAP_FREQUENCEY` where a mod gives none. The side whose highest ranked leader
@@ -292,8 +311,8 @@ the attacker's hits and the defender's hits do more by. **Every hit of a ship, i
 strength and organisation damage as rolled made `1 +` that much** - the attacking side's by the sum of the `attacker`
 figures, the defending side's by the `defender` ones - after the critical hit and before the hull, the armour and the
 convoy's divisor (`CNavalFire.ByTactics`). *Ours:* never below nought, where a land battle's damage can be driven
-below it. Nothing else of the battle is touched: the positioning, the targets, the distance and breaking off are as
-without tactics.
+below it. Nothing else of the battle is touched but the torpedoes, above: the positioning, the targets, the distance
+and breaking off are as without tactics.
 
 **Shown** in the battle window where the mod declares a window of ours for it (`combatview.md`, section 10).
 

@@ -19,6 +19,13 @@ public sealed class CCombatTactic
 	/// <summary>Its place in the file, the first being 1. 0 is no tactic.</summary>
 	public int Number { get; }
 
+	/// <summary>
+	/// An enhanced game's tactic at sea under which the side's surface ships fire their torpedoes:
+	/// <c>openhoi_torpedoes = yes</c>. In a game with tactics at sea a surface ship holds them under any other; a submarine
+	/// fires them under any (<see cref="CNavalWeapons.HasTorpedoes"/>).
+	/// </summary>
+	public bool Torpedoes { get; init; }
+
 	/// <summary>The picture under <c>gfx/pictures/tactics</c> it is shown with, without the extension.</summary>
 	public string Picture { get; init; } = "";
 

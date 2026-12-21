@@ -861,9 +861,10 @@ public class NavalCombatTests
 	private static readonly OpenHOI3.Sim.Rules.CRules Enhanced = new(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>());
 
 	/// <summary>A destroyer against a destroyer at distance 1 each, every shot landing and no critical hit.</summary>
-	private static CCombat CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, bool enhanced)
+	private static CCombat CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, bool enhanced,
+		IReadOnlyList<CCombatTactic>? navalTactics = null)
 	{
-		state = State(out CCountry germany, out CCountry poland);
+		state = State(out CCountry germany, out CCountry poland, navalTactics: navalTactics);
 		if (enhanced)
 		{
 			state.Rules.CopyFrom(Enhanced);
@@ -1004,6 +1005,71 @@ public class NavalCombatTests
 		// Three hours with the define's two rounds: fired in two of them and no more.
 		Hour(true, "20", "0.1", out CCombatSide spent, out CSubUnit spentShip, hours: 3);
 		Assert.Equal(2, spent.TorpedoRounds[spentShip]);
+	}
+
+	[Fact]
+	public void InAGameWithTacticsAtSeaASurfaceShipFiresTorpedoesOnlyUnderATacticThatFreesThemAndASubmarineUnderAny()
+	{
+		CCombatTactic plain = NavalTactic(1, "line_of_battle", null);
+		var torpedoAttack = new CCombatTactic("torpedo_attack", 2) { Base = CFixedPoint.FromInt(10), Torpedoes = true };
+		long Hour(CCombatTactic? tactic, string torpedoes, out CCombatSide side)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true,
+				navalTactics: new[] { plain, torpedoAttack });
+			CSubUnit ship = ours.SubUnits[0];
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.Parse(torpedoes));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.1"));
+			combat.Attacker.Tactic = tactic;
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			side = combat.Attacker;
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		long guns = Hour(plain, "0", out _);
+		// Under a tactic that does not free them the torpedoes are held: the guns' damage, no round counted.
+		Assert.Equal(guns, Hour(plain, "20", out CCombatSide held));
+		Assert.Empty(held.TorpedoRounds);
+		Assert.Equal(guns, Hour(null, "20", out _));
+		// Under one that does, they fire.
+		Assert.True(Hour(torpedoAttack, "20", out CCombatSide freed) > guns);
+		Assert.Single(freed.TorpedoRounds);
+
+		// A submarine fires its torpedoes under any tactic; a game with no tactics at sea frees every ship's.
+		CCombat duel = CloseDuel(out CGameState withTactics, out CUnit fleet, out _, enhanced: true,
+			navalTactics: new[] { plain, torpedoAttack });
+		duel.Attacker.Tactic = plain;
+		CSubUnit submarine = Fleet(withTactics, withTactics.Country(Ger)!, Bight, Submarine).SubUnits[0];
+		submarine.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+		fleet.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+		Assert.True(CNavalWeapons.HasTorpedoes(withTactics, duel.Attacker, submarine));
+		Assert.False(CNavalWeapons.HasTorpedoes(withTactics, duel.Attacker, fleet.SubUnits[0]));
+		CCombat untacticked = CloseDuel(out CGameState without, out CUnit other, out _, enhanced: true);
+		other.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+		Assert.True(CNavalWeapons.HasTorpedoes(without, untacticked.Attacker, other.SubUnits[0]));
+	}
+
+	[Fact]
+	public void ATacticAtSeaAsksWhetherTheSideCarriesTorpedoesAndWhatTechnologyEitherSidesCountriesHold()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);
+		var torpedoes = new CCombatCondition(ECombatCondition.HasTorpedoes);
+		var radar = new CCombatCondition(ECombatCondition.Technology, amount: 2, name: "mediumwarship_surface_radar");
+		var enemyRadar = new CCombatCondition(ECombatCondition.EnemyTechnology, amount: 2, name: "mediumwarship_surface_radar");
+
+		Assert.False(torpedoes.Holds(state, combat, combat.Attacker));
+		ours.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+		Assert.True(torpedoes.Holds(state, combat, combat.Attacker));
+		Assert.False(torpedoes.Holds(state, combat, combat.Defender));
+
+		// Germany's ships fight as the attacker: level 1 is short of 2, level 2 is enough, and the other side asks Germany's.
+		state.Country(Ger)!.TechnologyLevels["mediumwarship_surface_radar"] = 1;
+		Assert.False(radar.Holds(state, combat, combat.Attacker));
+		state.Country(Ger)!.TechnologyLevels["mediumwarship_surface_radar"] = 2;
+		Assert.True(radar.Holds(state, combat, combat.Attacker));
+		Assert.False(radar.Holds(state, combat, combat.Defender));
+		Assert.True(enemyRadar.Holds(state, combat, combat.Defender));
+		Assert.False(enemyRadar.Holds(state, combat, combat.Attacker));
 	}
 
 	[Fact]

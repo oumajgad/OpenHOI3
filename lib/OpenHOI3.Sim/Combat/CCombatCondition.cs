@@ -76,6 +76,14 @@ public sealed class CCombatCondition
 				return combat.IsConvoyBattle == Wanted;
 			case ECombatCondition.IsWinner:
 				return combat.HasEnded && !CTraitGain.HasLost(combat, side) == Wanted;
+			case ECombatCondition.IsNight:
+				return Weather.CDaylight.IsNight(state, state.Province(combat.Province)) == Wanted;
+			case ECombatCondition.HasTorpedoes:
+				return HasTorpedoShip(state, side) == Wanted;
+			case ECombatCondition.Technology:
+				return HasTechnology(state, side, Name, Amount);
+			case ECombatCondition.EnemyTechnology:
+				return HasTechnology(state, combat.Other(side), Name, Amount);
 			case ECombatCondition.Never:
 				return false;
 			case ECombatCondition.Any:
@@ -106,6 +114,39 @@ public sealed class CCombatCondition
 				}
 				return true;
 		}
+	}
+
+	/// <summary>Whether a surface ship of the side carries torpedoes, whether or not its tactic lets it fire them.</summary>
+	private static bool HasTorpedoShip(CGameState state, CCombatSide side)
+	{
+		foreach (CUnit unit in side.Units)
+		{
+			foreach (CSubUnit ship in unit.SubUnits)
+			{
+				if (!CShipCensus.IsSubmarine(ship) && CNavalWeapons.IsTorpedoShip(state, ship))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/// <summary>
+	/// Whether a country whose units fight on the side - each by the country its figures are of, a lender's for a unit
+	/// lent - has the technology at that level or higher.
+	/// </summary>
+	private static bool HasTechnology(CGameState state, CCombatSide side, string technology, int level)
+	{
+		foreach (CUnit unit in side.Units)
+		{
+			if (state.Country(unit.FiguresOwner) is { } country
+				&& country.TechnologyLevels.TryGetValue(technology, out int held) && held >= level)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>Whether a unit on the side's front - not one in its reserves - has an armoured brigade.</summary>

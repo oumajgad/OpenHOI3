@@ -151,4 +151,37 @@ public class CombatTacticReaderTests
 		"), _warnings.Add);
 		Assert.Empty(_warnings);
 	}
+
+	[Fact]
+	public void A_tactic_at_sea_asks_the_night_torpedoes_and_technologies_and_may_free_the_torpedoes()
+	{
+		const string Text = @"
+			torpedo_attack = { base = 10 openhoi_torpedoes = yes trigger = { has_torpedoes = yes } }
+			starshells = { base = 10 trigger = { is_night = yes NOT = { technology = { small_warship_surface_radar = 2 } } } }
+			smoke_screen = { base = 10 trigger = { NOT = { enemy_technology = { mediumwarship_surface_radar = 3 largewarship_surface_radar = 0.5 } } } }
+		";
+		List<CCombatTactic> tactics = CCombatTacticReader.Read(ClausewitzParser.Parse(Text), _warnings.Add,
+			CCombatTacticReader.NavalTacticFile, atSea: true);
+
+		Assert.True(tactics[0].Torpedoes);
+		Assert.False(tactics[1].Torpedoes);
+		Assert.Equal(ECombatCondition.HasTorpedoes, Assert.Single(tactics[0].Condition!.Children).Kind);
+		Assert.Equal(ECombatCondition.IsNight, tactics[1].Condition!.Children[0].Kind);
+		CCombatCondition radar = Assert.Single(Assert.Single(tactics[1].Condition!.Children[1].Children).Children);
+		Assert.Equal((ECombatCondition.Technology, "small_warship_surface_radar", 2), (radar.Kind, radar.Name, radar.Amount));
+		CCombatCondition enemy = Assert.Single(Assert.Single(tactics[2].Condition!.Children).Children);
+		Assert.Equal(ECombatCondition.EnemyTechnology, enemy.Children[0].Kind);
+		Assert.Equal(3, enemy.Children[0].Amount);
+		// A level that is no whole number never holds, and is told.
+		Assert.Equal(ECombatCondition.Never, enemy.Children[1].Kind);
+		Assert.Contains(_warnings, warning => warning.Contains("'enemy_technology = { largewarship_surface_radar = 0.5 }'"));
+		Assert.Single(_warnings);
+
+		// In a land battle's file none of them is known: each is told and never holds.
+		_warnings.Clear();
+		List<CCombatTactic> land = CCombatTacticReader.Read(ClausewitzParser.Parse(Text), _warnings.Add);
+		Assert.False(land[0].Torpedoes);
+		Assert.Equal(ECombatCondition.Never, land[1].Condition!.Children[0].Kind);
+		Assert.Equal(5, _warnings.Count);
+	}
 }

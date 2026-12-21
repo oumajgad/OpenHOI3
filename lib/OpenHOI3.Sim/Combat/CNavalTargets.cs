@@ -192,7 +192,7 @@ public static class CNavalTargets
 		long reach = ReachNow(state, ship);
 		// An enhanced game's ship with torpedoes left looks as far as they reach too, for a ship they can be fired at - no
 		// submarine. A faithful game's ship has none, and looks as far as its guns.
-		long torpedoReach = CNavalWeapons.HasTorpedoes(state, ship) && CNavalWeapons.HasRoundsLeft(state, side, ship)
+		long torpedoReach = CNavalWeapons.HasTorpedoes(state, side, ship) &&CNavalWeapons.HasRoundsLeft(state, side, ship)
 			? CNavalWeapons.TorpedoReachNow(state, ship)
 			: 0;
 		foreach (CUnit unit in looked.Units)

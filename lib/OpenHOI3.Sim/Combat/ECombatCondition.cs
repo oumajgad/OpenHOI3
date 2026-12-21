@@ -45,6 +45,21 @@ public enum ECombatCondition
 	/// <summary>The battle is over and the side has not lost it, or has.</summary>
 	IsWinner,
 
+	/// <summary>An enhanced game's tactic at sea: it is night in the battle's province, or it is not.</summary>
+	IsNight,
+
+	/// <summary>An enhanced game's tactic at sea: a surface ship of the side carries torpedoes, or none does.</summary>
+	HasTorpedoes,
+
+	/// <summary>
+	/// An enhanced game's tactic at sea: a country whose ships fight on the side has the technology by its name at that
+	/// level or higher.
+	/// </summary>
+	Technology,
+
+	/// <summary>As <see cref="Technology"/>, of the other side.</summary>
+	EnemyTechnology,
+
 	/// <summary>A condition nothing here understands. It never holds.</summary>
 	Never,
 

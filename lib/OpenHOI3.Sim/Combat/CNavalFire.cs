@@ -78,7 +78,7 @@ public static class CNavalFire
 			{
 				CSubUnit? target = null;
 				// An enhanced game's ship with torpedoes and no guns picks a target as one with guns does.
-				bool armed = ship.Stats[SeaAttack].Raw != 0 || CNavalWeapons.HasTorpedoes(state, ship);
+				bool armed = ship.Stats[SeaAttack].Raw != 0 || CNavalWeapons.HasTorpedoes(state, side, ship);
 				if (!armed || ship.Organisation.Raw < 1)
 				{
 					ship.TargetId = 0;
@@ -91,7 +91,7 @@ public static class CNavalFire
 						// An enhanced game's ship with torpedoes may have picked a target its guns do not reach
 						// (CNavalTargets.Collect), and its guns hold their fire at it. Any other ship fires as the original's
 						// does, at a target it kept from the hour before however far off.
-						if (!CNavalWeapons.HasTorpedoes(state, ship)
+						if (!CNavalWeapons.HasTorpedoes(state, side, ship)
 							|| ship.Distance.Raw + target.Distance.Raw <= CNavalTargets.ReachNow(state, ship))
 						{
 							Fire(state, combat, side, fleet, ship, target, theirPenalty, met);

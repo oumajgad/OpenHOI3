@@ -47,6 +47,12 @@ public static class CCombatConditionReader
 					case "not":
 						group.Children.Add(ReadGroup(entry, ECombatCondition.None, unknown, atSea));
 						break;
+					case "technology" when atSea:
+						group.Children.Add(ReadTechnologies(entry, ECombatCondition.Technology, unknown));
+						break;
+					case "enemy_technology" when atSea:
+						group.Children.Add(ReadTechnologies(entry, ECombatCondition.EnemyTechnology, unknown));
+						break;
 					default:
 						unknown(entry, entry.Key);
 						group.Children.Add(new CCombatCondition(ECombatCondition.Never));
@@ -82,6 +88,12 @@ public static class CCombatConditionReader
 				case "is_convoy" when isYesNo:
 					group.Children.Add(new CCombatCondition(ECombatCondition.IsConvoy, wanted));
 					break;
+				case "is_night" when atSea && isYesNo:
+					group.Children.Add(new CCombatCondition(ECombatCondition.IsNight, wanted));
+					break;
+				case "has_torpedoes" when atSea && isYesNo:
+					group.Children.Add(new CCombatCondition(ECombatCondition.HasTorpedoes, wanted));
+					break;
 				case "is_winner" when isYesNo:
 					group.Children.Add(new CCombatCondition(ECombatCondition.IsWinner, wanted));
 					break;
@@ -116,5 +128,32 @@ public static class CCombatConditionReader
 			}
 		}
 		return group;
+	}
+
+	/// <summary>
+	/// A tactic at sea's <c>technology = { name = level ... }</c> or <c>enemy_technology</c>: it holds where any one of the
+	/// technologies is held at its level or higher. A level that is no whole number of one or more is told and never holds.
+	/// </summary>
+	private static CCombatCondition ReadTechnologies(ClausewitzNode block, ECombatCondition kind, Action<ClausewitzNode, string> unknown)
+	{
+		var any = new CCombatCondition(ECombatCondition.Any);
+		foreach (ClausewitzNode entry in block.Children)
+		{
+			if (entry.Key is null)
+			{
+				continue;
+			}
+			if (!entry.IsBlock && CFixedPoint.TryParse(entry.Value, out CFixedPoint level) && level.Raw % CFixedPoint.Scale == 0
+				&& level.ToInt() >= 1)
+			{
+				any.Children.Add(new CCombatCondition(kind, amount: (int)level.ToInt(), name: entry.Key));
+			}
+			else
+			{
+				unknown(entry, $"{block.Key} = {{ {entry.Key} = {entry.Value} }}");
+				any.Children.Add(new CCombatCondition(ECombatCondition.Never));
+			}
+		}
+		return any;
 	}
 }

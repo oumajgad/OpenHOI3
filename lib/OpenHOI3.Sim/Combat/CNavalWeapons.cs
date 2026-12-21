@@ -56,8 +56,19 @@ public static class CNavalWeapons
 		return state.Defines.Has(CManpower.MilitarySection, name) ? state.Defines[CManpower.MilitarySection, name].Raw : 0;
 	}
 
-	/// <summary>Whether a ship can fire torpedoes at all: an enhanced game's ship with a torpedo attack.</summary>
-	public static bool HasTorpedoes(CGameState state, CSubUnit ship)
+	/// <summary>
+	/// Whether a ship can fire torpedoes this hour: an enhanced game's ship with a torpedo attack - and in a game with
+	/// tactics at sea, a submarine, or a surface ship whose side fights by a tactic with <c>openhoi_torpedoes = yes</c>
+	/// (<see cref="CCombatTactic.Torpedoes"/>). A ship that may not holds them, and fights as one with none.
+	/// </summary>
+	public static bool HasTorpedoes(CGameState state, CCombatSide side, CSubUnit ship)
+	{
+		return IsTorpedoShip(state, ship)
+			&& (state.NavalTactics.Count == 0 || CShipCensus.IsSubmarine(ship) || side.Tactic is { Torpedoes: true });
+	}
+
+	/// <summary>Whether a ship carries torpedoes at all: an enhanced game's ship with a torpedo attack.</summary>
+	public static bool IsTorpedoShip(CGameState state, CSubUnit ship)
 	{
 		return state.Rules.Enhanced && ship.Stats[TorpedoAttack].Raw > 0;
 	}
@@ -93,7 +104,7 @@ public static class CNavalWeapons
 	/// </summary>
 	public static bool WantsTorpedoes(CGameState state, CCombatSide side, CSubUnit ship, CSubUnit? target)
 	{
-		return target is not null && HasTorpedoes(state, ship) && !CShipCensus.IsSubmarine(target)
+		return target is not null && HasTorpedoes(state, side, ship) && !CShipCensus.IsSubmarine(target)
 			&& HasRoundsLeft(state, side, ship);
 	}
 

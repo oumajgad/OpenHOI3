@@ -29,6 +29,9 @@ public static class CCombatTacticReader
 	/// <summary>An enhanced game's tactics for a battle at sea.</summary>
 	public const string NavalTacticFile = "common/openhoi_naval_tactics.txt";
 
+	/// <summary>A tactic at sea's key under which its side's surface ships fire their torpedoes (<see cref="CCombatTactic.Torpedoes"/>).</summary>
+	public const string TorpedoesKey = "openhoi_torpedoes";
+
 	public static List<CCombatTactic> Read(CDirectorySettings directories, Action<string>? warn = null)
 	{
 		return ReadFile(directories, TacticFile, false, warn);
@@ -91,6 +94,7 @@ public static class CCombatTacticReader
 			CCombatCondition? condition = null;
 			string picture = "";
 			string counteredBy = "";
+			bool torpedoes = false;
 			var figures = new Dictionary<string, CFixedPoint>(StringComparer.OrdinalIgnoreCase);
 			foreach (ClausewitzNode entry in block.Children)
 			{
@@ -109,6 +113,10 @@ public static class CCombatTacticReader
 						break;
 					case "countered_by":
 						counteredBy = entry.Value ?? "";
+						break;
+					case TorpedoesKey when atSea && entry.Value is { } yesNo
+						&& (yesNo.Equals("yes", StringComparison.OrdinalIgnoreCase) || yesNo.Equals("no", StringComparison.OrdinalIgnoreCase)):
+						torpedoes = yesNo.Equals("yes", StringComparison.OrdinalIgnoreCase);
 						break;
 					case "combat_width" when atSea:
 					case "movement_speed" when atSea:
@@ -138,6 +146,7 @@ public static class CCombatTacticReader
 			tactics.Add(new CCombatTactic(block.Key, tactics.Count + 1)
 			{
 				Picture = picture,
+				Torpedoes = torpedoes,
 				CounteredBy = counteredBy,
 				Base = figures.GetValueOrDefault("base"),
 				Aggressiveness = figures.GetValueOrDefault("aggressiveness"),
