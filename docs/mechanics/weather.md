@@ -115,6 +115,9 @@ without `southern_seasons`, it is the mean of the two all year:
 - `precipitation`, on land: in step 3's bar for cloud, `50 - precipitation - 30`, in the place of its terrain's.
 - `wind`, on land and at sea: away from a front, the wind goes a quarter of the way back to this figure each hour,
   `wind + (figure - wind) x 250 / 1000`, in place of step 1's `wind x 750 / 1000`, which dies away to nought.
+  `sea_wind` is the same for the climate's sea zones, where it differs from its land's; without it they take `wind`.
+  And the wind chill of section 2's target in winter counts only the wind above the province's own figure,
+  `0.125 x max(wind - figure, 0) + 5`, since the climate's temperatures were read with its usual wind blowing.
 
 A sea zone's humidity and cloud stay the original's: its cap is a fixed 5 and its bar its terrain's. The terrain's own
 keys still count for anything else that reads them - a terrain with any `humidity` is humid ground for the heat's
@@ -128,11 +131,13 @@ rains; with a bar the sky holds that much cloud dry and rains `2 x (cloud - bar)
 stays 0.250, and at sea 0.500. Nought, or no define, keeps the original's.
 
 **Measured**, by running this weather alone over BlackICE's map (the mod's figures and its own start, every hour of
-1936 and 1937): with its climates' figures, `OPENHOI_LAND_RAIN_BAR = 0.9`, its low pressure zones bearing fronts in
-winter too and `CLOUDCOVERAGETEMPERATUREDROP = 0`, land rains in 12-16% of hours in January, April, July and October -
-real 1936-1950: 14-16% (ERA5, 1945) - against 8-13% under the original's rules, and its mean cloud is 30% in January
-and 48-55% in the other three against a real 50-65%, where the original's rules give 3-4%. Winter's cloud stays low
-because step 2 gathers no humidity on land at nought degrees or below.
+1936): with its climates' figures, `OPENHOI_LAND_RAIN_BAR = 0.9`, its low pressure zones bearing fronts in winter too
+and `CLOUDCOVERAGETEMPERATUREDROP = 0`, land rains in 14-18% of hours in January, April, July and October - real
+1936-1950: 15-16% (ERA5 for 1940-1950, with 1936-1939 from the 20th Century Reanalysis) - against 8-13% under the
+original's rules, and its mean cloud is 32% in January and 51-56% in the other three against a real 51-63%, where the
+original's rules give 3-4%. With its climates' winds the mean wind on land is 13.1 km/h in January and 11.5 in July,
+against a real 13.1 and 11.6, and at sea 26.7 and 24.7 against 25.3 and 24.7; the original's rules give 2 on land and 6
+at sea. Winter's cloud stays low because step 2 gathers no humidity on land at nought degrees or below.
 
 ## 2. A province's hour
 

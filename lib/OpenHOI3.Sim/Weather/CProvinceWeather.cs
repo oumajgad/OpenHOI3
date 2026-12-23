@@ -60,7 +60,7 @@ public static class CProvinceWeather
 		// An enhanced game's climate may give its land its own humidity and cloud in place of the terrain's, and any
 		// province its own wind in place of the calm (weather.md, section 1a).
 		if (ClimateOf(state, province) is { } climate
-			&& (climate.Humidity is not null || climate.Precipitation is not null || climate.Wind is not null))
+			&& (climate.Humidity is not null || climate.Precipitation is not null || climate.WindOver(!land) is not null))
 		{
 			long cold = CSeasonCurve.Cold(state, province);
 			if (land)
@@ -68,7 +68,7 @@ public static class CProvinceWeather
 				terrainHumidity = climate.Humidity?.At(cold) ?? terrainHumidity;
 				terrainPrecipitation = climate.Precipitation?.At(cold) ?? terrainPrecipitation;
 			}
-			calm = climate.Wind?.At(cold);
+			calm = climate.WindOver(!land)?.At(cold);
 		}
 
 		long wind = weather.WindSpeed.Raw;
@@ -272,7 +272,13 @@ public static class CProvinceWeather
 			target = day;
 			if (province.Climate == 5 && target < -3000 && weather.Frozen.Raw >= One)
 			{
-				target -= 125 * weather.WindSpeed.Raw / One + 5000;
+				// A climate's own wind is in its figures already: only what blows above it chills.
+				long chilling = weather.WindSpeed.Raw;
+				if (ClimateOf(state, province)?.WindOver(province.IsSea) is { } calm)
+				{
+					chilling = Math.Max(chilling - calm.At(CSeasonCurve.Cold(state, province)), 0);
+				}
+				target -= 125 * chilling / One + 5000;
 			}
 			target -= province.IsNight ? night : 0;
 			return AfterTheSeason(target, province, weather, defines);

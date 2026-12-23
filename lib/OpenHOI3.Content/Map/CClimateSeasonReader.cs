@@ -27,7 +27,8 @@ namespace OpenHOI3.Content.Map;
 /// or as a summer's and a winter's, drawn along the same curve - <c>humidity = 0.3</c>, or <c>summer_humidity = 0.4
 /// winter_humidity = 0.1</c>: <c>humidity</c>, how fast its land gathers humidity, in the place of the terrain's key of
 /// that name; <c>precipitation</c>, how readily its air gathers cloud, in the place of the terrain's; and <c>wind</c>,
-/// the wind it settles back to away from a front. One given both ways, or by one season only, is reported and left out;
+/// the wind it settles back to away from a front, and <c>sea_wind</c> the same for its sea zones where it differs. One
+/// given both ways, or by one season only, is reported and left out;
 /// the climate is kept.
 /// </summary>
 public static class CClimateSeasonReader
@@ -40,7 +41,7 @@ public static class CClimateSeasonReader
 	private static readonly string[] FigureKeys = { "summer", "summer_day", "summer_night", "winter", "winter_day", "winter_night" };
 
 	/// <summary>The figures of a climate's weather, each for the year or by <c>summer_</c> and <c>winter_</c>.</summary>
-	private static readonly string[] WeatherKeys = { "humidity", "precipitation", "wind" };
+	private static readonly string[] WeatherKeys = { "humidity", "precipitation", "wind", "sea_wind" };
 
 	private static bool IsWeatherKey(string key) => Array.Exists(WeatherKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase)
 		|| ("summer_" + name).Equals(key, StringComparison.OrdinalIgnoreCase) || ("winter_" + name).Equals(key, StringComparison.OrdinalIgnoreCase));
@@ -142,7 +143,7 @@ public static class CClimateSeasonReader
 			}
 			climates[index] = new CClimateSeason(entry.Key, index, summerDay, summerNight, winterDay, winterNight,
 				Weather(entry, "humidity", figures, file, warn), Weather(entry, "precipitation", figures, file, warn),
-				Weather(entry, "wind", figures, file, warn));
+				Weather(entry, "wind", figures, file, warn), Weather(entry, "sea_wind", figures, file, warn));
 		}
 		return climates;
 	}

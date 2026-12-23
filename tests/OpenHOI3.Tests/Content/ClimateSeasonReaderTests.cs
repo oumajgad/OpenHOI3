@@ -40,7 +40,7 @@ public class ClimateSeasonReaderTests
 	{
 		var problems = new List<string>();
 		IReadOnlyList<CClimateSeason?> climates = CClimateSeasonReader.Read(ClausewitzParser.Parse(
-			"wet = { index = 1 summer = 20 winter = 0 humidity = 0.3 summer_precipitation = 10 winter_precipitation = -20 wind = 12 }\n"
+			"wet = { index = 1 summer = 20 winter = 0 humidity = 0.3 summer_precipitation = 10 winter_precipitation = -20 wind = 12 summer_sea_wind = 20 winter_sea_wind = 30 }\n"
 			+ "plain = { index = 2 summer = 20 winter = 0 }\n"
 			+ "both = { index = 3 summer = 20 winter = 0 humidity = 1 summer_humidity = 2 winter_humidity = 3 }\n"   // both ways
 			+ "half = { index = 4 summer = 20 winter = 0 summer_wind = 5 }\n"                                     // no winter
@@ -50,6 +50,7 @@ public class ClimateSeasonReaderTests
 		Assert.Equal(new CClimateFigure(300, 300), climates[1]!.Humidity);
 		Assert.Equal(new CClimateFigure(10000, -20000), climates[1]!.Precipitation);
 		Assert.Equal(new CClimateFigure(12000, 12000), climates[1]!.Wind);
+		Assert.Equal(new CClimateFigure(20000, 30000), climates[1]!.SeaWind);
 		Assert.Null(climates[2]!.Humidity);
 		Assert.Null(climates[2]!.Wind);
 		// The faulty figure is left out; the climate and its temperatures are kept.

@@ -17,9 +17,10 @@ public class ClimateWeatherTests
 
 	private static readonly CTerrain Ocean = new("ocean", true, CColor.Gray);
 
-	private static CClimateSeason Climate(CClimateFigure? humidity = null, CClimateFigure? precipitation = null, CClimateFigure? wind = null) =>
+	private static CClimateSeason Climate(CClimateFigure? humidity = null, CClimateFigure? precipitation = null, CClimateFigure? wind = null,
+		CClimateFigure? seaWind = null) =>
 		new("temperate", 120, CFixedPoint.FromInt(10), CFixedPoint.FromInt(10), CFixedPoint.FromInt(0), CFixedPoint.FromInt(0),
-			humidity, precipitation, wind);
+			humidity, precipitation, wind, seaWind);
 
 	private static CGameState World(CClimateSeason climate, bool enhanced = true)
 	{
@@ -113,6 +114,47 @@ public class ClimateWeatherTests
 		settling.Weather.WindSpeed = CFixedPoint.Zero;
 		CProvinceWeather.Update(windy, settling);
 		Assert.Equal(CFixedPoint.FromInt(3), settling.Weather.WindSpeed);
+
+		// A sea zone settles to the climate's sea_wind where it gives one, and to its wind where it does not.
+		CGameState coast = World(Climate(wind: new CClimateFigure(12000, 12000), seaWind: new CClimateFigure(28000, 28000)));
+		CProvince offshore = At(coast, sea: true);
+		CProvinceWeather.Update(coast, offshore);
+		Assert.Equal(CFixedPoint.FromInt(7), offshore.Weather.WindSpeed);
+		CProvince ashore = At(coast);
+		CProvinceWeather.Update(coast, ashore);
+		Assert.Equal(CFixedPoint.FromInt(3), ashore.Weather.WindSpeed);
+		CProvince plainSea = At(windy, sea: true);
+		CProvinceWeather.Update(windy, plainSea);
+		Assert.Equal(CFixedPoint.FromInt(3), plainSea.Weather.WindSpeed);
+	}
+
+	[Fact]
+	public void A_winter_s_wind_chill_counts_only_the_wind_above_the_climate_s_own()
+	{
+		// 15 January, frozen ground, a day's target of -10: the original's chill is 0.125 x wind + 5.
+		CClimateSeason cold = new("cold", 120, CFixedPoint.FromInt(10), CFixedPoint.FromInt(10), CFixedPoint.FromInt(-10),
+			CFixedPoint.FromInt(-10), Wind: new CClimateFigure(8000, 12000));
+		var table = new CClimateSeason?[256];
+		table[120] = cold;
+		var state = new CGameState(new CDate(1937, 1, 15), new[] { new CProvince(0, "", isSea: false) }, Array.Empty<OpenHOI3.Sim.Countries.CCountry>())
+		{
+			MapWidth = 1000, MapHeight = 1000, ClimateSeasons = table,
+		};
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>(), Array.Empty<EChoice>()));
+		var province = new CProvince(1, "p", isSea: false) { CentreY = 850, IsNorthern = true, Terrain = Plains, ClimateIndex = 120 };
+		province.Weather.Frozen = CFixedPoint.One;
+		province.Climate = CClimate.Of(state, province);
+		Assert.Equal(5, province.Climate);
+
+		// At the climate's own 12, only the 5.
+		province.Weather.WindSpeed = CFixedPoint.FromInt(12);
+		Assert.Equal(-15000, CProvinceWeather.BaseTemperature(state, province));
+		// At 28, the 16 above it: 2 more.
+		province.Weather.WindSpeed = CFixedPoint.FromInt(28);
+		Assert.Equal(-17000, CProvinceWeather.BaseTemperature(state, province));
+		// Below it, no less than the 5.
+		province.Weather.WindSpeed = CFixedPoint.FromInt(4);
+		Assert.Equal(-15000, CProvinceWeather.BaseTemperature(state, province));
 	}
 
 	[Fact]
