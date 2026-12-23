@@ -12,5 +12,14 @@ namespace OpenHOI3.Sim.Weather;
 /// <param name="SummerNight">The night's mean then.</param>
 /// <param name="WinterDay">The day's mean at the coldest of the year, mid-January in the north.</param>
 /// <param name="WinterNight">The night's mean then.</param>
+/// <param name="Humidity">
+/// How fast the climate's land gathers humidity of its own, in the place of its terrain's <c>humidity</c>; none to keep
+/// the terrain's.
+/// </param>
+/// <param name="Precipitation">
+/// How readily its air gathers cloud, in the place of its terrain's <c>precipitation</c>; none to keep the terrain's.
+/// </param>
+/// <param name="Wind">The wind it settles back to away from a front, in the place of the original's calm; none for calm.</param>
 public sealed record CClimateSeason(string Name, int Index, CFixedPoint SummerDay, CFixedPoint SummerNight,
-	CFixedPoint WinterDay, CFixedPoint WinterNight);
+	CFixedPoint WinterDay, CFixedPoint WinterNight, CClimateFigure? Humidity = null, CClimateFigure? Precipitation = null,
+	CClimateFigure? Wind = null);

@@ -2456,6 +2456,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   run on them - the step of section 2 following the curve, the attrition and the battles' cold and heat over a year,
   and the province sheet of the map inspector, which still shows the original's base and five seasons, are to be
   looked at in a running BlackICE game.
+- **A climate's weather is measured, not played** (`weather.md`, section 1a): its humidity, precipitation and wind and
+  `OPENHOI_LAND_RAIN_BAR` were checked by running the weather alone over BlackICE's map, not in a game. **Winter cloud
+  on land stays at about half the real figure**: section 2's step 2 gathers no humidity on land at nought degrees or
+  below, so a cold province is cloudy only under a front. A climate's figure for winter's humidity would need a warmth
+  of its own to reach it.
 - ~~**A player's game climbed to 40 GB of memory, also while paused, and nothing here shows it**~~ - found from his
   memory reports and his save, and mended (`performance.md`, section 33): the battle plans on his map, each frame
   adding entries to the map surface's table of the engine's names that were never found again. Left of it: the memory

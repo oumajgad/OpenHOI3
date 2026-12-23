@@ -3,13 +3,14 @@ namespace OpenHOI3.Sim.Weather;
 /// <summary>
 /// The weather defines a province's hour reads, taken once for a pass over every province rather than looked up for
 /// each: thousandths, as <c>common/defines.lua</c>'s <c>weather</c> block gives them - the last six the limits of the
-/// pictures - and an enhanced game's share of the way a province of the mod's climates goes toward its target each hour.
+/// pictures - and an enhanced game's share of the way a province of the mod's climates goes toward its target each hour,
+/// and the cloud its land may hold away from a front before it rains, which the original has at nought.
 /// </summary>
 public readonly record struct CWeatherDefines(
 	long PressureMin, long PressureMax, long PressureDefault, long PressureStep, long MinHumidity, long MaxHumidity,
 	long HourlyFrozenIncrease, long HourlyThaw, long TemperatureChangeSpeed, long CloudTemperatureDrop,
 	long SnowLimit, long SnowStormLimit, long RainLimit, long StormLimit, long CloudLimit, long PartialCloudLimit,
-	long ClimateCatchUp = 0)
+	long ClimateCatchUp = 0, long LandRainBar = 0)
 {
 	public static CWeatherDefines Of(CGameState state)
 	{
@@ -20,6 +21,7 @@ public readonly record struct CWeatherDefines(
 			Get(CProvinceWeather.MaxHumidity), Get(CProvinceWeather.HourlyFrozenIncrease), Get(CProvinceWeather.HourlyThaw),
 			Get(CProvinceWeather.TemperatureChangeSpeed), Get(CProvinceWeather.CloudTemperatureDrop),
 			Get("GFX_SNOW_LIMIT"), Get("GFX_SNOW_STORM_LIMIT"), Get("GFX_RAIN_LIMIT"), Get("GFX_STORM_LIMIT"),
-			Get("GFX_CLOUD_LIMIT"), Get("GFX_PARTIAL_CLOUD_LIMIT"), Get(CProvinceWeather.ClimateCatchUp));
+			Get("GFX_CLOUD_LIMIT"), Get("GFX_PARTIAL_CLOUD_LIMIT"), Get(CProvinceWeather.ClimateCatchUp),
+			state.Rules.Enhanced ? Get(CProvinceWeather.LandRainBar) : 0);
 	}
 }

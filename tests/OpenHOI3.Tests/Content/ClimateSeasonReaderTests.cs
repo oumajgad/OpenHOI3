@@ -36,6 +36,32 @@ public class ClimateSeasonReaderTests
 	}
 
 	[Fact]
+	public void A_climate_s_weather_is_given_for_the_year_or_by_summer_and_winter_and_a_fault_leaves_the_figure_out()
+	{
+		var problems = new List<string>();
+		IReadOnlyList<CClimateSeason?> climates = CClimateSeasonReader.Read(ClausewitzParser.Parse(
+			"wet = { index = 1 summer = 20 winter = 0 humidity = 0.3 summer_precipitation = 10 winter_precipitation = -20 wind = 12 }\n"
+			+ "plain = { index = 2 summer = 20 winter = 0 }\n"
+			+ "both = { index = 3 summer = 20 winter = 0 humidity = 1 summer_humidity = 2 winter_humidity = 3 }\n"   // both ways
+			+ "half = { index = 4 summer = 20 winter = 0 summer_wind = 5 }\n"                                     // no winter
+			+ "word = { index = 5 summer = 20 winter = 0 wind = strong }\n"), problems.Add);                       // no number
+
+		Assert.Equal(3, problems.Count);
+		Assert.Equal(new CClimateFigure(300, 300), climates[1]!.Humidity);
+		Assert.Equal(new CClimateFigure(10000, -20000), climates[1]!.Precipitation);
+		Assert.Equal(new CClimateFigure(12000, 12000), climates[1]!.Wind);
+		Assert.Null(climates[2]!.Humidity);
+		Assert.Null(climates[2]!.Wind);
+		// The faulty figure is left out; the climate and its temperatures are kept.
+		Assert.Null(climates[3]!.Humidity);
+		Assert.Null(climates[4]!.Wind);
+		Assert.Null(climates[5]!.Wind);
+		Assert.Equal(CFixedPoint.FromInt(21), climates[5]!.SummerDay);
+		// Drawn along the year's curve: halfway between summer's 10 and winter's -20.
+		Assert.Equal(-5000, climates[1]!.Precipitation!.At(500));
+	}
+
+	[Fact]
 	public void A_fault_is_reported_and_the_climate_passed_over_or_the_key_left_out()
 	{
 		var problems = new List<string>();

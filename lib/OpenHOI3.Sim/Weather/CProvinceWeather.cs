@@ -30,6 +30,13 @@ public static class CProvinceWeather
 	/// </summary>
 	public const string ClimateCatchUp = "OPENHOI_CLIMATE_CATCH_UP";
 
+	/// <summary>
+	/// An enhanced game's: the cloud a land province may hold away from a front before any of it falls as rain, in place
+	/// of the original's nought, so that a sky can stay overcast without raining (<c>docs/mechanics/weather.md</c>,
+	/// section 1a). Nought, or no define, keeps the original's.
+	/// </summary>
+	public const string LandRainBar = "OPENHOI_LAND_RAIN_BAR";
+
 	private const long One = CFixedPoint.Scale;
 
 	/// <summary>
@@ -49,6 +56,20 @@ public static class CProvinceWeather
 		bool front = province.WeatherFront is not null;
 		long terrainHumidity = province.Terrain?.Humidity.Raw ?? 0;
 		long terrainPrecipitation = province.Terrain?.Precipitation.Raw ?? 0;
+		long? calm = null;
+		// An enhanced game's climate may give its land its own humidity and cloud in place of the terrain's, and any
+		// province its own wind in place of the calm (weather.md, section 1a).
+		if (ClimateOf(state, province) is { } climate
+			&& (climate.Humidity is not null || climate.Precipitation is not null || climate.Wind is not null))
+		{
+			long cold = CSeasonCurve.Cold(state, province);
+			if (land)
+			{
+				terrainHumidity = climate.Humidity?.At(cold) ?? terrainHumidity;
+				terrainPrecipitation = climate.Precipitation?.At(cold) ?? terrainPrecipitation;
+			}
+			calm = climate.Wind?.At(cold);
+		}
 
 		long wind = weather.WindSpeed.Raw;
 		long humidity = weather.Humidity.Raw;
@@ -60,7 +81,8 @@ public static class CProvinceWeather
 
 		if (!front)
 		{
-			wind = wind * 750 / One;
+			// The original's wind dies away by a quarter an hour; a climate's settles a quarter of the way back to its own.
+			wind = calm is { } settled ? wind + (settled - wind) * 250 / One : wind * 750 / One;
 		}
 
 		// Humidity.
@@ -98,7 +120,7 @@ public static class CProvinceWeather
 
 		// Precipitation.
 		long precipitation = 0;
-		long rainBar = land ? (front ? 250 : 0) : 500;
+		long rainBar = land ? (front ? 250 : defines.LandRainBar) : 500;
 		if (cloud > rainBar)
 		{
 			precipitation = 2000 * (cloud - rainBar) / One;

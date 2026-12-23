@@ -104,6 +104,36 @@ tenths of a change in six hours, and never overshoots. Nought, or no define, kee
 What stays, for both: section 2's wind chill, where the season is 5 and the day's target below -3 on wholly frozen
 ground; then the cloud's chill and the rain's 4 degrees, as before.
 
+**A climate's weather** [mod: `map/openhoi_climates.txt`]: beside its temperatures a climate may give three figures
+of its weather, each optional and each for the whole year - `humidity = 0.3` - or as a summer's and a winter's -
+`summer_humidity = 0.3 winter_humidity = 0.1` - drawn along the same curve as its temperatures, so that in the south,
+without `southern_seasons`, it is the mean of the two all year:
+
+- `humidity`, on land: how fast the province gathers humidity of its own, in section 2's step 2 in the place of its
+  terrain's `humidity` - `cap = humidity x 5`. Most terrains have none, so in the original land gathers humidity only
+  from a front; a negative figure dries the land as a desert's `-50` does.
+- `precipitation`, on land: in step 3's bar for cloud, `50 - precipitation - 30`, in the place of its terrain's.
+- `wind`, on land and at sea: away from a front, the wind goes a quarter of the way back to this figure each hour,
+  `wind + (figure - wind) x 250 / 1000`, in place of step 1's `wind x 750 / 1000`, which dies away to nought.
+
+A sea zone's humidity and cloud stay the original's: its cap is a fixed 5 and its bar its terrain's. The terrain's own
+keys still count for anything else that reads them - a terrain with any `humidity` is humid ground for the heat's
+`jungle_effects` (`landcombat.md`). A figure given both ways, or by one season only, is reported and left out; the
+climate is kept (`CClimateSeasonReader`).
+
+**The cloud land holds away from a front** [defines: `OPENHOI_LAND_RAIN_BAR`, `weather`; an enhanced game alone]: the
+bar of step 4 on land with no front over it, in the place of the original's nought. Under the original's, any cloud
+on land with no front rains at once, `2 x cloud`, and the rain burns the cloud off, so land is overcast only where it
+rains; with a bar the sky holds that much cloud dry and rains `2 x (cloud - bar)` only above it. Under a front the bar
+stays 0.250, and at sea 0.500. Nought, or no define, keeps the original's.
+
+**Measured**, by running this weather alone over BlackICE's map (the mod's figures and its own start, every hour of
+1936 and 1937): with its climates' figures, `OPENHOI_LAND_RAIN_BAR = 0.9`, its low pressure zones bearing fronts in
+winter too and `CLOUDCOVERAGETEMPERATUREDROP = 0`, land rains in 12-16% of hours in January, April, July and October -
+real 1936-1950: 14-16% (ERA5, 1945) - against 8-13% under the original's rules, and its mean cloud is 30% in January
+and 48-55% in the other three against a real 50-65%, where the original's rules give 3-4%. Winter's cloud stays low
+because step 2 gathers no humidity on land at nought degrees or below.
+
 ## 2. A province's hour
 
 In this order; nothing is held to its range until the end, so each step reads the one before unclamped:

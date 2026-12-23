@@ -16,6 +16,7 @@ ones for testing and have no section of their own.
 - The enhanced mode shows ship and torpedo range in km to one place everywhere.
 - The enhanced mode lets a mod give each climate its own summer and winter, day and night.
 - The enhanced mode can turn the seasons gradually instead of in steps.
+- The enhanced mode lets a mod give each climate its own humidity, cloud and wind.
 
 ## [1.1.1] - 2026-12-21
 
