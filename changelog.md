@@ -14,6 +14,7 @@ ones for testing and have no section of their own.
 - The enhanced mode can pick tactics in battles at sea, as on land.
 - A technology can make a country's torpedoes harder to avoid and deadlier on critical hits.
 - The enhanced mode shows ship and torpedo range in km to one place everywhere.
+- Admirals' traits can raise convoy attack, surprise, torpedo and gun accuracy, and more.
 
 ## [1.1.1] - 2026-12-21
 
