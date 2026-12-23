@@ -14,6 +14,8 @@ ones for testing and have no section of their own.
 - The enhanced mode can pick tactics in battles at sea, as on land.
 - A technology can make a country's torpedoes harder to avoid and deadlier on critical hits.
 - The enhanced mode shows ship and torpedo range in km to one place everywhere.
+- The enhanced mode lets a mod give each climate its own summer and winter temperature.
+- The enhanced mode can turn the seasons gradually instead of in steps.
 
 ## [1.1.1] - 2026-12-21
 

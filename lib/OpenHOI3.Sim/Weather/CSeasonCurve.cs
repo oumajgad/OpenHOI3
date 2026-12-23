@@ -1,0 +1,65 @@
+using OpenHOI3.Sim.Provinces;
+
+namespace OpenHOI3.Sim.Weather;
+
+/// <summary>
+/// The year as a curve, for an enhanced game: how far a day is from the warmest of the year toward the coldest, in
+/// thousandths - nought on 15 July, a thousand on 15 January in the north - eased at both ends as a smoothstep, so that a
+/// season's temperature turns gently and changes fastest in April and October. What the choice <c>smooth_seasons</c>
+/// and the climates of <c>map/openhoi_climates.txt</c> draw a province's temperature along in place of the original's
+/// five steps (<c>docs/mechanics/weather.md</c>, section 1a). Whole numbers throughout, so that every machine draws the
+/// same curve.
+/// </summary>
+public static class CSeasonCurve
+{
+	/// <summary>15 January, the coldest day of the year in the north: the day of the year counted from nought.</summary>
+	public const int Coldest = 14;
+
+	/// <summary>15 July, the warmest.</summary>
+	public const int Warmest = 195;
+
+	/// <summary>The night's fall at the warmest of the year and at the coldest, as the original's summer and winter have it.</summary>
+	public const long SummerNight = 2000;
+
+	public const long WinterNight = 5000;
+
+	/// <summary>
+	/// How cold the day is in the year, 0 at the warmest to 1000 at the coldest, for a day of the year counted from nought.
+	/// </summary>
+	public static long Cold(int dayOfYear)
+	{
+		int day = ((dayOfYear % CDate.DaysPerYear) + CDate.DaysPerYear) % CDate.DaysPerYear;
+		int warming = Warmest - Coldest;                       // 181 days from the coldest to the warmest
+		int cooling = CDate.DaysPerYear - warming;             // 184 back
+		int sinceColdest = ((day - Coldest) % CDate.DaysPerYear + CDate.DaysPerYear) % CDate.DaysPerYear;
+		if (sinceColdest <= warming)
+		{
+			return CFixedPoint.Scale - Smooth(sinceColdest * CFixedPoint.Scale / warming);
+		}
+		return Smooth((sinceColdest - warming) * CFixedPoint.Scale / cooling);
+	}
+
+	/// <summary>3t² - 2t³, with t and the result in thousandths.</summary>
+	public static long Smooth(long t) => t * t * (3 * CFixedPoint.Scale - 2 * t) / (CFixedPoint.Scale * CFixedPoint.Scale);
+
+	/// <summary>
+	/// How cold the province's day is in its year: the north's curve; in the south the north's turned over - coldest on
+	/// 15 July, warmest on 15 January - where the choice <c>southern_seasons</c> gives the south seasons, and otherwise the
+	/// middle of the year all year round, as the original keeps the south in one season.
+	/// </summary>
+	public static long Cold(CGameState state, CProvince province)
+	{
+		int day = state.Date.DayNumber % CDate.DaysPerYear;
+		if (province.IsNorthern)
+		{
+			return Cold(day);
+		}
+		return state.Rules.Chooses(Rules.EChoice.SouthernSeasons) ? CFixedPoint.Scale - Cold(day) : CFixedPoint.Scale / 2;
+	}
+
+	/// <summary>What the night takes off, from the summer's two degrees to the winter's five along the curve.</summary>
+	public static long NightFall(long cold) => SummerNight + (WinterNight - SummerNight) * cold / CFixedPoint.Scale;
+
+	/// <summary>Between a summer's figure and a winter's, along the curve.</summary>
+	public static long Between(long summer, long winter, long cold) => summer + (winter - summer) * cold / CFixedPoint.Scale;
+}

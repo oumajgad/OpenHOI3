@@ -142,6 +142,7 @@ public static class CGameStateLoader
 				// The weather's start: climate.bmp's index at the unit point, 0.150 of a degree a step from 100, and the
 				// map terrain's own temperature (weather.md, section 1).
 				BaseTemperature = CProvinceWeather.MapBase(id < map.ClimateIndex.Count ? map.ClimateIndex[id] : 0, map.Terrain[id]),
+				ClimateIndex = id < map.ClimateIndex.Count ? map.ClimateIndex[id] : 0,
 				IsNorthern = map.Positions[id].Y >= map.Height / 2,
 			};
 		}
@@ -215,6 +216,10 @@ public static class CGameStateLoader
 			NavalTactics = Rules.CRulesReader.IsEnhanced(directories)
 				? CCombatTacticReader.ReadNaval(directories, warn)
 				: new List<Sim.Combat.CCombatTactic>(),
+			// An enhanced game's climates, by climate.bmp's index, where the mod gives the file (weather.md, section 1a).
+			ClimateSeasons = Rules.CRulesReader.IsEnhanced(directories)
+				? Map.CClimateSeasonReader.Read(directories, warn)
+				: System.Array.Empty<Sim.Weather.CClimateSeason?>(),
 			Traits = traits,
 			GainableTraits = CGainableTraitReader.Read(directories, traits, warn),
 			NameTexts = ReadNameTexts(localisation, unitTypes.Values),

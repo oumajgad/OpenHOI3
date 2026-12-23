@@ -653,6 +653,11 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
   - ✅ `southern_seasons`: a province's latitude is its distance from the map's middle either way, so the south takes
     the season table's own southern column, the cold of its high latitudes and days that lengthen and shorten
     (`mechanics/weather.md`, section 1). Large for the southern theatres; BlackICE starts with it under `without`.
+  - ✅ `smooth_seasons`, and a mod's own climates in `map/openhoi_climates.txt` (the user's word): the seasons turn
+    along a curve, coldest on 15 January and warmest on 15 July, instead of the original's five steps; a climate the
+    file names has its own summer and winter, so the swing a season gives is the place's own and not the fixed 9 to 15
+    degrees the original's terms allow - which in Russia or Canada is under half the real one
+    (`mechanics/weather.md`, section 1a). BlackICE takes both, its climates grouped from real January and July means.
   - ✅ `air_defence_counts`: a wing meets as many of an hour's shots as its `air_defence`, by what the hour makes of
     it, is whole, each avoided at `OPENHOI_AIR_CHANCE_TO_AVOID_HIT` - the land's `BASE_CHANCE_TO_AVOID_HIT` where a
     mod gives none - and no draw is added (`mechanics/aircombat.md`, section 8). Changes every air battle; BlackICE

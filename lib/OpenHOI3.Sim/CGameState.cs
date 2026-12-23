@@ -14,6 +14,8 @@ using OpenHOI3.Sim.Supply;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
 
+using OpenHOI3.Sim.Weather;
+
 namespace OpenHOI3.Sim;
 
 /// <summary>
@@ -263,6 +265,13 @@ public sealed class CGameState
 	/// section 3.1.
 	/// </summary>
 	public IReadOnlyList<CCombatTactic> NavalTactics { get; init; } = Array.Empty<CCombatTactic>();
+
+	/// <summary>
+	/// An enhanced game's climates from a mod's <c>map/openhoi_climates.txt</c>, by the palette index of <c>climate.bmp</c>
+	/// each is painted with - 256 places, null where the file names none - or none at all in a faithful game and where the
+	/// mod gives no file. <c>docs/mechanics/weather.md</c>, section 1a.
+	/// </summary>
+	public IReadOnlyList<CClimateSeason?> ClimateSeasons { get; init; } = Array.Empty<CClimateSeason?>();
 
 	/// <summary>The words a new unit's name is made of once its country's lists run out.</summary>
 	public CUnitNameTexts NameTexts { get; init; } = new();

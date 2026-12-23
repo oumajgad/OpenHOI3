@@ -315,6 +315,12 @@ public sealed class CProvince
 	/// </summary>
 	public CFixedPoint BaseTemperature { get; set; }
 
+	/// <summary>
+	/// <c>climate.bmp</c>'s palette index under its unit point, which <see cref="BaseTemperature"/> is made from and which
+	/// names its climate in an enhanced game's <c>map/openhoi_climates.txt</c> (<c>weather.md</c>, section 1a).
+	/// </summary>
+	public int ClimateIndex { get; set; }
+
 	/// <summary>Whether its unit point is in the northern half of the map, which decides its seasons and which way its fronts curve.</summary>
 	public bool IsNorthern { get; init; }
 

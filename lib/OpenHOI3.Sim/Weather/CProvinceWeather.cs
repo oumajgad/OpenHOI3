@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Supply;
 
@@ -218,6 +219,18 @@ public static class CProvinceWeather
 			province.Climate = CClimate.Of(state, province);
 		}
 		long latitude = CDaylight.Latitude(state, province);
+		if (AlongTheCurve(state, province, latitude, out long day, out long night))
+		{
+			// An enhanced game's year as a curve (weather.md, section 1a): the day's figure, the original's wind chill in
+			// its winter, then the night's fall.
+			target = day;
+			if (province.Climate == 5 && target < -3000 && weather.Frozen.Raw >= One)
+			{
+				target -= 125 * weather.WindSpeed.Raw / One + 5000;
+			}
+			target -= province.IsNight ? night : 0;
+			return AfterTheSeason(target, province, weather, defines);
+		}
 		switch (province.Climate)
 		{
 			case 3:
@@ -246,6 +259,12 @@ public static class CProvinceWeather
 				target -= province.IsNight ? 5000 : 0;
 				break;
 		}
+		return AfterTheSeason(target, province, weather, defines);
+	}
+
+	/// <summary>Cloud's chill where it is over 10 degrees or at sea, and four degrees more where it is under 3 and anything falls.</summary>
+	private static long AfterTheSeason(long target, CProvince province, CWeather weather, CWeatherDefines defines)
+	{
 		if (target > 10000 || province.IsSea)
 		{
 			target -= weather.CloudCoverage.Raw * defines.CloudTemperatureDrop / One;
@@ -255,6 +274,49 @@ public static class CProvinceWeather
 			target -= 4000;
 		}
 		return target;
+	}
+
+	/// <summary>
+	/// Where an enhanced game draws the province's temperature along the year's curve (<see cref="CSeasonCurve"/>), its
+	/// target by day and what the night takes off: a climate of <c>map/openhoi_climates.txt</c> under its unit point gives
+	/// the day's mean of its warmest and coldest time, and the day stands half the night's fall above the curve and the night
+	/// as far below; otherwise, under the choice <c>smooth_seasons</c>, the original's base and its summer's and winter's
+	/// terms, with the winter's cold of the high latitudes, along the curve - and no curve at all where the original has no
+	/// season, at a latitude of 250 or less. <c>docs/mechanics/weather.md</c>, section 1a.
+	/// </summary>
+	public static bool AlongTheCurve(CGameState state, CProvince province, long latitude, out long day, out long night)
+	{
+		day = 0;
+		night = 0;
+		if (!state.Rules.Enhanced)
+		{
+			return false;
+		}
+		IReadOnlyList<CClimateSeason?> climates = state.ClimateSeasons;
+		CClimateSeason? climate = province.ClimateIndex >= 0 && province.ClimateIndex < climates.Count ? climates[province.ClimateIndex] : null;
+		if (climate is not null)
+		{
+			long cold = CSeasonCurve.Cold(state, province);
+			night = CSeasonCurve.NightFall(cold);
+			day = CSeasonCurve.Between(climate.Summer.Raw, climate.Winter.Raw, cold) + night / 2;
+			return true;
+		}
+		if (!state.Rules.Chooses(Rules.EChoice.SmoothSeasons))
+		{
+			return false;
+		}
+		long baseTemperature = province.BaseTemperature.Raw;
+		if (latitude <= 250)
+		{
+			day = baseTemperature + 5000;
+			night = CSeasonCurve.SummerNight;
+			return true;
+		}
+		long winter = -4000 - (latitude > 950 ? 2000 : 0) - (latitude > 650 ? 4000 : 0);
+		long coldness = CSeasonCurve.Cold(state, province);
+		day = baseTemperature + CSeasonCurve.Between(5000, winter, coldness);
+		night = CSeasonCurve.NightFall(coldness);
+		return true;
 	}
 
 	/// <summary>Each figure held to its range, in the original's order.</summary>

@@ -2451,6 +2451,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The year as a curve is tested and not played** (`weather.md`, section 1a): the climates of
+  `map/openhoi_climates.txt` and `smooth_seasons` were built on a machine with no Godot and no install, so no game has
+  run on them - the step of section 2 following the curve, the attrition and the battles' cold and heat over a year,
+  and the province sheet of the map inspector, which still shows the original's base and five seasons, are to be
+  looked at in a running BlackICE game.
 - ~~**A player's game climbed to 40 GB of memory, also while paused, and nothing here shows it**~~ - found from his
   memory reports and his save, and mended (`performance.md`, section 33): the battle plans on his map, each frame
   adding entries to the map surface's table of the engine's names that were never found again. Left of it: the memory
