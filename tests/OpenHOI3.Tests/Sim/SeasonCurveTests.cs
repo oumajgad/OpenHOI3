@@ -172,4 +172,33 @@ public class SeasonCurveTests
 		// Without the choice an enhanced game keeps the steps.
 		Assert.Equal(3000 + 1000, Target(World(new CDate(1936, 10, 1), Enhanced()), north));
 	}
+
+	[Fact]
+	public void With_the_define_a_climate_goes_a_share_of_the_way_each_hour_and_any_other_province_the_original_s_step()
+	{
+		CGameState july = World(new CDate(1936, 7, 15), Enhanced(), Moscow);
+		july.Defines.Set(CProvinceWeather.Section, CProvinceWeather.TemperatureChangeSpeed, CFixedPoint.Parse("0.075"));
+		july.Defines.Set(CProvinceWeather.Section, "PRESSUREMAX", CFixedPoint.FromInt(1090));
+		july.Defines.Set(CProvinceWeather.Section, "MAXHUMIDITY", CFixedPoint.FromInt(100));
+		CProvince named = At(700);
+		CProvince unnamed = At(700, climateIndex: 99);
+		foreach (CProvince province in new[] { named, unnamed })
+		{
+			province.Weather.Temperature = CFixedPoint.FromInt(14);
+			province.Weather.Pressure = CFixedPoint.FromInt(1013);
+			province.Climate = CClimate.Of(july, province);
+		}
+
+		// Without the define, the original's step: in season 3, 2 x 10 x 0.075 = 1.5 degrees an hour.
+		CProvinceWeather.Update(july, named);
+		Assert.Equal(CFixedPoint.Parse("15.5"), named.Weather.Temperature);
+
+		// With it, a third of the way from 15.5 to the day's 23; the province the file does not name still steps.
+		july.Defines.Set(CProvinceWeather.Section, CProvinceWeather.ClimateCatchUp, CFixedPoint.Parse("0.333"));
+		CProvinceWeather.Update(july, named);
+		Assert.Equal(CFixedPoint.Parse("17.997"), named.Weather.Temperature);
+		// Its target is the original's 3 + 5: cooling by over 5, x5 as well - 7.5 degrees in the hour.
+		CProvinceWeather.Update(july, unnamed);
+		Assert.Equal(CFixedPoint.Parse("6.5"), unnamed.Weather.Temperature);
+	}
 }

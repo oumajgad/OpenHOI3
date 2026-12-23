@@ -24,6 +24,12 @@ public static class CProvinceWeather
 	public const string TemperatureChangeSpeed = "TEMPERATURECHANGESPEED";
 	public const string CloudTemperatureDrop = "CLOUDCOVERAGETEMPERATUREDROP";
 
+	/// <summary>
+	/// An enhanced game's: the share of the way to its target a province of the mod's climates goes each hour, in place
+	/// of the original's step; nought, the original's step (<c>docs/mechanics/weather.md</c>, section 1a).
+	/// </summary>
+	public const string ClimateCatchUp = "OPENHOI_CLIMATE_CATCH_UP";
+
 	private const long One = CFixedPoint.Scale;
 
 	/// <summary>
@@ -154,8 +160,36 @@ public static class CProvinceWeather
 		weather.Frozen = new CFixedPoint(frozen);
 
 		// Temperature, toward a target worked out from all of the above, unclamped.
-		long step = land ? 2 : 1;
 		long target = BaseTemperature(state, province, defines);
+		if (defines.ClimateCatchUp > 0 && HasClimate(state, province))
+		{
+			// An enhanced game's climate goes a share of the way each hour (weather.md, section 1a).
+			temperature += (target - temperature) * Math.Min(defines.ClimateCatchUp, One) / One;
+		}
+		else
+		{
+			temperature = OriginalStep(state, province, defines, land, temperature, target);
+		}
+		weather.Temperature = new CFixedPoint(temperature);
+
+		// Pressure fills back toward its default, except at sea under a front.
+		if (pressure < defines.PressureDefault && (land || province.WeatherFront is null))
+		{
+			pressure += defines.PressureStep;
+		}
+		weather.Pressure = new CFixedPoint(pressure);
+
+		Clamp(weather, defines);
+	}
+
+	/// <summary>
+	/// The original's step toward the target: 2 on land and 1 at sea, x10 where the target is over 10 degrees away either
+	/// way, x5 only where cooling by over 5, x10 again in season 3 while the speed is positive, x2 in season 5 while it is
+	/// negative, all times <c>TEMPERATURECHANGESPEED</c>; down where it is above the target and up otherwise.
+	/// </summary>
+	private static long OriginalStep(CGameState state, CProvince province, CWeatherDefines defines, bool land, long temperature, long target)
+	{
+		long step = land ? 2 : 1;
 		if (target > temperature + 10000)
 		{
 			step *= 10;
@@ -182,17 +216,7 @@ public static class CProvinceWeather
 			step *= 2;
 		}
 		long delta = step * One * speed / One;
-		temperature += temperature > target ? -delta : delta;
-		weather.Temperature = new CFixedPoint(temperature);
-
-		// Pressure fills back toward its default, except at sea under a front.
-		if (pressure < defines.PressureDefault && (land || province.WeatherFront is null))
-		{
-			pressure += defines.PressureStep;
-		}
-		weather.Pressure = new CFixedPoint(pressure);
-
-		Clamp(weather, defines);
+		return temperature + (temperature > target ? -delta : delta);
 	}
 
 	/// <summary>
@@ -291,8 +315,7 @@ public static class CProvinceWeather
 		{
 			return false;
 		}
-		IReadOnlyList<CClimateSeason?> climates = state.ClimateSeasons;
-		CClimateSeason? climate = province.ClimateIndex >= 0 && province.ClimateIndex < climates.Count ? climates[province.ClimateIndex] : null;
+		CClimateSeason? climate = ClimateOf(state, province);
 		if (climate is not null)
 		{
 			long cold = CSeasonCurve.Cold(state, province);
@@ -317,6 +340,17 @@ public static class CProvinceWeather
 		night = CSeasonCurve.NightFall(coldness);
 		return true;
 	}
+
+	/// <summary>The climate of the mod's <c>map/openhoi_climates.txt</c> the province is painted with, in an enhanced game; or none.</summary>
+	public static CClimateSeason? ClimateOf(CGameState state, CProvince province)
+	{
+		IReadOnlyList<CClimateSeason?> climates = state.ClimateSeasons;
+		return state.Rules.Enhanced && province.ClimateIndex >= 0 && province.ClimateIndex < climates.Count
+			? climates[province.ClimateIndex]
+			: null;
+	}
+
+	private static bool HasClimate(CGameState state, CProvince province) => ClimateOf(state, province) is not null;
 
 	/// <summary>Each figure held to its range, in the original's order.</summary>
 	public static void Clamp(CGameState state, CWeather weather) => Clamp(weather, CWeatherDefines.Of(state));

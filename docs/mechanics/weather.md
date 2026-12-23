@@ -95,6 +95,12 @@ original's base and `5 + (winter - 5) x cold`, the winter's term the original's 
 of 650, `-10` over 950 - and at night the night's fall less. At a latitude of 250 or less, where the original has no
 season, it is the original's summer all year, `+5` and `-2` at night.
 
+**How fast a climate is followed** [defines: `OPENHOI_CLIMATE_CATCH_UP`, `weather`]: where the define is above nought,
+a province the file names goes that share of the way from its temperature to its target each hour, cut toward nought,
+in place of section 2's step - which, outside season 3, moves 0.15 of a degree an hour within 5 degrees of the target
+at Their Finest Hour's and BlackICE's speeds, and so shows only part of a night. A share of a third reaches nine
+tenths of a change in six hours, and never overshoots. Nought, or no define, keeps section 2's step.
+
 What stays, for both: section 2's wind chill, where the season is 5 and the day's target below -3 on wholly frozen
 ground; then the cloud's chill and the rain's 4 degrees, as before.
 
