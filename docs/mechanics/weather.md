@@ -73,19 +73,22 @@ the original keeps the south in one season; under the choice `southern_seasons` 
 on 15 July. **The night's fall** goes along it from the summer's 2 degrees to the winter's 5: `2 + 3 x cold`.
 
 **The climates** [mod: `map/openhoi_climates.txt`]: a block a climate, under a name of the mod's, with the palette index
-of `climate.bmp` it is painted with and the day's mean temperature of its warmest and its coldest time:
+of `climate.bmp` it is painted with and the mean of its day and of its night at its warmest and its coldest time:
 
-    subarctic = { index = 22 summer = 14.5 winter = -18.0 }
+    subarctic = { index = 22 summer_day = 17.0 summer_night = 11.5 winter_day = -16.5 winter_night = -19.0 }
 
-A province whose unit point stands on an index the file names takes, by day, `summer + (winter - summer) x cold` and
-half the night's fall more, and by night half the night's fall less - so that a day and a night of equal length average
-the climate's own figure. **The original's base, its terrain's `temperature` and its season's term play no part**: the
-figures are the place's own, its height and its coast already in them. The curve runs wherever the province is north of
-the map's middle, also at a latitude of 250 or less, where the original has no season, because the file's figures say
-how much the year turns there. An index the file does not name keeps the original's rule. The file is read in an
-enhanced game alone, whether or not `smooth_seasons` is chosen; a key that is not `index`, `summer` or `winter`, an index
-outside 0 to 255 or given twice (the first is kept), a figure that is no number and a climate without all three are
-reported (`CClimateSeasonReader`).
+A season may give one figure instead, `summer = 14.5`, the mean of the two, read as a day half the original's night
+fall above it and a night as far below - 1 degree either side in summer, 2.5 in winter. A province whose unit point
+stands on an index the file names takes, by day, `day = summer_day + (winter_day - summer_day) x cold`, and by night
+the same of the night's figures - so the night's fall is the climate's own, a desert's large and a coast's small.
+**The original's base, its terrain's `temperature` and its season's term play no part**: the figures are the place's
+own, its height and its coast already in them. The curve runs wherever the province is north of the map's middle, also
+at a latitude of 250 or less, where the original has no season, because the file's figures say how much the year
+turns there. An index the file does not name keeps the original's rule. The file is read in an enhanced game alone,
+whether or not `smooth_seasons` is chosen; a key not among `index`, `summer`, `summer_day`, `summer_night`, `winter`,
+`winter_day` and `winter_night`, an index outside 0 to 255 or given twice (the first is kept), a figure that is no
+number, a climate with no index and a season given both ways, in part or not at all are reported
+(`CClimateSeasonReader`). Which hours are night is the original's own (`CDaylight.IsNight`).
 
 **`smooth_seasons`** [mod: `common/openhoi_enhanced.txt`, `with`], for a province the file does not name: by day, the
 original's base and `5 + (winter - 5) x cold`, the winter's term the original's season 5 - `-4`, `-8` over a latitude

@@ -279,8 +279,7 @@ public static class CProvinceWeather
 	/// <summary>
 	/// Where an enhanced game draws the province's temperature along the year's curve (<see cref="CSeasonCurve"/>), its
 	/// target by day and what the night takes off: a climate of <c>map/openhoi_climates.txt</c> under its unit point gives
-	/// the day's mean of its warmest and coldest time, and the day stands half the night's fall above the curve and the night
-	/// as far below; otherwise, under the choice <c>smooth_seasons</c>, the original's base and its summer's and winter's
+	/// its day's and its night's temperature at the warmest and the coldest time, each drawn along the curve; otherwise, under the choice <c>smooth_seasons</c>, the original's base and its summer's and winter's
 	/// terms, with the winter's cold of the high latitudes, along the curve - and no curve at all where the original has no
 	/// season, at a latitude of 250 or less. <c>docs/mechanics/weather.md</c>, section 1a.
 	/// </summary>
@@ -297,8 +296,8 @@ public static class CProvinceWeather
 		if (climate is not null)
 		{
 			long cold = CSeasonCurve.Cold(state, province);
-			night = CSeasonCurve.NightFall(cold);
-			day = CSeasonCurve.Between(climate.Summer.Raw, climate.Winter.Raw, cold) + night / 2;
+			day = CSeasonCurve.Between(climate.SummerDay.Raw, climate.WinterDay.Raw, cold);
+			night = day - CSeasonCurve.Between(climate.SummerNight.Raw, climate.WinterNight.Raw, cold);
 			return true;
 		}
 		if (!state.Rules.Chooses(Rules.EChoice.SmoothSeasons))

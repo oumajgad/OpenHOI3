@@ -10,19 +10,29 @@ namespace OpenHOI3.Tests.Content;
 public class ClimateSeasonReaderTests
 {
 	[Fact]
-	public void Each_climate_is_kept_under_its_index_with_its_summer_and_winter()
+	public void Each_climate_is_kept_under_its_index_with_its_day_and_night_of_summer_and_winter()
 	{
 		var problems = new List<string>();
 		IReadOnlyList<CClimateSeason?> climates = CClimateSeasonReader.Read(ClausewitzParser.Parse(
 			"# the north\n"
-			+ "subarctic = { index = 22 summer = 14.5 winter = -18 }\n"
-			+ "tropical = { index = 255 summer = 27.25 winter = 26.5 }\n"), problems.Add);
+			+ "subarctic = { index = 22 summer_day = 17 summer_night = 11.5 winter_day = -16.5 winter_night = -19 }\n"
+			+ "tropical = { index = 255 summer = 27.25 winter_day = 29 winter_night = 24 }\n"), problems.Add);
 
 		Assert.Empty(problems);
 		Assert.Equal(256, climates.Count);
-		Assert.Equal(new CClimateSeason("subarctic", 22, CFixedPoint.Parse("14.5"), CFixedPoint.FromInt(-18)), climates[22]);
-		Assert.Equal(CFixedPoint.Parse("26.5"), climates[255]!.Winter);
+		Assert.Equal(new CClimateSeason("subarctic", 22, CFixedPoint.FromInt(17), CFixedPoint.Parse("11.5"),
+			CFixedPoint.Parse("-16.5"), CFixedPoint.FromInt(-19)), climates[22]);
+		// A season's one figure is the mean of its day and night, the original's night fall either side: 2 in summer.
+		Assert.Equal(CFixedPoint.Parse("28.25"), climates[255]!.SummerDay);
+		Assert.Equal(CFixedPoint.Parse("26.25"), climates[255]!.SummerNight);
+		Assert.Equal(CFixedPoint.FromInt(24), climates[255]!.WinterNight);
 		Assert.Null(climates[23]);
+
+		// And 5 in winter.
+		IReadOnlyList<CClimateSeason?> mean = CClimateSeasonReader.Read(ClausewitzParser.Parse(
+			"cold = { index = 3 summer = 10 winter = -10 }\n"), problems.Add);
+		Assert.Equal(CFixedPoint.Parse("-7.5"), mean[3]!.WinterDay);
+		Assert.Equal(CFixedPoint.Parse("-12.5"), mean[3]!.WinterNight);
 	}
 
 	[Fact]
@@ -30,16 +40,20 @@ public class ClimateSeasonReaderTests
 	{
 		var problems = new List<string>();
 		IReadOnlyList<CClimateSeason?> climates = CClimateSeasonReader.Read(ClausewitzParser.Parse(
-			"a = { index = 300 summer = 1 winter = 0 }\n"           // no such palette index
-			+ "b = { index = 5 summer = warm winter = 0 }\n"        // no number
-			+ "c = { index = 6 summer = 10 }\n"                     // no winter
-			+ "d = { index = 7 summer = 10 winter = 0 colour = 3 }\n" // a key nothing reads: reported, the climate kept
-			+ "e = { index = 7 summer = 20 winter = 5 }\n"          // the index again: the first is kept
+			"a = { index = 300 summer = 1 winter = 0 }\n"                       // no such palette index
+			+ "b = { index = 5 summer = warm winter = 0 }\n"                    // no number
+			+ "c = { index = 6 summer = 10 }\n"                                 // no winter
+			+ "f = { index = 8 summer = 10 summer_day = 12 winter = 0 }\n"      // summer given both ways
+			+ "g = { index = 9 summer_day = 12 winter = 0 }\n"                  // summer's night missing
+			+ "d = { index = 7 summer = 10 winter = 0 colour = 3 }\n"           // a key nothing reads: reported, the climate kept
+			+ "e = { index = 7 summer = 20 winter = 5 }\n"                      // the index again: the first is kept
 			+ "stray = 4\n"), problems.Add);
 
-		Assert.Equal(6, problems.Count);
+		Assert.Equal(8, problems.Count);
 		Assert.Null(climates[5]);
 		Assert.Null(climates[6]);
+		Assert.Null(climates[8]);
+		Assert.Null(climates[9]);
 		Assert.Equal("d", climates[7]!.Name);
 	}
 }

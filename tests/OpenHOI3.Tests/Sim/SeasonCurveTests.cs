@@ -51,7 +51,10 @@ public class SeasonCurveTests
 		return CProvinceWeather.BaseTemperature(state, province);
 	}
 
-	private static readonly CClimateSeason Moscow = new("continental", 120, CFixedPoint.Parse("19.5"), CFixedPoint.Parse("-9.5"));
+	private static CClimateSeason Climate(string name, int index, string summerDay, string summerNight, string winterDay, string winterNight) =>
+		new(name, index, CFixedPoint.Parse(summerDay), CFixedPoint.Parse(summerNight), CFixedPoint.Parse(winterDay), CFixedPoint.Parse(winterNight));
+
+	private static readonly CClimateSeason Moscow = Climate("continental", 120, "23", "14", "-8", "-13");
 
 	[Fact]
 	public void The_curve_is_coldest_on_15_January_warmest_on_15_July_and_eased_at_both_ends()
@@ -84,43 +87,45 @@ public class SeasonCurveTests
 	}
 
 	[Fact]
-	public void A_climate_of_the_file_is_its_summer_in_July_and_its_winter_in_January_with_the_night_either_side()
+	public void A_climate_of_the_file_is_its_summer_in_July_and_its_winter_in_January_by_day_and_by_night()
 	{
 		CProvince province = At(700);
 		CGameState july = World(new CDate(1936, 7, 15), Enhanced(), Moscow);
 		CGameState january = World(new CDate(1937, 1, 15), Enhanced(), Moscow);
 
-		// The day stands half the night's fall above the day's mean, the night as far below: 2 degrees in summer, 5 in winter.
-		Assert.Equal(20500, Target(july, province));
-		Assert.Equal(18500, Target(july, province, night: true));
-		Assert.Equal(-7000, Target(january, province));
-		Assert.Equal(-12000, Target(january, province, night: true));
+		// The day's and the night's own figures, the night's fall the climate's: 9 degrees in summer, 5 in winter.
+		Assert.Equal(23000, Target(july, province));
+		Assert.Equal(14000, Target(july, province, night: true));
+		Assert.Equal(-8000, Target(january, province));
+		Assert.Equal(-13000, Target(january, province, night: true));
 		// The terrain's temperature and the original's base play no part: the climate is the place's own.
 		Assert.Equal(-10000, Mountain.Temperature.Raw);
 
 		// In between, between: mid-April lies between the two, and turns no step from one day to the next.
 		long april = Target(World(new CDate(1936, 4, 15), Enhanced(), Moscow), province);
-		Assert.InRange(april, -7000, 20500);
+		Assert.InRange(april, -8000, 23000);
 		long next = Target(World(new CDate(1936, 4, 16), Enhanced(), Moscow), province);
 		Assert.InRange(next - april, 0, 300);
+		long aprilNight = Target(World(new CDate(1936, 4, 15), Enhanced(), Moscow), province, night: true);
+		Assert.InRange(aprilNight, -13000, 14000);
 	}
 
 	[Fact]
 	public void A_climate_rides_the_curve_where_the_original_has_no_season_and_the_south_takes_its_year_s_middle()
 	{
-		var tropics = new CClimateSeason("subtropical", 200, CFixedPoint.Parse("28"), CFixedPoint.Parse("12"));
+		CClimateSeason tropics = Climate("subtropical", 200, "34", "22", "18", "6");
 		CProvince cairo = At(100, climateIndex: 200);
-		Assert.Equal(29000, Target(World(new CDate(1936, 7, 15), Enhanced(), tropics), cairo));
-		Assert.Equal(14500, Target(World(new CDate(1936, 1, 15), Enhanced(), tropics), cairo));
+		Assert.Equal(34000, Target(World(new CDate(1936, 7, 15), Enhanced(), tropics), cairo));
+		Assert.Equal(6000, Target(World(new CDate(1936, 1, 15), Enhanced(), tropics), cairo, night: true));
 
 		// The south has no season in the original, so a climate there is the middle of its year all year round ...
 		CProvince sydney = At(-500, climateIndex: 200);
-		long middle = 20000 + CSeasonCurve.NightFall(500) / 2;
-		Assert.Equal(middle, Target(World(new CDate(1936, 7, 15), Enhanced(), tropics), sydney));
-		Assert.Equal(middle, Target(World(new CDate(1936, 1, 15), Enhanced(), tropics), sydney));
-		// ... and half a year on under southern_seasons.
-		Assert.Equal(29000, Target(World(new CDate(1936, 1, 15), Enhanced(EChoice.SouthernSeasons), tropics), sydney));
-		Assert.Equal(14500, Target(World(new CDate(1936, 7, 15), Enhanced(EChoice.SouthernSeasons), tropics), sydney));
+		Assert.Equal(26000, Target(World(new CDate(1936, 7, 15), Enhanced(), tropics), sydney));
+		Assert.Equal(26000, Target(World(new CDate(1936, 1, 15), Enhanced(), tropics), sydney));
+		Assert.Equal(14000, Target(World(new CDate(1936, 1, 15), Enhanced(), tropics), sydney, night: true));
+		// ... and turned over under southern_seasons.
+		Assert.Equal(34000, Target(World(new CDate(1936, 1, 15), Enhanced(EChoice.SouthernSeasons), tropics), sydney));
+		Assert.Equal(18000, Target(World(new CDate(1936, 7, 15), Enhanced(EChoice.SouthernSeasons), tropics), sydney));
 	}
 
 	[Fact]
