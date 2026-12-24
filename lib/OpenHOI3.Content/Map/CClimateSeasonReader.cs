@@ -23,15 +23,17 @@ namespace OpenHOI3.Content.Map;
 /// over: a key that is not one of these, an index outside 0 to 255 or given twice, a figure that is not a number, a
 /// season given both ways or neither.
 ///
-/// Three figures of its weather may stand beside the temperatures, each optional and each given once for the whole year
+/// Figures of its weather may stand beside the temperatures, each optional and each given once for the whole year
 /// or as a summer's and a winter's, drawn along the same curve - <c>humidity = 0.3</c>, or <c>summer_humidity = 0.4
 /// winter_humidity = 0.1</c>: <c>humidity</c>, how fast its land gathers humidity, in the place of the terrain's key of
-/// that name; <c>precipitation</c>, how readily its air gathers cloud, in the place of the terrain's; and <c>wind</c>,
-/// the wind it settles back to away from a front, and <c>sea_wind</c> the same for its sea zones where it differs; and
-/// <c>sea_precipitation</c>, how readily the air of its sea zones gathers cloud, in the place of their terrain's; and
-/// <c>front_wind</c>, the share of a front's wind its provinces take. One
-/// given both ways, or by one season only, is reported and left out;
-/// the climate is kept.
+/// that name; <c>precipitation</c>, how readily its air gathers cloud, in the place of the terrain's; <c>wind</c>,
+/// the wind it settles back to away from a front, and <c>sea_wind</c> the same for its sea zones where it differs;
+/// <c>sea_precipitation</c>, how readily the air of its sea zones gathers cloud, in the place of their terrain's;
+/// <c>sea_rain_bar</c>, the cloud its sea zones hold before it rains; <c>front_wind</c>, the share of a front's wind its
+/// provinces take; and <c>front_humidity</c>, the share of a front's moisture its land takes. Any of them may add a
+/// mid-spring and a mid-autumn figure, <c>spring_humidity = 0.1 autumn_humidity = 0.2</c>, which the year is drawn
+/// through half way between its summer and its winter. One given both ways, by one season only, or by spring and autumn
+/// alone, is reported and left out; the climate is kept.
 /// </summary>
 public static class CClimateSeasonReader
 {
@@ -43,10 +45,16 @@ public static class CClimateSeasonReader
 	private static readonly string[] FigureKeys = { "summer", "summer_day", "summer_night", "winter", "winter_day", "winter_night" };
 
 	/// <summary>The figures of a climate's weather, each for the year or by <c>summer_</c> and <c>winter_</c>.</summary>
-	private static readonly string[] WeatherKeys = { "humidity", "precipitation", "wind", "sea_wind", "sea_precipitation", "front_wind" };
+	private static readonly string[] WeatherKeys = { "humidity", "precipitation", "wind", "sea_wind", "sea_precipitation", "front_wind", "front_humidity", "sea_rain_bar" };
+
+	/// <summary>The seasons a weather figure may be given by, beside the year's.</summary>
+	private static readonly string[] WeatherSeasons = { "summer_", "winter_", "spring_", "autumn_" };
 
 	internal static bool IsWeatherKey(string key) => Array.Exists(WeatherKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase)
-		|| ("summer_" + name).Equals(key, StringComparison.OrdinalIgnoreCase) || ("winter_" + name).Equals(key, StringComparison.OrdinalIgnoreCase));
+		|| Array.Exists(WeatherSeasons, season => (season + name).Equals(key, StringComparison.OrdinalIgnoreCase)));
+
+	/// <summary>Whether a key is one of a season's temperatures.</summary>
+	internal static bool IsTemperatureKey(string key) => Array.Exists(FigureKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase));
 
 	/// <summary>The climates by palette index, 256 places; empty where the mod gives no file.</summary>
 	public static IReadOnlyList<CClimateSeason?> Read(CDirectorySettings directories, Action<string>? warn = null)
@@ -121,7 +129,7 @@ public static class CClimateSeasonReader
 				else
 				{
 					warn(CDiagnostics.Located(file, figure.Line, $"{entry.Key}: '{key}' is not read; a climate has {IndexKey}, "
-						+ $"{string.Join(", ", FigureKeys)} and, for the year or by summer_ and winter_, {string.Join(", ", WeatherKeys)}"));
+						+ $"{string.Join(", ", FigureKeys)} and, for the year or by summer_ and winter_ with spring_ and autumn_, {string.Join(", ", WeatherKeys)}"));
 				}
 			}
 			if (bad)
@@ -146,7 +154,8 @@ public static class CClimateSeasonReader
 			climates[index] = new CClimateSeason(entry.Key, index, summerDay, summerNight, winterDay, winterNight,
 				Weather(entry, "humidity", figures, file, warn), Weather(entry, "precipitation", figures, file, warn),
 				Weather(entry, "wind", figures, file, warn), Weather(entry, "sea_wind", figures, file, warn),
-				Weather(entry, "sea_precipitation", figures, file, warn), Weather(entry, "front_wind", figures, file, warn));
+				Weather(entry, "sea_precipitation", figures, file, warn), Weather(entry, "front_wind", figures, file, warn),
+				Weather(entry, "front_humidity", figures, file, warn), Weather(entry, "sea_rain_bar", figures, file, warn));
 		}
 		return climates;
 	}
@@ -161,17 +170,24 @@ public static class CClimateSeasonReader
 		bool year = figures.TryGetValue(name, out CFixedPoint both);
 		bool hasSummer = figures.TryGetValue("summer_" + name, out CFixedPoint summer);
 		bool hasWinter = figures.TryGetValue("winter_" + name, out CFixedPoint winter);
-		if (!year && !hasSummer && !hasWinter)
+		long? spring = figures.TryGetValue("spring_" + name, out CFixedPoint springFigure) ? springFigure.Raw : null;
+		long? autumn = figures.TryGetValue("autumn_" + name, out CFixedPoint autumnFigure) ? autumnFigure.Raw : null;
+		if (!year && !hasSummer && !hasWinter && spring is null && autumn is null)
 		{
 			return null;
 		}
 		if (year && !hasSummer && !hasWinter)
 		{
-			return new CClimateFigure(both.Raw, both.Raw);
+			return new CClimateFigure(both.Raw, both.Raw, spring, autumn);
 		}
 		if (!year && hasSummer && hasWinter)
 		{
-			return new CClimateFigure(summer.Raw, winter.Raw);
+			return new CClimateFigure(summer.Raw, winter.Raw, spring, autumn);
+		}
+		if (!year && !hasSummer && !hasWinter)
+		{
+			warn(CDiagnostics.Located(file, entry.Line, $"{entry.Key}: spring_{name} and autumn_{name} go with {name} = .. or summer_{name} and winter_{name}; they are left out"));
+			return null;
 		}
 		warn(CDiagnostics.Located(file, entry.Line, $"{entry.Key}: a climate gives {name} = .. or both summer_{name} and winter_{name}; it is left out"));
 		return null;
@@ -181,7 +197,7 @@ public static class CClimateSeasonReader
 	/// A season's day and night: its own two figures, or the one mean with half the original's night fall either side of
 	/// it; false, said, where it is given both ways, only in part or not at all.
 	/// </summary>
-	private static bool Season(ClausewitzNode entry, string season, long nightFall, Dictionary<string, CFixedPoint> figures,
+	internal static bool Season(ClausewitzNode entry, string season, long nightFall, Dictionary<string, CFixedPoint> figures,
 		string file, Action<string> warn, out CFixedPoint day, out CFixedPoint night)
 	{
 		bool mean = figures.TryGetValue(season, out CFixedPoint both);

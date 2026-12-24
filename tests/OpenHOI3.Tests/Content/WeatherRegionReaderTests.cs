@@ -43,4 +43,25 @@ public class WeatherRegionReaderTests
 		// Said: the key not read, province 2 twice, 5 with no climate, 9 off the map.
 		Assert.Equal(4, problems.Count);
 	}
+
+	[Fact]
+	public void A_region_may_give_temperatures_spring_and_autumn_and_a_front_s_share_of_moisture()
+	{
+		var climates = new CClimateSeason?[256];
+		climates[7] = Temperate;
+		var problems = new List<string>();
+		IReadOnlyList<CClimateSeason?> regional = CWeatherRegionReader.Read(ClausewitzParser.Parse(
+			"cascades = { provinces = { 1 } winter_day = -2 winter_night = -9 summer_humidity = 0.3 winter_humidity = 1 autumn_humidity = 0.1 front_humidity = 0.4 }\n"
+			+ "half = { provinces = { 2 } winter_day = -2 }\n"), climates, new List<int> { 0, 7, 7 }, problems.Add);
+
+		CClimateSeason cascades = regional[1]!;
+		Assert.Equal(CFixedPoint.FromInt(-2), cascades.WinterDay);
+		Assert.Equal(CFixedPoint.FromInt(-9), cascades.WinterNight);
+		Assert.Equal(Temperate.SummerDay, cascades.SummerDay);
+		Assert.Equal(new CClimateFigure(300, 1000, null, 100), cascades.Humidity);
+		Assert.Equal(new CClimateFigure(400, 400), cascades.FrontHumidity);
+		// A winter's day without its night is said, and the climate's winter kept.
+		Assert.Equal(Temperate.WinterDay, regional[2]!.WinterDay);
+		Assert.Single(problems);
+	}
 }

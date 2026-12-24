@@ -116,7 +116,16 @@ ground; then the cloud's chill and the rain's 4 degrees, as before.
 **A climate's weather** [mod: `map/openhoi_climates.txt`]: beside its temperatures a climate may give three figures
 of its weather, each optional and each for the whole year - `humidity = 0.3` - or as a summer's and a winter's -
 `summer_humidity = 0.3 winter_humidity = 0.1` - drawn along the same curve as its temperatures, so that in the south,
-without `southern_seasons`, it is the mean of the two all year:
+without `southern_seasons`, it is the mean of the two all year. Beside a summer's and a winter's, or the year's, a
+figure may give a mid-spring's and a mid-autumn's - `spring_humidity = 0.1 autumn_humidity = 0.2` - and the year is then
+drawn through it: from the summer's figure to the spring's or the autumn's along the first half of the curve's way, and
+on to the winter's along the second, the spring's in the half of the year that warms - 15 January to 15 July in the
+north, the other half in the south under `southern_seasons` - and the autumn's in the half that cools; without one,
+that half is drawn between summer and winter as before, and in the south without `southern_seasons` neither counts.
+Without them a season between is the mean of the two, and Russia's spring and autumn, whose real rain falls in an
+eighth of their hours against a sixth in summer and winter, rained in a third; and the Amazon's April, as wet as its
+January in truth, was half way to its dry July. Spring or autumn with neither a summer and winter nor the year's figure
+is reported and left out (`CClimateFigure`):
 
 - `humidity`, on land: how fast the province gathers humidity of its own, in section 2's step 2 in the place of its
   terrain's `humidity` - `cap = humidity x 5`. Most terrains have none, so in the original land gathers humidity only
@@ -129,6 +138,11 @@ without `southern_seasons`, it is the mean of the two all year:
 - `front_wind`, on land and at sea: the share of the wind a passing front hands the province (section 3) that it
   takes; without it, all. BlackICE's tropics blew at twice their real 7 to 9 km/h, from fronts born in tropical
   low-pressure zones whose real lows are weak.
+- `front_humidity`, on land: the share of a passing front's moisture the province takes (section 3), in the place of
+  the defines' `OPENHOI_FRONT_LAND_HUMIDITY` and `OPENHOI_FRONT_ARID_HUMIDITY`, held to nought and one. A front's rain
+  falls wherever it reaches land wetter than a quarter overcast, however dry the climate: Siberia's winter, which snows
+  in a sixteenth of its hours in truth, snowed in more than a quarter at the driest figures a climate could give, and
+  the southern dry seasons of Mozambique and northern Australia rained in a fifth to a third against a twentieth.
 - `wind`, on land and at sea: away from a front, the wind goes a quarter of the way back to this figure each hour,
   `wind + (figure - wind) x 250 / 1000`, in place of step 1's `wind x 750 / 1000`, which dies away to nought.
   `sea_wind` is the same for the climate's sea zones, where it differs from its land's; without it they take `wind`.
@@ -149,18 +163,26 @@ Measured over BlackICE's map, the two took 2 degrees too many off Europe's Janua
 **Weather regions** [mod: `map/openhoi_weather_regions.txt`; an enhanced game alone]: a block a region, under a name of
 the mod's, with the provinces it holds and any of a climate's weather figures - `russia_plain = { provinces = { 241 242 }
 summer_humidity = 0.3 winter_humidity = 1 precipitation = 0 }` - which its provinces take in the place of their
-climate's, keeping its temperatures and any figure the region does not give (`CWeatherRegionReader`). The climates
+climate's, keeping any figure the region does not give (`CWeatherRegionReader`). A region may give a season's
+temperatures too, as a climate does - `winter_day = -2 winter_night = -9` - and its provinces keep the climate's where
+it gives none; a season given only in part is reported and the climate's kept. The regions may hold sea zones. The climates
 group the map by temperature, and `climate.bmp`'s 256 palette places bound them; a region groups provinces by their
 rain without a place of the palette. A province that is not on the map, has no climate of the mod's or is in a region
 already is reported and passed over; the first region keeps it. BlackICE's regions are the land provinces of each
 climate in Russia, Britain, France, Iberia, Siberia, northern Australia, East Africa and Madagascar, the Pacific
 Northwest, northern Canada and West Africa, whose rain differed from the rest of their climates': Russia had rain in a
 third of its spring and autumn hours against an eighth in truth, and western Europe in a twentieth of them against a
-fifth, because one figure was a compromise between them and the climate's provinces elsewhere.
+fifth, because one figure was a compromise between them and the climate's provinces elsewhere. Its `_snow` regions
+give the Cascades and the Oregon plateau colder winters than their climates' means - provinces under snow or frozen
+ground through the real January that the game kept thawed a month in three - and one region holds the Caribbean's sea
+zones, whose trade winds blew at 20 km/h against a real 27 under their wider climate's figure.
 
 **The cloud the sea holds before it rains** [defines: `OPENHOI_SEA_RAIN_BAR`, `weather`; an enhanced game alone]: step
 4's bar at sea, under a front or not, in the place of the original's 0.500: the sky over the sea holds that much cloud
-dry and rains `2 x (cloud - bar)` above it. Nought, or no define, keeps the original's.
+dry and rains `2 x (cloud - bar)` above it. Nought, or no define, keeps the original's. A climate's or a region's
+`sea_rain_bar` [mod: `map/openhoi_climates.txt`], by season as its other figures are, takes the define's place for its
+sea zones: a cold sea's sky stays overcast for days without raining, as a warm one's does not - BlackICE's Arctic and
+North Pacific rained in a third of January's hours under one bar for every sea, against a twentieth in truth.
 
 **The cloud land holds away from a front** [defines: `OPENHOI_LAND_RAIN_BAR`, `weather`; an enhanced game alone]: the
 bar of step 4 on land with no front over it, in the place of the original's nought. Under the original's, any cloud
@@ -247,7 +269,7 @@ a figure added outright did: BlackICE's western Europe, at 0.1 in winter, ran as
 game, a replay and a machine following another's have the same years. Without it every year is its climates' mean
 year: Europe's January frozen in 58% of its hours every year within a third of a point, against a real spread of 13.
 Measured over BlackICE's map at 4, a share of 0.5 and 600, fifteen years from 1936: the year-to-year spread of January
-cloud is 1.1 points over Europe against a real 5.2, of North America's January rain 1.7 against 3.0, of France's 3.0,
+cloud is 0.8 points over Europe against a real 5.2, of North America's January rain 1.2 against 3.0, of France's 3.2,
 of East Asia's frozen ground 3.7 against 4.1, and of Europe's 2.7 against the four real winters' 12.8, of which 1941 is
 most. The share keeps a dry climate's years apart less than the figure added outright did, which is why the spreads
 fell. Nought, or no

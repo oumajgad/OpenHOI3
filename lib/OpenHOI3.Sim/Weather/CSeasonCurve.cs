@@ -60,6 +60,30 @@ public static class CSeasonCurve
 	}
 
 	/// <summary>
+	/// Whether the province's day is in the half of its year that warms - from its coldest day to its warmest - or the
+	/// half that cools; none in the south without <c>southern_seasons</c>, whose day stays in the middle of the year.
+	/// </summary>
+	public static bool? Warming(CGameState state, CProvince province)
+	{
+		int day = state.Date.DayNumber % CDate.DaysPerYear;
+		bool southernSeasons = state.Rules.Chooses(Rules.EChoice.SouthernSeasons);
+		bool north = southernSeasons ? IsNorthOfEquator(state, province) : province.IsNorthern;
+		if (!north && !southernSeasons)
+		{
+			return null;
+		}
+		return IsWarming(day) == north;
+	}
+
+	/// <summary>Whether a day of the year, counted from nought, is in the north's warming half: from 15 January to 15 July.</summary>
+	public static bool IsWarming(int dayOfYear)
+	{
+		int day = ((dayOfYear % CDate.DaysPerYear) + CDate.DaysPerYear) % CDate.DaysPerYear;
+		int sinceColdest = ((day - Coldest) % CDate.DaysPerYear + CDate.DaysPerYear) % CDate.DaysPerYear;
+		return sinceColdest < Warmest - Coldest;
+	}
+
+	/// <summary>
 	/// Under <c>southern_seasons</c>, whether the province's year is the north's: its unit point at or above the row of the
 	/// map a mod's <c>OPENHOI_EQUATOR</c> names, in pixels from the bottom as the positions are, or above the middle row
 	/// without one (<c>docs/mechanics/weather.md</c>, section 1).

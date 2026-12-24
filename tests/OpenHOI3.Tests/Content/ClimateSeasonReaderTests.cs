@@ -83,4 +83,28 @@ public class ClimateSeasonReaderTests
 		Assert.Null(climates[9]);
 		Assert.Equal("d", climates[7]!.Name);
 	}
+
+	[Fact]
+	public void A_figure_may_add_a_spring_and_an_autumn_which_the_year_is_drawn_through()
+	{
+		var problems = new List<string>();
+		IReadOnlyList<CClimateSeason?> climates = CClimateSeasonReader.Read(ClausewitzParser.Parse(
+			"a = { index = 1 summer = 20 winter = 0 summer_humidity = 1 winter_humidity = 0.6 spring_humidity = 0.2 autumn_humidity = 0.4 front_humidity = 0.3 }\n"
+			+ "b = { index = 2 summer = 20 winter = 0 spring_precipitation = 5 }\n"), problems.Add);
+
+		CClimateFigure humidity = climates[1]!.Humidity!;
+		Assert.Equal(new CClimateFigure(1000, 600, 200, 400), humidity);
+		Assert.Equal(new CClimateFigure(300, 300), climates[1]!.FrontHumidity);
+		// Mid-spring and mid-autumn take their own; between, drawn from summer's to it and on to winter's.
+		Assert.Equal(200, humidity.At(500, warming: true));
+		Assert.Equal(400, humidity.At(500, warming: false));
+		Assert.Equal(400, humidity.At(750, warming: true));
+		Assert.Equal(600, humidity.At(250, warming: true));
+		Assert.Equal(1000, humidity.At(0, warming: false));
+		// With no half of the year, the mean of summer and winter.
+		Assert.Equal(800, humidity.At(500, warming: null));
+		// Spring alone, with no summer and winter, is said and left out.
+		Assert.Null(climates[2]!.Precipitation);
+		Assert.Single(problems);
+	}
 }

@@ -57,6 +57,16 @@ public class SeasonCurveTests
 	private static readonly CClimateSeason Moscow = Climate("continental", 120, "23", "14", "-8", "-13");
 
 	[Fact]
+	public void The_year_warms_from_15_January_to_15_July_and_cools_back()
+	{
+		Assert.True(CSeasonCurve.IsWarming(new CDate(1936, 4, 15).DayNumber % CDate.DaysPerYear));
+		Assert.False(CSeasonCurve.IsWarming(new CDate(1936, 10, 15).DayNumber % CDate.DaysPerYear));
+		Assert.True(CSeasonCurve.IsWarming(new CDate(1936, 1, 15).DayNumber % CDate.DaysPerYear));
+		Assert.False(CSeasonCurve.IsWarming(new CDate(1936, 7, 15).DayNumber % CDate.DaysPerYear));
+		Assert.False(CSeasonCurve.IsWarming(new CDate(1936, 1, 10).DayNumber % CDate.DaysPerYear));
+	}
+
+	[Fact]
 	public void The_curve_is_coldest_on_15_January_warmest_on_15_July_and_eased_at_both_ends()
 	{
 		Assert.Equal(1000, CSeasonCurve.Cold(new CDate(1936, 1, 15).DayNumber % CDate.DaysPerYear));

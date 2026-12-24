@@ -268,6 +268,30 @@ public class WeatherTests
 	}
 
 	[Fact]
+	public void A_province_whose_climate_gives_front_humidity_takes_that_share_of_a_front_s_moisture()
+	{
+		CWeather Taken(CClimateFigure? share)
+		{
+			var table = new CClimateSeason?[256];
+			table[7] = new CClimateSeason("taiga", 7, CFixedPoint.FromInt(20), CFixedPoint.FromInt(10), CFixedPoint.FromInt(-20),
+				CFixedPoint.FromInt(-30), new CClimateFigure(-1000, -1000), FrontHumidity: share);
+			CGameState state = Enhanced(World(climates: table));
+			state.Province(3).ClimateIndex = 7;
+			CProvince home = state.Province(2);
+			home.Weather.Pressure = CFixedPoint.FromInt(900);
+			home.Weather.Humidity = CFixedPoint.FromInt(50);
+			state.Defines.Set(CProvinceWeather.Section, CWeatherFronts.FrontLandHumidity, CFixedPoint.Parse("0.8"));
+			state.Defines.Set(CProvinceWeather.Section, CWeatherFronts.FrontAridHumidity, CFixedPoint.Parse("0.3"));
+			CWeatherFronts.Tick(state, new CWeatherFront(2, direction: 500, rotation: 10));
+			return state.Province(3).Weather;
+		}
+
+		Assert.Equal(CFixedPoint.Parse("14.7"), Taken(null).Humidity);                          // the defines' arid share
+		Assert.Equal(CFixedPoint.Parse("4.9"), Taken(new CClimateFigure(100, 100)).Humidity);   // its own tenth
+		Assert.Equal(CFixedPoint.Parse("49"), Taken(new CClimateFigure(2000, 2000)).Humidity);  // never more than all
+	}
+
+	[Fact]
 	public void A_province_whose_climate_gives_front_wind_takes_that_share_of_the_wind_a_front_hands_it()
 	{
 		CWeather Taken(bool enhanced, CClimateFigure? share)

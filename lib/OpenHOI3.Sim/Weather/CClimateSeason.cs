@@ -28,10 +28,17 @@ namespace OpenHOI3.Sim.Weather;
 /// <param name="FrontWind">
 /// The share of the wind a front hands on that its provinces take, land and sea; none for all of it.
 /// </param>
+/// <param name="FrontHumidity">
+/// The share of the moisture a front hands on that its land takes, in the place of the defines' shares; none for theirs.
+/// </param>
+/// <param name="SeaRainBar">
+/// The cloud its sea zones hold before it rains, in the place of the define <c>OPENHOI_SEA_RAIN_BAR</c>; none for that.
+/// </param>
 public sealed record CClimateSeason(string Name, int Index, CFixedPoint SummerDay, CFixedPoint SummerNight,
 	CFixedPoint WinterDay, CFixedPoint WinterNight, CClimateFigure? Humidity = null, CClimateFigure? Precipitation = null,
 	CClimateFigure? Wind = null, CClimateFigure? SeaWind = null, CClimateFigure? SeaPrecipitation = null,
-	CClimateFigure? FrontWind = null)
+	CClimateFigure? FrontWind = null, CClimateFigure? FrontHumidity = null,
+	CClimateFigure? SeaRainBar = null)
 {
 	/// <summary>The wind a province of this climate settles back to away from a front, or none for the original's calm.</summary>
 	public CClimateFigure? WindOver(bool sea) => sea ? SeaWind ?? Wind : Wind;

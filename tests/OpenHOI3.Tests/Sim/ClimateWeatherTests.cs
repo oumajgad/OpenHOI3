@@ -133,6 +133,19 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
+	public void A_climate_s_sea_rain_bar_takes_the_place_of_the_define()
+	{
+		CGameState state = World(Climate(seaPrecipitation: new CClimateFigure(45000, 45000)) with { SeaRainBar = new CClimateFigure(700, 700) });
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.SeaRainBar, CFixedPoint.Parse("0.9"));
+		CProvince sea = At(state, sea: true);
+		sea.Weather.Humidity = CFixedPoint.FromInt(10);
+		sea.Weather.CloudCoverage = CFixedPoint.Parse("0.6");
+		CProvinceWeather.Update(state, sea);
+		// The cloud gathers to 0.8 and rains 2 x (0.8 - 0.7) over the climate's 0.7, where the define's 0.9 held it dry.
+		Assert.Equal(CFixedPoint.Parse("0.2"), sea.Weather.Precipitation);
+	}
+
+	[Fact]
 	public void Away_from_a_front_the_wind_settles_a_quarter_of_the_way_to_the_climate_s()
 	{
 		CGameState calm = World(Climate());

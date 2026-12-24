@@ -129,16 +129,18 @@ public static class CProvinceWeather
 		long terrainHumidity = province.Terrain?.Humidity.Raw ?? 0;
 		long terrainPrecipitation = province.Terrain?.Precipitation.Raw ?? 0;
 		long? calm = null;
+		long? seaRainBar = null;
 		// An enhanced game's climate may give its land its own humidity and cloud in place of the terrain's, and any
 		// province its own wind in place of the calm (weather.md, section 1a).
 		if (ClimateOf(state, province) is { } climate
 			&& (climate.Humidity is not null || climate.Precipitation is not null || climate.WindOver(!land) is not null
-				|| climate.SeaPrecipitation is not null))
+				|| climate.SeaPrecipitation is not null || climate.SeaRainBar is not null))
 		{
 			long cold = CSeasonCurve.Cold(state, province);
+			bool? warming = CSeasonCurve.Warming(state, province);
 			if (land)
 			{
-				terrainHumidity = climate.Humidity?.At(cold) ?? terrainHumidity;
+				terrainHumidity = climate.Humidity?.At(cold, warming) ?? terrainHumidity;
 				// An enhanced game's year may be wetter or drier than the climate's mean, by a share of the figure, so that a
 				// dry climate's year never turns to a desert's nor a desert's to a wet one.
 				if (climate.Humidity is not null && defines.YearWetness != 0)
@@ -146,13 +148,14 @@ public static class CProvinceWeather
 					terrainHumidity += Math.Abs(terrainHumidity) * defines.YearWetness / One
 						* CYearAnomaly.Of(state, province, CYearAnomaly.Wetness, defines.YearCell / One) / One;
 				}
-				terrainPrecipitation = climate.Precipitation?.At(cold) ?? terrainPrecipitation;
+				terrainPrecipitation = climate.Precipitation?.At(cold, warming) ?? terrainPrecipitation;
 			}
 			else
 			{
-				terrainPrecipitation = climate.SeaPrecipitation?.At(cold) ?? terrainPrecipitation;
+				terrainPrecipitation = climate.SeaPrecipitation?.At(cold, warming) ?? terrainPrecipitation;
+				seaRainBar = climate.SeaRainBar?.At(cold, warming);
 			}
-			calm = climate.WindOver(!land)?.At(cold);
+			calm = climate.WindOver(!land)?.At(cold, warming);
 		}
 
 		long wind = weather.WindSpeed.Raw;
@@ -204,7 +207,7 @@ public static class CProvinceWeather
 
 		// Precipitation.
 		long precipitation = 0;
-		long rainBar = land ? (front ? 250 : defines.LandRainBar) : defines.SeaRainBar > 0 ? defines.SeaRainBar : 500;
+		long rainBar = land ? (front ? 250 : defines.LandRainBar) : seaRainBar ?? (defines.SeaRainBar > 0 ? defines.SeaRainBar : 500);
 		if (cloud > rainBar)
 		{
 			precipitation = 2000 * (cloud - rainBar) / One;
@@ -397,7 +400,7 @@ public static class CProvinceWeather
 				long chilling = weather.WindSpeed.Raw;
 				if (climate?.WindOver(province.IsSea) is { } calm)
 				{
-					chilling = Math.Max(chilling - calm.At(CSeasonCurve.Cold(state, province)), 0);
+					chilling = Math.Max(chilling - calm.At(state, province), 0);
 				}
 				target -= 125 * chilling / One + (climate is null ? 5000 : 0);
 			}

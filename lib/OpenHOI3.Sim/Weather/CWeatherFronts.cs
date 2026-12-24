@@ -226,13 +226,19 @@ public static class CWeatherFronts
 			? Math.Clamp(state.Defines[Section, FrontLandHumidity].Raw, 0, One) : One;
 		long? aridShare = state.Rules.Enhanced && state.Defines.Has(Section, FrontAridHumidity)
 			? Math.Clamp(state.Defines[Section, FrontAridHumidity].Raw, 0, One) : null;
-		long ShareOf(CProvince province) =>
-			aridShare is { } arid && CProvinceWeather.ClimateOf(state, province)?.Humidity is { } humidity
-				&& humidity.At(CSeasonCurve.Cold(state, province)) < 0
+		long ShareOf(CProvince province)
+		{
+			CClimateSeason? climate = CProvinceWeather.ClimateOf(state, province);
+			if (climate?.FrontHumidity is { } own)
+			{
+				return Math.Clamp(own.At(state, province), 0, One);
+			}
+			return aridShare is { } arid && climate?.Humidity is { } humidity && humidity.At(state, province) < 0
 				? arid : landShare;
+		}
 		long WindShareOf(CProvince province) =>
 			CProvinceWeather.ClimateOf(state, province)?.FrontWind is { } share
-				? Math.Max(share.At(CSeasonCurve.Cold(state, province)), 0) : One;
+				? Math.Max(share.At(state, province), 0) : One;
 		foreach (int id in left)
 		{
 			CProvince from = state.Province(id);

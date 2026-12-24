@@ -15,6 +15,7 @@ namespace OpenHOI3.Content.Map;
 ///
 ///     russia_plain = { provinces = { 241 242 245 } summer_humidity = 0.3 winter_humidity = 1 winter_precipitation = 10 summer_precipitation = 0 }
 ///
+/// A region may give a season's temperatures too, as a climate gives them - <c>winter_day = -2 winter_night = -9</c>.
 /// A province keeps its climate's temperatures and whatever figure the region does not give. So the climates of
 /// <c>map/openhoi_climates.txt</c>, which <c>climate.bmp</c>'s 256 palette places bound, group the map by its
 /// temperatures, and the regions by its rain, without a place of the palette each. The original never opens the file
@@ -86,7 +87,7 @@ public static class CWeatherRegionReader
 						}
 					}
 				}
-				else if (CClimateSeasonReader.IsWeatherKey(key))
+				else if (CClimateSeasonReader.IsWeatherKey(key) || CClimateSeasonReader.IsTemperatureKey(key))
 				{
 					if (CFixedPoint.TryParse(figure.Value, out CFixedPoint amount))
 					{
@@ -100,7 +101,8 @@ public static class CWeatherRegionReader
 				else
 				{
 					warn(CDiagnostics.Located(file, figure.Line, $"{entry.Key}: '{key}' is not read; a weather region has {ProvincesKey} = {{ .. }} and, "
-						+ "for the year or by summer_ and winter_, humidity, precipitation, wind, sea_wind, sea_precipitation and front_wind"));
+						+ "a season's temperatures and, for the year or by summer_ and winter_ with spring_ and autumn_, humidity, precipitation, "
+						+ "wind, sea_wind, sea_precipitation, sea_rain_bar, front_wind and front_humidity"));
 				}
 			}
 			CClimateFigure? humidity = CClimateSeasonReader.Weather(entry, "humidity", figures, file, warn);
@@ -109,6 +111,10 @@ public static class CWeatherRegionReader
 			CClimateFigure? seaWind = CClimateSeasonReader.Weather(entry, "sea_wind", figures, file, warn);
 			CClimateFigure? seaPrecipitation = CClimateSeasonReader.Weather(entry, "sea_precipitation", figures, file, warn);
 			CClimateFigure? frontWind = CClimateSeasonReader.Weather(entry, "front_wind", figures, file, warn);
+			CClimateFigure? frontHumidity = CClimateSeasonReader.Weather(entry, "front_humidity", figures, file, warn);
+			CClimateFigure? seaRainBar = CClimateSeasonReader.Weather(entry, "sea_rain_bar", figures, file, warn);
+			(CFixedPoint Day, CFixedPoint Night)? summer = Temperatures(entry, "summer", CSeasonCurve.SummerNight, figures, file, warn);
+			(CFixedPoint Day, CFixedPoint Night)? winter = Temperatures(entry, "winter", CSeasonCurve.WinterNight, figures, file, warn);
 			foreach (int id in members)
 			{
 				if (id <= 0 || id >= climateIndices.Count)
@@ -136,9 +142,30 @@ public static class CWeatherRegionReader
 					SeaWind = seaWind ?? climate.SeaWind,
 					SeaPrecipitation = seaPrecipitation ?? climate.SeaPrecipitation,
 					FrontWind = frontWind ?? climate.FrontWind,
+					FrontHumidity = frontHumidity ?? climate.FrontHumidity,
+					SeaRainBar = seaRainBar ?? climate.SeaRainBar,
+					SummerDay = summer?.Day ?? climate.SummerDay,
+					SummerNight = summer?.Night ?? climate.SummerNight,
+					WinterDay = winter?.Day ?? climate.WinterDay,
+					WinterNight = winter?.Night ?? climate.WinterNight,
 				};
 			}
 		}
 		return regional;
+	}
+
+	/// <summary>
+	/// A season's day and night where the region gives them, as a climate gives them; none where it gives neither, keeping
+	/// the climate's.
+	/// </summary>
+	private static (CFixedPoint Day, CFixedPoint Night)? Temperatures(ClausewitzNode entry, string season, long nightFall,
+		Dictionary<string, CFixedPoint> figures, string file, Action<string> warn)
+	{
+		if (!figures.ContainsKey(season) && !figures.ContainsKey(season + "_day") && !figures.ContainsKey(season + "_night"))
+		{
+			return null;
+		}
+		return CClimateSeasonReader.Season(entry, season, nightFall, figures, file, warn, out CFixedPoint day, out CFixedPoint night)
+			? (day, night) : null;
 	}
 }
