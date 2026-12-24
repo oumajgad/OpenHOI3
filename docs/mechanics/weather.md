@@ -183,6 +183,16 @@ it thaws, so an autumn's mud is over at the first cold night. Measured over Blac
 the cool drying above: European Russia's autumn mud is three weeks and a third against two, and its spring's six and
 a half against five, against the record's four and four to six. No define keeps the original's.
 
+**Fronts that dry over land** [defines: `OPENHOI_FRONT_LAND_HUMIDITY`, `weather`; an enhanced game alone]: a front
+stepping into a land province hands it this share of the humidity it would have handed it (section 3), in the place
+of the original's all of it; what it keeps for itself, and what it hands the sea, are untouched. Under the original's
+a front born on a coast carries the ocean's humidity unchanged across a continent, so under it a desert or a high
+plateau rains as often as the coast it came from, whatever its climate's figures. Clamped to 0 to 1; 1, or no define,
+keeps the original's. Measured over BlackICE's map at 0.8, with its dry climates refitted: the land's
+rain worldwide moves by a point, and northern Mexico rains in 24, 18, 10 and 10% of hours in January, April, July and
+October against 36, 27, 8 and 17 before - a real 7, 4, 13 and 9 - while Tibet, the Taklamakan and the Great Basin,
+reached by fronts still all but saturated, keep two to five times their real winter rain.
+
 **Measured**, by running this weather alone over BlackICE's map (the mod's figures and its own start, every hour of
 1936): with its climates' figures, `OPENHOI_LAND_RAIN_BAR = 0.9`, `OPENHOI_LAND_LEAST_WARMTH = 3`,
 `OPENHOI_CLIMATE_BLEND = 100`, `OPENHOI_MUD_DRYING_PER_DEGREE = 0.002`, its low pressure zones bearing fronts in winter

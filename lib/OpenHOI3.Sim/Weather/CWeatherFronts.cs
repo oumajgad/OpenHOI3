@@ -21,6 +21,9 @@ public static class CWeatherFronts
 	public const string MovementDelay = "WEATHERMOVEMENTDELAY";
 	public const string LowPressureBase = "LOWPRESSUREBASE";
 	public const string LowPressureOffset = "LOWPRESSUREOFFSET";
+	/// <summary>An enhanced game's: the share of a front's humidity a land province it takes is handed, which the
+	/// original has at all of it (weather.md, section 1a).</summary>
+	public const string FrontLandHumidity = "OPENHOI_FRONT_LAND_HUMIDITY";
 
 	private const string Section = CProvinceWeather.Section;
 	private const long One = CFixedPoint.Scale;
@@ -210,6 +213,8 @@ public static class CWeatherFronts
 		front.Provinces.Clear();
 		long pressureDefault = state.Defines[Section, CProvinceWeather.PressureDefault].Raw;
 		long threshold = state.Defines[Section, PressureThreshold].Raw;
+		long landShare = state.Rules.Enhanced && state.Defines.Has(Section, FrontLandHumidity)
+			? Math.Clamp(state.Defines[Section, FrontLandHumidity].Raw, 0, One) : One;
 		foreach (int id in left)
 		{
 			CProvince from = state.Province(id);
@@ -234,7 +239,7 @@ public static class CWeatherFronts
 				to.WeatherFront = front;
 				front.Provinces.Add(to.Id);
 			}
-			Spread(from.Weather, taken);
+			Spread(from.Weather, taken, landShare);
 		}
 		foreach (int id in left)
 		{
@@ -246,16 +251,17 @@ public static class CWeatherFronts
 	/// <summary>
 	/// What a province a front leaves hands on: nearly all its humidity to each province taken - it keeps four fifths of
 	/// what it gave, once - its low pressure, wind out of the difference in pressure or its own, and nearly all of the
-	/// difference in warmth, at most ten degrees. Nothing is held to its range here.
+	/// difference in warmth, at most ten degrees. Nothing is held to its range here. An enhanced game may hand a land
+	/// province only <paramref name="landShare"/> of that humidity, the rest falling out over the land on the way.
 	/// </summary>
-	public static void Spread(CWeather from, IReadOnlyList<CProvince> to)
+	public static void Spread(CWeather from, IReadOnlyList<CProvince> to, long landShare = One)
 	{
 		long rain = from.Humidity.Raw * 980 / One;
 		from.Humidity = new CFixedPoint(from.Humidity.Raw - rain / 5);
 		foreach (CProvince province in to)
 		{
 			CWeather weather = province.Weather;
-			weather.Humidity = new CFixedPoint(weather.Humidity.Raw + rain);
+			weather.Humidity = new CFixedPoint(weather.Humidity.Raw + (province.IsSea ? rain : rain * landShare / One));
 			long wind = (from.WindSpeed.Raw - weather.WindSpeed.Raw) * 970 / One;
 			long difference = weather.Pressure.Raw - from.Pressure.Raw;
 			if (difference > 0)

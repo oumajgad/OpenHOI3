@@ -228,6 +228,23 @@ public class WeatherTests
 	}
 
 	[Fact]
+	public void An_enhanced_game_may_hand_a_land_province_only_a_share_of_a_fronts_humidity_and_the_original_none_less()
+	{
+		CWeather Taken(CGameState state)
+		{
+			CProvince home = state.Province(2);
+			home.Weather.Pressure = CFixedPoint.FromInt(900);
+			home.Weather.Humidity = CFixedPoint.FromInt(50);
+			state.Defines.Set(CProvinceWeather.Section, CWeatherFronts.FrontLandHumidity, CFixedPoint.Parse("0.8"));
+			CWeatherFronts.Tick(state, new CWeatherFront(2, direction: 500, rotation: 10));
+			return state.Province(3).Weather;
+		}
+
+		Assert.Equal(CFixedPoint.Parse("39.2"), Taken(Enhanced(World())).Humidity);   // four fifths of 0.98 of the home's
+		Assert.Equal(CFixedPoint.FromInt(49), Taken(World()).Humidity);               // the define read only when enhanced
+	}
+
+	[Fact]
 	public void High_pressure_sets_its_zone_and_raises_each_province_out_from_it_a_step_an_hour()
 	{
 		CGameState state = World();
