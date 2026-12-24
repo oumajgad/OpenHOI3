@@ -189,13 +189,15 @@ in the place of the original's nought, and loses the second for each degree abov
 whatever the warmth; and with no snow falling to freeze it, land below nought gains the third for each degree of cold,
 up to all of it, in the place of the original's creep to a quarter under -2 and a half under -10. Under the original's,
 any hour above nought takes `HOURLYTHAW` off the frost, so an afternoon at +1 undoes what a night's cold made, and the
-Alps, at -3 in January, are frozen in under a fifth of their hours. Measured over BlackICE's map at 2, 0.002 and 0.003,
-against ERA5's top 7 cm of soil below nought or snow on the ground (1941): the Alps frozen in 88, 100, 100 and 55% of
-the hours of December to March against 83, 99, 98 and 84; the Carpathians 100, 100, 100 and 83 against 64, 93, 74
-and 46; the Balkans 70, 100, 98 and 30 against 68, 95, 66 and 25; Germany and Poland 88, 99, 98 and 65 against 40, 95,
-81 and 28; the American Midwest 89, 97, 100 and 58 against 43, 84, 92 and 75; and the gap over every province north
-of 25 degrees 14 points against 17 under the original's. Mud: European Russia's spring three and a half weeks against
-five and a half, the ground holding frozen until April; its autumn's as it was. Where a province's climate is milder
+Alps, at -3 in January, are frozen in under a fifth of their hours. Measured over BlackICE's map at 2, 0.004 and 0.002,
+against ERA5's top 7 cm of soil below nought or snow on the ground (the winters of 1941, 1943, 1945 and 1949): the
+Alps frozen in 71, 100, 99 and 29% of the hours of December to March against 80, 95, 90 and 76; the Carpathians 98,
+100, 100 and 60 against 58, 88, 75 and 52; the Balkans 47, 100, 85 and 11 against 49, 80, 61 and 38; Germany and
+Poland 80, 96, 93 and 43 against 41, 78, 50 and 29; the American Midwest 77, 95, 94 and 38 against 60, 81, 76 and 46;
+and the gap over every province north of 25 degrees 14 points against 17 under the original's. European Russia's
+spring mud is four weeks against five and a half, and its autumn's three as before. A slower thaw, 0.002 with 0.003
+of dry frost, keeps March's frost nearer the record - the Alps at 55% - but leaves Russia's spring mud at three and a
+half weeks; a faster, 0.008, gives it nearly five and thaws the mountains by March. Where a province's climate is milder
 than its mountains - the Pyrenees, the Anatolian plateau, Japan's - its land does not freeze whatever the rule, since
 its temperatures are those of the whole province, blended with its neighbours'. No define, or nought for the
 last two, keeps the original's.
