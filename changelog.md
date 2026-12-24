@@ -19,6 +19,7 @@ ones for testing and have no section of their own.
 - The enhanced mode lets a mod give each climate its own humidity, cloud and wind.
 - The enhanced mode can let frozen land snow, blend climate borders, dry mud and fronts, and hold frost.
 - The enhanced mode can make each year's weather differ, region by region.
+- The enhanced mode can give regions their own rain, and the sea more cloud.
 
 ## [1.1.1] - 2026-12-21
 

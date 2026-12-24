@@ -45,17 +45,36 @@ public static class CSeasonCurve
 	/// <summary>
 	/// How cold the province's day is in its year: the north's curve; in the south the north's turned over - coldest on
 	/// 15 July, warmest on 15 January - where the choice <c>southern_seasons</c> gives the south seasons, and otherwise the
-	/// middle of the year all year round, as the original keeps the south in one season.
+	/// middle of the year all year round, as the original keeps the south in one season. Under the choice, a mod's
+	/// <c>OPENHOI_EQUATOR</c> moves the line between the two from the map's middle row to the row it names.
 	/// </summary>
 	public static long Cold(CGameState state, CProvince province)
 	{
 		int day = state.Date.DayNumber % CDate.DaysPerYear;
-		if (province.IsNorthern)
+		bool southernSeasons = state.Rules.Chooses(Rules.EChoice.SouthernSeasons);
+		if (southernSeasons ? IsNorthOfEquator(state, province) : province.IsNorthern)
 		{
 			return Cold(day);
 		}
-		return state.Rules.Chooses(Rules.EChoice.SouthernSeasons) ? CFixedPoint.Scale - Cold(day) : CFixedPoint.Scale / 2;
+		return southernSeasons ? CFixedPoint.Scale - Cold(day) : CFixedPoint.Scale / 2;
 	}
+
+	/// <summary>
+	/// Under <c>southern_seasons</c>, whether the province's year is the north's: its unit point at or above the row of the
+	/// map a mod's <c>OPENHOI_EQUATOR</c> names, in pixels from the bottom as the positions are, or above the middle row
+	/// without one (<c>docs/mechanics/weather.md</c>, section 1).
+	/// </summary>
+	public static bool IsNorthOfEquator(CGameState state, CProvince province)
+	{
+		if (!state.Defines.Has(CProvinceWeather.Section, Equator))
+		{
+			return province.IsNorthern;
+		}
+		return province.PositionY * CFixedPoint.Scale >= state.Defines[CProvinceWeather.Section, Equator].Raw;
+	}
+
+	/// <summary>The define naming the map's row of the equator.</summary>
+	public const string Equator = "OPENHOI_EQUATOR";
 
 	/// <summary>What the night takes off, from the summer's two degrees to the winter's five along the curve.</summary>
 	public static long NightFall(long cold) => SummerNight + (WinterNight - SummerNight) * cold / CFixedPoint.Scale;

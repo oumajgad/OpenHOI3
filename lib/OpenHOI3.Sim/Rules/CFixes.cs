@@ -67,6 +67,7 @@ public static class CFixes
 		(EFix.BombersSettle, "bombers_settle"),
 		(EFix.BuildingEffectFloor, "building_effect_floor"),
 		(EFix.DistanceInKm, "distance_in_km"),
+		(EFix.StuckFronts, "stuck_fronts"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

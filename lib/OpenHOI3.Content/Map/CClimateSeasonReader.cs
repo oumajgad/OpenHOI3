@@ -27,7 +27,9 @@ namespace OpenHOI3.Content.Map;
 /// or as a summer's and a winter's, drawn along the same curve - <c>humidity = 0.3</c>, or <c>summer_humidity = 0.4
 /// winter_humidity = 0.1</c>: <c>humidity</c>, how fast its land gathers humidity, in the place of the terrain's key of
 /// that name; <c>precipitation</c>, how readily its air gathers cloud, in the place of the terrain's; and <c>wind</c>,
-/// the wind it settles back to away from a front, and <c>sea_wind</c> the same for its sea zones where it differs. One
+/// the wind it settles back to away from a front, and <c>sea_wind</c> the same for its sea zones where it differs; and
+/// <c>sea_precipitation</c>, how readily the air of its sea zones gathers cloud, in the place of their terrain's; and
+/// <c>front_wind</c>, the share of a front's wind its provinces take. One
 /// given both ways, or by one season only, is reported and left out;
 /// the climate is kept.
 /// </summary>
@@ -41,9 +43,9 @@ public static class CClimateSeasonReader
 	private static readonly string[] FigureKeys = { "summer", "summer_day", "summer_night", "winter", "winter_day", "winter_night" };
 
 	/// <summary>The figures of a climate's weather, each for the year or by <c>summer_</c> and <c>winter_</c>.</summary>
-	private static readonly string[] WeatherKeys = { "humidity", "precipitation", "wind", "sea_wind" };
+	private static readonly string[] WeatherKeys = { "humidity", "precipitation", "wind", "sea_wind", "sea_precipitation", "front_wind" };
 
-	private static bool IsWeatherKey(string key) => Array.Exists(WeatherKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase)
+	internal static bool IsWeatherKey(string key) => Array.Exists(WeatherKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase)
 		|| ("summer_" + name).Equals(key, StringComparison.OrdinalIgnoreCase) || ("winter_" + name).Equals(key, StringComparison.OrdinalIgnoreCase));
 
 	/// <summary>The climates by palette index, 256 places; empty where the mod gives no file.</summary>
@@ -143,7 +145,8 @@ public static class CClimateSeasonReader
 			}
 			climates[index] = new CClimateSeason(entry.Key, index, summerDay, summerNight, winterDay, winterNight,
 				Weather(entry, "humidity", figures, file, warn), Weather(entry, "precipitation", figures, file, warn),
-				Weather(entry, "wind", figures, file, warn), Weather(entry, "sea_wind", figures, file, warn));
+				Weather(entry, "wind", figures, file, warn), Weather(entry, "sea_wind", figures, file, warn),
+				Weather(entry, "sea_precipitation", figures, file, warn), Weather(entry, "front_wind", figures, file, warn));
 		}
 		return climates;
 	}
@@ -152,7 +155,7 @@ public static class CClimateSeasonReader
 	/// One figure of a climate's weather: the year's, or its summer's and its winter's; none where it is not given, and
 	/// none, said, where it is given both ways or by one season only.
 	/// </summary>
-	private static CClimateFigure? Weather(ClausewitzNode entry, string name, Dictionary<string, CFixedPoint> figures,
+	internal static CClimateFigure? Weather(ClausewitzNode entry, string name, Dictionary<string, CFixedPoint> figures,
 		string file, Action<string> warn)
 	{
 		bool year = figures.TryGetValue(name, out CFixedPoint both);

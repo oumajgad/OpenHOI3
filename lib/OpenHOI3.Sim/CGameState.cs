@@ -273,6 +273,13 @@ public sealed class CGameState
 	/// </summary>
 	public IReadOnlyList<CClimateSeason?> ClimateSeasons { get; init; } = Array.Empty<CClimateSeason?>();
 
+	/// <summary>
+	/// An enhanced game's weather regions from a mod's <c>map/openhoi_weather_regions.txt</c>: by province id, the
+	/// province's climate with its region's weather figures in the place of the climate's own - null for a province in no
+	/// region, and empty where the mod gives no file. <c>docs/mechanics/weather.md</c>, section 1a.
+	/// </summary>
+	public IReadOnlyList<CClimateSeason?> RegionalClimates { get; init; } = Array.Empty<CClimateSeason?>();
+
 	/// <summary>The words a new unit's name is made of once its country's lists run out.</summary>
 	public CUnitNameTexts NameTexts { get; init; } = new();
 

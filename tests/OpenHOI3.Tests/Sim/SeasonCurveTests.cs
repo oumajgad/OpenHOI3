@@ -129,6 +129,32 @@ public class SeasonCurveTests
 	}
 
 	[Fact]
+	public void Under_southern_seasons_the_equator_define_moves_the_line_between_the_two_years_from_the_map_s_middle()
+	{
+		CClimateSeason tropics = Climate("tropical", 200, "34", "22", "18", "6");
+		// A unit point at row 450 of 1000, below the middle: the south's year, warmest on 15 January.
+		var lagos = new CProvince(1, "p", isSea: false) { CentreY = 450, PositionY = 450, IsNorthern = false, Terrain = Mountain, ClimateIndex = 200 };
+		CGameState south = World(new CDate(1936, 1, 15), Enhanced(EChoice.SouthernSeasons), tropics);
+		Assert.Equal(34000, Target(south, lagos));
+		Assert.Equal(0, CSeasonCurve.Cold(south, lagos));
+
+		// With the equator at row 400 it is north of it: the north's year, coldest on 15 January.
+		CGameState moved = World(new CDate(1936, 1, 15), Enhanced(EChoice.SouthernSeasons), tropics);
+		moved.Defines.Set(CProvinceWeather.Section, CSeasonCurve.Equator, CFixedPoint.FromInt(400));
+		Assert.True(CSeasonCurve.IsNorthOfEquator(moved, lagos));
+		Assert.Equal(1000, CSeasonCurve.Cold(moved, lagos));
+		Assert.Equal(18000, Target(moved, lagos));
+		// One below row 400 keeps the south's.
+		var below = new CProvince(2, "q", isSea: false) { CentreY = 380, PositionY = 380, IsNorthern = false, Terrain = Mountain, ClimateIndex = 200 };
+		Assert.Equal(0, CSeasonCurve.Cold(moved, below));
+
+		// Without southern_seasons the define does nothing: the south of the middle is the middle of its year.
+		CGameState plain = World(new CDate(1936, 1, 15), Enhanced(), tropics);
+		plain.Defines.Set(CProvinceWeather.Section, CSeasonCurve.Equator, CFixedPoint.FromInt(400));
+		Assert.Equal(500, CSeasonCurve.Cold(plain, lagos));
+	}
+
+	[Fact]
 	public void An_index_the_file_does_not_name_and_a_faithful_game_keep_the_original_s_steps()
 	{
 		CProvince unnamed = At(700, climateIndex: 99);

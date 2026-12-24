@@ -1,0 +1,46 @@
+using System.Collections.Generic;
+using OpenHOI3.Content.Clausewitz;
+using OpenHOI3.Content.Map;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Weather;
+
+namespace OpenHOI3.Tests.Content;
+
+/// <summary><c>map/openhoi_weather_regions.txt</c>, read as <c>docs/mechanics/weather.md</c>, section 1a, has it.</summary>
+public class WeatherRegionReaderTests
+{
+	private static readonly CClimateSeason Temperate = new("temperate", 7, CFixedPoint.FromInt(20), CFixedPoint.FromInt(10),
+		CFixedPoint.FromInt(0), CFixedPoint.FromInt(-5), new CClimateFigure(300, 1000), new CClimateFigure(10000, 0),
+		new CClimateFigure(8000, 9000));
+
+	[Fact]
+	public void A_region_s_provinces_take_its_figures_and_keep_their_climate_s_temperatures_and_the_rest()
+	{
+		var climates = new CClimateSeason?[256];
+		climates[7] = Temperate;
+		// Provinces 0 to 5: 1 to 4 painted with the climate, 5 with none of the file's.
+		var indices = new List<int> { 0, 7, 7, 7, 7, 3 };
+		var problems = new List<string>();
+		IReadOnlyList<CClimateSeason?> regional = CWeatherRegionReader.Read(ClausewitzParser.Parse(
+			"russia = { provinces = { 1 2 } summer_humidity = 0.1 winter_humidity = 0.5 precipitation = -10 }\n"
+			+ "britain = { provinces = { 2 3 5 9 } wind = 15 colour = blue }\n"), climates, indices, problems.Add);
+
+		Assert.Equal(6, regional.Count);
+		CClimateSeason russia = regional[1]!;
+		Assert.Equal(new CClimateFigure(100, 500), russia.Humidity);
+		Assert.Equal(new CClimateFigure(-10000, -10000), russia.Precipitation);
+		Assert.Equal(Temperate.Wind, russia.Wind);
+		Assert.Equal(Temperate.SummerDay, russia.SummerDay);
+		Assert.Equal(Temperate.WinterNight, russia.WinterNight);
+		Assert.Equal(Temperate.Index, russia.Index);
+		// Province 2 is Russia's already, 3 takes Britain's wind and its climate's humidity.
+		Assert.Equal(new CClimateFigure(100, 500), regional[2]!.Humidity);
+		Assert.Equal(new CClimateFigure(15000, 15000), regional[3]!.Wind);
+		Assert.Equal(Temperate.Humidity, regional[3]!.Humidity);
+		// Province 4 is in no region, 5 has no climate of the file's.
+		Assert.Null(regional[4]);
+		Assert.Null(regional[5]);
+		// Said: the key not read, province 2 twice, 5 with no climate, 9 off the map.
+		Assert.Equal(4, problems.Count);
+	}
+}

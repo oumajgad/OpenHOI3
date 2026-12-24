@@ -2468,6 +2468,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   as they did, from fronts that reach them nearly saturated and leave half a day of rain behind each pass.
   `OPENHOI_FRONT_ARID_HUMIDITY`, with the dry lands' climates fitted for their rain over their cloud, brings them
   near the record; the land's mean cloud is about five points under it, and Tibet is muddy some 24 weeks a year.
+  **What the world scan still finds off**, after the equator, the weather regions, the sea's cloud and `stuck_fronts`
+  (fifteen years from 1936, against the real): Siberia's winter snow falls in 29% of January's hours against 6;
+  Mozambique's and northern Australia's dry seasons rain in 15 to 30% of hours against 3 to 8; the Amazon's April in
+  28 against 43; the Caribbean's trade winds 20 to 22 against 27 to 28; the Pacific Northwest's ground frozen in a
+  third of January against 85%; northern Canada's cloud about 40 against 62 to 71; and the oceans rain in 30% of
+  hours against 22. Russia's spring and autumn rain, 21 against 12 to 14, is half way.
 - ~~**A player's game climbed to 40 GB of memory, also while paused, and nothing here shows it**~~ - found from his
   memory reports and his save, and mended (`performance.md`, section 33): the battle plans on his map, each frame
   adding entries to the map surface's table of the engine's names that were never found again. Left of it: the memory

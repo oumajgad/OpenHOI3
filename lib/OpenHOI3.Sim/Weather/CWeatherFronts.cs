@@ -98,7 +98,8 @@ public static class CWeatherFronts
 
 	/// <summary>
 	/// The first zone, in the file's order, that may bear a front now: its climate in its mask, no front over it (as the
-	/// hour before left the markers), its cooldown run out and fewer than its share of fronts alive. Its heading is
+	/// hour before left the markers), its cooldown run out and fewer than its share of fronts alive - or, under the
+	/// enhanced fix <c>stuck_fronts</c>, its share alive and the oldest of them retired. Its heading is
 	/// drawn the first time and then turned on by an eighth of the compass at each front; its cooldown is drawn; the new
 	/// low's depth is drawn. None where no zone may.
 	/// </summary>
@@ -131,8 +132,13 @@ public static class CWeatherFronts
 			}
 			if (alive >= most / One)
 			{
-				i++;
-				continue;
+				// An enhanced game's zone retires its oldest front to bear the next (EFix.StuckFronts).
+				if (!state.Rules.Has(Rules.EFix.StuckFronts) || manager.Fronts.Find(front => front.Home == id) is not { } oldest)
+				{
+					i++;
+					continue;
+				}
+				manager.Fronts.Remove(oldest);
 			}
 
 			int heading = manager.Headings[i];
@@ -224,6 +230,9 @@ public static class CWeatherFronts
 			aridShare is { } arid && CProvinceWeather.ClimateOf(state, province)?.Humidity is { } humidity
 				&& humidity.At(CSeasonCurve.Cold(state, province)) < 0
 				? arid : landShare;
+		long WindShareOf(CProvince province) =>
+			CProvinceWeather.ClimateOf(state, province)?.FrontWind is { } share
+				? Math.Max(share.At(CSeasonCurve.Cold(state, province)), 0) : One;
 		foreach (int id in left)
 		{
 			CProvince from = state.Province(id);
@@ -248,7 +257,7 @@ public static class CWeatherFronts
 				to.WeatherFront = front;
 				front.Provinces.Add(to.Id);
 			}
-			Spread(from.Weather, taken, landShare, ShareOf);
+			Spread(from.Weather, taken, landShare, ShareOf, state.Rules.Enhanced ? WindShareOf : null);
 		}
 		foreach (int id in left)
 		{
@@ -262,10 +271,11 @@ public static class CWeatherFronts
 	/// what it gave, once - its low pressure, wind out of the difference in pressure or its own, and nearly all of the
 	/// difference in warmth, at most ten degrees. Nothing is held to its range here. An enhanced game may hand a land
 	/// province only <paramref name="landShare"/> of that humidity, the rest falling out over the land on the way, or
-	/// the share <paramref name="shareOf"/> gives for it.
+	/// the share <paramref name="shareOf"/> gives for it; and any province only the share <paramref name="windShareOf"/>
+	/// gives of the wind it gains.
 	/// </summary>
 	public static void Spread(CWeather from, IReadOnlyList<CProvince> to, long landShare = One,
-		Func<CProvince, long>? shareOf = null)
+		Func<CProvince, long>? shareOf = null, Func<CProvince, long>? windShareOf = null)
 	{
 		long rain = from.Humidity.Raw * 980 / One;
 		from.Humidity = new CFixedPoint(from.Humidity.Raw - rain / 5);
@@ -279,6 +289,10 @@ public static class CWeatherFronts
 			{
 				weather.Pressure = new CFixedPoint(weather.Pressure.Raw + -difference * 980 / One);
 				wind = Math.Max(difference * 250 / One, wind);
+			}
+			if (wind > 0 && windShareOf is not null)
+			{
+				wind = wind * windShareOf(province) / One;
 			}
 			weather.WindSpeed = new CFixedPoint(weather.WindSpeed.Raw + wind);
 			long warmth = (from.Temperature.Raw - weather.Temperature.Raw) * 950 / One;

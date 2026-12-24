@@ -19,9 +19,9 @@ public class ClimateWeatherTests
 	private static readonly CTerrain Ocean = new("ocean", true, CColor.Gray);
 
 	private static CClimateSeason Climate(CClimateFigure? humidity = null, CClimateFigure? precipitation = null, CClimateFigure? wind = null,
-		CClimateFigure? seaWind = null) =>
+		CClimateFigure? seaWind = null, CClimateFigure? seaPrecipitation = null) =>
 		new("temperate", 120, CFixedPoint.FromInt(10), CFixedPoint.FromInt(10), CFixedPoint.FromInt(0), CFixedPoint.FromInt(0),
-			humidity, precipitation, wind, seaWind);
+			humidity, precipitation, wind, seaWind, seaPrecipitation);
 
 	private static CGameState World(CClimateSeason climate, bool enhanced = true)
 	{
@@ -96,6 +96,40 @@ public class ClimateWeatherTests
 		sea.Weather.CloudCoverage = CFixedPoint.Parse("0.1");
 		CProvinceWeather.Update(state, sea);
 		Assert.Equal(CFixedPoint.Parse("0.05"), sea.Weather.CloudCoverage);
+	}
+
+	[Fact]
+	public void A_climate_s_sea_precipitation_lowers_the_bar_at_sea_and_the_sea_rain_bar_holds_cloud_dry()
+	{
+		// Humidity 10 at sea at 10 degrees gathers to 13.5 - warmth 20 over 10, x 350 and the sea's cap 5 - a wetness of
+		// 13.5, under the ocean's bar of 50: without a figure the cloud thins by 0.05.
+		CGameState plain = World(Climate());
+		CProvince thin = At(plain, sea: true);
+		thin.Weather.Humidity = CFixedPoint.FromInt(10);
+		thin.Weather.CloudCoverage = CFixedPoint.Parse("0.1");
+		CProvinceWeather.Update(plain, thin);
+		Assert.Equal(CFixedPoint.Parse("13.5"), thin.Weather.Humidity);
+		Assert.Equal(CFixedPoint.Parse("0.05"), thin.Weather.CloudCoverage);
+
+		// The climate's sea_precipitation of 45 brings the bar to 5: the cloud gathers 0.2. Its land's figure plays no part.
+		CGameState state = World(Climate(precipitation: new CClimateFigure(-50000, -50000), seaPrecipitation: new CClimateFigure(45000, 45000)));
+		CProvince gathers = At(state, sea: true);
+		gathers.Weather.Humidity = CFixedPoint.FromInt(10);
+		gathers.Weather.CloudCoverage = CFixedPoint.Parse("0.1");
+		CProvinceWeather.Update(state, gathers);
+		Assert.Equal(CFixedPoint.Parse("0.3"), gathers.Weather.CloudCoverage);
+
+		// At 0.8 the sea rains 2 x (0.8 - 0.5) under the original's half; a sea rain bar of 0.9 holds it dry.
+		gathers.Weather.Humidity = CFixedPoint.FromInt(10);
+		gathers.Weather.CloudCoverage = CFixedPoint.Parse("0.6");
+		CProvinceWeather.Update(state, gathers);
+		Assert.Equal(CFixedPoint.Parse("0.6"), gathers.Weather.Precipitation);
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.SeaRainBar, CFixedPoint.Parse("0.9"));
+		gathers.Weather.Humidity = CFixedPoint.FromInt(10);
+		gathers.Weather.CloudCoverage = CFixedPoint.Parse("0.6");
+		CProvinceWeather.Update(state, gathers);
+		Assert.Equal(CFixedPoint.Zero, gathers.Weather.Precipitation);
+		Assert.Equal(CFixedPoint.Parse("0.8"), gathers.Weather.CloudCoverage);
 	}
 
 	[Fact]
@@ -377,6 +411,32 @@ public class ClimateWeatherTests
 		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearCell, CFixedPoint.FromInt(300));
 		long with = CProvinceWeather.BaseTemperature(state, province);
 		Assert.Equal(without + 4 * first, with);
+	}
+
+	[Fact]
+	public void A_years_wetness_moves_the_climate_s_humidity_by_a_share_of_it_and_never_across_nought()
+	{
+		long Gathered(long figure, string wetness)
+		{
+			CGameState state = World(Climate(humidity: new CClimateFigure(figure, figure)));
+			state.Seed = 12345;
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearWetness, CFixedPoint.Parse(wetness));
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearCell, CFixedPoint.FromInt(300));
+			CProvince province = At(state);
+			CProvinceWeather.Update(state, province);
+			return province.Weather.Humidity.Raw;
+		}
+
+		CGameState seeded = World(Climate());
+		seeded.Seed = 12345;
+		long anomaly = CYearAnomaly.Of(seeded, At(seeded), CYearAnomaly.Wetness, 300);
+		Assert.NotEqual(0, anomaly);
+		// 0.3 gathers 5.25 in the hour (above); half of it either way: 0.3 + 0.3 x 0.5 x the anomaly, 17.5 an hour for each.
+		long figure = 300 + 300 * 500 / 1000 * anomaly / 1000;
+		Assert.Equal(350 * 10000 / 1000 * (figure * 5000 / 1000) / 1000, Gathered(300, "0.5"));
+		// A desert's figure keeps its sign however wet the year: a share of -0.1 stays below nought.
+		Assert.True(Gathered(-100, "0.5") <= 0);
+		Assert.Equal(5250, Gathered(300, "0"));
 	}
 
 	[Fact]

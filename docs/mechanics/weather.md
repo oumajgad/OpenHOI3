@@ -35,6 +35,15 @@ already turned them. Nothing north of the middle changes. The "equator" is the m
 there [exe]. BlackICE starts with this fix under its `without`, by the user's word: it brings winter to the
 whole south, and the mod is to look at it first.
 
+**The equator under `southern_seasons`** [defines: `OPENHOI_EQUATOR`, `weather`; an enhanced game alone]: the row of the
+map, counted from the bottom as the unit points are, that divides the north's year along the curve (section 1a) from
+the south's: a province whose unit point is at or above it rides the north's, one below it the south's. Without it the
+map's middle row divides them. On BlackICE's map the middle runs at about 15 degrees north, so West Africa, Central
+America, the north of South America, India's south and South-East Asia had the south's year - their rains in January -
+until the mod put the define at the equator's row, 806 (the row the provinces' unit points cross it at, fitted to
+their real latitudes: 20 of the 1,598 provinces within 12 degrees of it land on the other side). Only the curve heeds
+it: a season of the original's table and a day's length still go by the middle.
+
 **The season**, 1 to 5, made again at the start of every province's day (so the midnight hour still has the day before's):
 
 - latitude 250 or less: **3**, all year;
@@ -113,13 +122,21 @@ without `southern_seasons`, it is the mean of the two all year:
   terrain's `humidity` - `cap = humidity x 5`. Most terrains have none, so in the original land gathers humidity only
   from a front; a negative figure dries the land as a desert's `-50` does.
 - `precipitation`, on land: in step 3's bar for cloud, `50 - precipitation - 30`, in the place of its terrain's.
+- `sea_precipitation`, at sea: in step 3's bar for cloud, `50 - sea_precipitation`, in the place of the sea terrain's
+  `precipitation`. Most sea terrains have none, so the sea's bar is 50 and a warm sea, whose wetness is its humidity
+  over a tenth of its temperature, seldom gathers cloud: BlackICE's oceans were overcast a quarter of the time against
+  two thirds in truth.
+- `front_wind`, on land and at sea: the share of the wind a passing front hands the province (section 3) that it
+  takes; without it, all. BlackICE's tropics blew at twice their real 7 to 9 km/h, from fronts born in tropical
+  low-pressure zones whose real lows are weak.
 - `wind`, on land and at sea: away from a front, the wind goes a quarter of the way back to this figure each hour,
   `wind + (figure - wind) x 250 / 1000`, in place of step 1's `wind x 750 / 1000`, which dies away to nought.
   `sea_wind` is the same for the climate's sea zones, where it differs from its land's; without it they take `wind`.
   And the wind chill of section 2's target in winter counts only the wind above the province's own figure,
   `0.125 x max(wind - figure, 0)`, since the climate's temperatures were read with its usual wind blowing.
 
-A sea zone's humidity and cloud stay the original's: its cap is a fixed 5 and its bar its terrain's. The terrain's own
+A sea zone's humidity stays the original's, its cap a fixed 5, and its bar for cloud its terrain's unless the climate
+gives `sea_precipitation`. The terrain's own
 keys still count for anything else that reads them - a terrain with any `humidity` is humid ground for the heat's
 `jungle_effects` (`landcombat.md`). A figure given both ways, or by one season only, is reported and left out; the
 climate is kept (`CClimateSeasonReader`).
@@ -128,6 +145,22 @@ climate is kept (`CClimateSeasonReader`).
 figures are the real means, frozen and snowy days among them, so a province pulled toward one takes off neither the
 winter chill's fixed 5 nor section 2's 4 where anything falls under 3 degrees; only the wind above its own, above.
 Measured over BlackICE's map, the two took 2 degrees too many off Europe's January once its frozen land snowed.
+
+**Weather regions** [mod: `map/openhoi_weather_regions.txt`; an enhanced game alone]: a block a region, under a name of
+the mod's, with the provinces it holds and any of a climate's weather figures - `russia_plain = { provinces = { 241 242 }
+summer_humidity = 0.3 winter_humidity = 1 precipitation = 0 }` - which its provinces take in the place of their
+climate's, keeping its temperatures and any figure the region does not give (`CWeatherRegionReader`). The climates
+group the map by temperature, and `climate.bmp`'s 256 palette places bound them; a region groups provinces by their
+rain without a place of the palette. A province that is not on the map, has no climate of the mod's or is in a region
+already is reported and passed over; the first region keeps it. BlackICE's regions are the land provinces of each
+climate in Russia, Britain, France, Iberia, Siberia, northern Australia, East Africa and Madagascar, the Pacific
+Northwest, northern Canada and West Africa, whose rain differed from the rest of their climates': Russia had rain in a
+third of its spring and autumn hours against an eighth in truth, and western Europe in a twentieth of them against a
+fifth, because one figure was a compromise between them and the climate's provinces elsewhere.
+
+**The cloud the sea holds before it rains** [defines: `OPENHOI_SEA_RAIN_BAR`, `weather`; an enhanced game alone]: step
+4's bar at sea, under a front or not, in the place of the original's 0.500: the sky over the sea holds that much cloud
+dry and rains `2 x (cloud - bar)` above it. Nought, or no define, keeps the original's.
 
 **The cloud land holds away from a front** [defines: `OPENHOI_LAND_RAIN_BAR`, `weather`; an enhanced game alone]: the
 bar of step 4 on land with no front over it, in the place of the original's nought. Under the original's, any cloud
@@ -208,13 +241,16 @@ each of two streams a figure between -1 and 1 is drawn - the mean of three even 
 out of a hash of the game's seed, the stream, the cell and the year (`CYearAnomaly`). A province's figure that hour is
 blended between the four cells' corners about it, the map wrapping east to west, and between this year's draw and the
 next's along the day of the year. The warmth stream times the first define is added to the day's target of every
-province of the climates; the wetness stream times the second to their land's humidity figure, where the climate gives
-one. Nothing is drawn from the game's generator and nothing is saved: the seed is in the save already, so a loaded
+province of the climates; their land's humidity figure, where the climate gives one, moves by its own size times the
+second define times the wetness stream - a share of itself, so that a dry climate's year never turns to a desert's, as
+a figure added outright did: BlackICE's western Europe, at 0.1 in winter, ran as a desert in half its years at 0.8. Nothing is drawn from the game's generator and nothing is saved: the seed is in the save already, so a loaded
 game, a replay and a machine following another's have the same years. Without it every year is its climates' mean
 year: Europe's January frozen in 58% of its hours every year within a third of a point, against a real spread of 13.
-Measured over BlackICE's map at 4, 0.8 and 600, fifteen years from 1936: the year-to-year spread of January cloud is
-5.4 points over Europe against a real 5.2, of North America's January rain 2.8 against 3.0, of East Asia's frozen
-ground 3.7 against 4.1, and of Europe's 4.3 against the four real winters' 12.8, of which 1941 is most. Nought, or no
+Measured over BlackICE's map at 4, a share of 0.5 and 600, fifteen years from 1936: the year-to-year spread of January
+cloud is 1.1 points over Europe against a real 5.2, of North America's January rain 1.7 against 3.0, of France's 3.0,
+of East Asia's frozen ground 3.7 against 4.1, and of Europe's 2.7 against the four real winters' 12.8, of which 1941 is
+most. The share keeps a dry climate's years apart less than the figure added outright did, which is why the spreads
+fell. Nought, or no
 define, for the first two keeps every year alike.
 
 **Fronts that dry over land** [defines: `OPENHOI_FRONT_LAND_HUMIDITY`, `weather`; an enhanced game alone]: a front
@@ -455,6 +491,13 @@ spread over the provinces beside the start save's - 20 fronts to its 21, and eve
 9. A bearing of 0 and one of 1000 behave differently, and an edge across the map's seam points the long way round.
 10. The weather map's colours lag the weather; its pictures do not.
 11. The tooltip drops the province's name, and the word follows the front's line with no break.
+12. A front of under four provinces dies only far from its home, and its arc - 350 thousandths of a turn either side
+    while it holds under three - lets it turn back on itself, so a small front can circle near home for good; a zone
+    with its share of fronts alive (`MAXFROMEACHPRESSURE`) bears no more, and on BlackICE's map the Icelandic,
+    Aleutian, North Sea and Brazilian zones each hold eight two-province fronts from the first months of a game on.
+    The North Sea's fronts cross it in a tenth of January's hours in 1936 and in under a hundredth from 1937, and
+    France's from three hundredths to none. **Mended by the enhanced fix `stuck_fronts`**: a zone with its share alive
+    retires the oldest of them, the first of its in the list of fronts, to bear the next.
 
 ## Ours
 

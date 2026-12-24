@@ -203,6 +203,10 @@ public static class CGameStateLoader
 			ideologyNames.AddRange(group.IdeologyOrder);
 		}
 		CUnitUpgradeReader.Read(directories, unitTypes, warn);
+		// An enhanced game's climates, by climate.bmp's index, where the mod gives the file (weather.md, section 1a).
+		IReadOnlyList<Sim.Weather.CClimateSeason?> climateSeasons = Rules.CRulesReader.IsEnhanced(directories)
+			? Map.CClimateSeasonReader.Read(directories, warn)
+			: System.Array.Empty<Sim.Weather.CClimateSeason?>();
 		var state = new CGameState(at, provinces, countries.Declared, buildings, declarations, staticModifiers,
 			defines, wars, strategicResources, categories)
 		{
@@ -216,10 +220,10 @@ public static class CGameStateLoader
 			NavalTactics = Rules.CRulesReader.IsEnhanced(directories)
 				? CCombatTacticReader.ReadNaval(directories, warn)
 				: new List<Sim.Combat.CCombatTactic>(),
-			// An enhanced game's climates, by climate.bmp's index, where the mod gives the file (weather.md, section 1a).
-			ClimateSeasons = Rules.CRulesReader.IsEnhanced(directories)
-				? Map.CClimateSeasonReader.Read(directories, warn)
-				: System.Array.Empty<Sim.Weather.CClimateSeason?>(),
+			ClimateSeasons = climateSeasons,
+			// And its weather regions, laid over those climates province by province.
+			RegionalClimates = Map.CWeatherRegionReader.Read(directories, climateSeasons,
+				provinces.Select(province => province.ClimateIndex).ToList(), warn),
 			Traits = traits,
 			GainableTraits = CGainableTraitReader.Read(directories, traits, warn),
 			NameTexts = ReadNameTexts(localisation, unitTypes.Values),

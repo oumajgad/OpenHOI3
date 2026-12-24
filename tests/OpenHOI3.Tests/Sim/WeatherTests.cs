@@ -268,6 +268,69 @@ public class WeatherTests
 	}
 
 	[Fact]
+	public void A_province_whose_climate_gives_front_wind_takes_that_share_of_the_wind_a_front_hands_it()
+	{
+		CWeather Taken(bool enhanced, CClimateFigure? share)
+		{
+			var table = new CClimateSeason?[256];
+			table[7] = new CClimateSeason("doldrums", 7, CFixedPoint.FromInt(30), CFixedPoint.FromInt(25), CFixedPoint.FromInt(30),
+				CFixedPoint.FromInt(25), FrontWind: share);
+			CGameState state = World(climates: table);
+			if (enhanced)
+			{
+				state = Enhanced(state);
+			}
+			state.Province(3).ClimateIndex = 7;
+			CProvince home = state.Province(2);
+			home.Weather.Pressure = CFixedPoint.FromInt(900);
+			home.Weather.WindSpeed = CFixedPoint.FromInt(10);
+			CWeatherFronts.Tick(state, new CWeatherFront(2, direction: 500, rotation: 10));
+			return state.Province(3).Weather;
+		}
+
+		Assert.Equal(CFixedPoint.Parse("28.25"), Taken(true, null).WindSpeed);                          // all of it
+		Assert.Equal(CFixedPoint.Parse("11.3"), Taken(true, new CClimateFigure(400, 400)).WindSpeed);   // two fifths
+		Assert.Equal(CFixedPoint.Parse("28.25"), Taken(false, new CClimateFigure(400, 400)).WindSpeed); // the original's
+	}
+
+	[Fact]
+	public void A_zone_with_its_share_of_fronts_alive_bears_no_more_unless_the_fix_retires_the_oldest()
+	{
+		CWeatherFront? Next(CGameState state, out System.Collections.Generic.List<CWeatherFront> stuck)
+		{
+			state.Weather.LowPressureZones = new[] { (2, 31) };
+			state.Weather.Cooldowns.Add(0);
+			state.Weather.Headings.Add(0);
+			state.Province(2).Climate = 3;
+			// Eight small fronts of the zone's, sitting elsewhere, and one of another zone's first in the list.
+			state.Weather.Fronts.Add(new CWeatherFront(1, 0, 0));
+			stuck = Enumerable.Range(0, 8).Select(_ => new CWeatherFront(2, 0, 0)).ToList();
+			foreach (CWeatherFront front in stuck)
+			{
+				front.Provinces.Clear();
+				front.Provinces.Add(3);
+				state.Weather.Fronts.Add(front);
+			}
+			return CWeatherFronts.CreateFront(state);
+		}
+
+		// The original's: at eight alive the zone waits.
+		Assert.Null(Next(World(), out _));
+		CGameState without = World();
+		without.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.StuckFronts }, System.Array.Empty<OpenHOI3.Sim.Rules.EChoice>()));
+		Assert.Null(Next(without, out _));
+
+		// The fix: the zone's oldest front is retired and a new one born; the other zone's stays.
+		CGameState state = Enhanced(World());
+		CWeatherFront? born = Next(state, out System.Collections.Generic.List<CWeatherFront> fronts);
+		Assert.NotNull(born);
+		Assert.DoesNotContain(fronts[0], state.Weather.Fronts);
+		Assert.Contains(fronts[1], state.Weather.Fronts);
+		Assert.Equal(1, state.Weather.Fronts[0].Home);
+		Assert.Equal(8, state.Weather.Fronts.Count);
+	}
+
+	[Fact]
 	public void High_pressure_sets_its_zone_and_raises_each_province_out_from_it_a_step_an_hour()
 	{
 		CGameState state = World();

@@ -106,6 +106,9 @@ public static class CProvinceWeather
 	/// <inheritdoc cref="YearWarmth"/>
 	public const string YearCell = "OPENHOI_YEAR_CELL";
 
+	/// <summary>An enhanced game's cloud a sea zone holds before it rains, in the place of the original's half.</summary>
+	public const string SeaRainBar = "OPENHOI_SEA_RAIN_BAR";
+
 	private const long One = CFixedPoint.Scale;
 
 	/// <summary>
@@ -129,19 +132,25 @@ public static class CProvinceWeather
 		// An enhanced game's climate may give its land its own humidity and cloud in place of the terrain's, and any
 		// province its own wind in place of the calm (weather.md, section 1a).
 		if (ClimateOf(state, province) is { } climate
-			&& (climate.Humidity is not null || climate.Precipitation is not null || climate.WindOver(!land) is not null))
+			&& (climate.Humidity is not null || climate.Precipitation is not null || climate.WindOver(!land) is not null
+				|| climate.SeaPrecipitation is not null))
 		{
 			long cold = CSeasonCurve.Cold(state, province);
 			if (land)
 			{
 				terrainHumidity = climate.Humidity?.At(cold) ?? terrainHumidity;
-				// An enhanced game's year may be wetter or drier than the climate's mean.
+				// An enhanced game's year may be wetter or drier than the climate's mean, by a share of the figure, so that a
+				// dry climate's year never turns to a desert's nor a desert's to a wet one.
 				if (climate.Humidity is not null && defines.YearWetness != 0)
 				{
-					terrainHumidity += defines.YearWetness
+					terrainHumidity += Math.Abs(terrainHumidity) * defines.YearWetness / One
 						* CYearAnomaly.Of(state, province, CYearAnomaly.Wetness, defines.YearCell / One) / One;
 				}
 				terrainPrecipitation = climate.Precipitation?.At(cold) ?? terrainPrecipitation;
+			}
+			else
+			{
+				terrainPrecipitation = climate.SeaPrecipitation?.At(cold) ?? terrainPrecipitation;
 			}
 			calm = climate.WindOver(!land)?.At(cold);
 		}
@@ -195,7 +204,7 @@ public static class CProvinceWeather
 
 		// Precipitation.
 		long precipitation = 0;
-		long rainBar = land ? (front ? 250 : defines.LandRainBar) : 500;
+		long rainBar = land ? (front ? 250 : defines.LandRainBar) : defines.SeaRainBar > 0 ? defines.SeaRainBar : 500;
 		if (cloud > rainBar)
 		{
 			precipitation = 2000 * (cloud - rainBar) / One;
@@ -483,9 +492,17 @@ public static class CProvinceWeather
 		return true;
 	}
 
-	/// <summary>The climate of the mod's <c>map/openhoi_climates.txt</c> the province is painted with, in an enhanced game; or none.</summary>
+	/// <summary>
+	/// The climate of the mod's <c>map/openhoi_climates.txt</c> the province is painted with, in an enhanced game, with
+	/// its weather region's figures in the place of the climate's where <c>map/openhoi_weather_regions.txt</c> gives it
+	/// one; or none.
+	/// </summary>
 	public static CClimateSeason? ClimateOf(CGameState state, CProvince province)
 	{
+		if (province.Id < state.RegionalClimates.Count && state.RegionalClimates[province.Id] is { } regional && state.Rules.Enhanced)
+		{
+			return regional;
+		}
 		IReadOnlyList<CClimateSeason?> climates = state.ClimateSeasons;
 		return state.Rules.Enhanced && province.ClimateIndex >= 0 && province.ClimateIndex < climates.Count
 			? climates[province.ClimateIndex]
