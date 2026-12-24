@@ -267,6 +267,8 @@ public static class CGameStateLoader
 		}
 		state.Weather.LowPressureZones = map.LowPressureZones;
 		state.Weather.HighPressureZones = map.HighPressureZones;
+		// An enhanced game's climates blended across their borders, where the mod's define asks (weather.md, section 1a).
+		Sim.Weather.CClimateBlend.Apply(state);
 		state.Alliances.AddRange(diplomacy.Alliances);
 		state.Guarantees.AddRange(diplomacy.Guarantees);
 		state.Naps.AddRange(diplomacy.Naps);

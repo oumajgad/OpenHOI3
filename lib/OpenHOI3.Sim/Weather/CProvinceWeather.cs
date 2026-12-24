@@ -37,6 +37,40 @@ public static class CProvinceWeather
 	/// </summary>
 	public const string LandRainBar = "OPENHOI_LAND_RAIN_BAR";
 
+	/// <summary>
+	/// An enhanced game's: the least warmth, in degrees, a land province's humidity gathers by, in place of the original's
+	/// nought - so that land at nought degrees or below still gathers moisture, and clouds, rains and snows, where the
+	/// original's gathers none (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or no define, keeps the original's.
+	/// </summary>
+	public const string LandLeastWarmth = "OPENHOI_LAND_LEAST_WARMTH";
+
+	/// <summary>
+	/// An enhanced game's: the mud a land province's ground dries by each hour it does not rain for each degree above
+	/// 15, on top of the original's drying by its infrastructure and its 0.005 above 15, so that mud is a season and not the year of a province without
+	/// roads (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or no define, keeps the original's.
+	/// </summary>
+	public const string MudDryingPerDegree = "OPENHOI_MUD_DRYING_PER_DEGREE";
+
+	/// <summary>
+	/// An enhanced game's: the temperature above which frozen land gathers mud as it thaws, rain or not, in place of the
+	/// original's -5 or warmer - under which a night's frost in a mild winter makes mud of dry ground hour after hour
+	/// (<c>docs/mechanics/weather.md</c>, section 1a). No define keeps the original's.
+	/// </summary>
+	public const string ThawMudAbove = "OPENHOI_THAW_MUD_ABOVE";
+
+	/// <summary>
+	/// An enhanced game's: the most mud an hour of heavy rain makes, in place of the original's
+	/// <c>(1 - infrastructure) x 0.05</c>, so that a mild, wet winter is not a muddy one; mud from thawing ground is not
+	/// capped (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or no define, keeps the original's.
+	/// </summary>
+	public const string MudRainGainCap = "OPENHOI_MUD_RAIN_GAIN_CAP";
+
+	/// <summary>
+	/// An enhanced game's: the mud a land province's ground dries by each dry hour above nought and up to 15 degrees, on
+	/// top of the original's (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or no define, keeps the original's.
+	/// </summary>
+	public const string MudDryingCool = "OPENHOI_MUD_DRYING_COOL";
+
 	private const long One = CFixedPoint.Scale;
 
 	/// <summary>
@@ -86,7 +120,7 @@ public static class CProvinceWeather
 		}
 
 		// Humidity.
-		long warmth = Math.Max(temperature, 0);
+		long warmth = Math.Max(temperature, land ? Math.Max(defines.LandLeastWarmth, 0) : 0);
 		long cap;
 		if (land)
 		{
@@ -135,13 +169,30 @@ public static class CProvinceWeather
 		if (land)
 		{
 			long infrastructure = CSupplyFigures.EffectiveInfrastructure(province);
-			if (precipitation > 500 || (frozen > 0 && temperature >= -5000))
+			bool thawing = defines.ThawMudAbove is { } above ? temperature > above : temperature >= -5000;
+			if (precipitation > 500 || (frozen > 0 && thawing))
 			{
-				muddyness += (One - infrastructure) * 50 / One;
+				long gain = (One - infrastructure) * 50 / One;
+				// An enhanced game's rain makes mud no faster than its cap; ground thawing gathers it as the original's.
+				if (defines.MudRainGainCap > 0 && !(frozen > 0 && thawing))
+				{
+					gain = Math.Min(gain, defines.MudRainGainCap);
+				}
+				muddyness += gain;
 			}
 			else
 			{
 				muddyness -= Math.Max(infrastructure * 5 / One, 2);
+				// An enhanced game's mud dries faster above nought and under 15 degrees, where the original's barely dries.
+				if (defines.MudDryingCool > 0 && temperature > 0 && temperature <= 15000)
+				{
+					muddyness -= defines.MudDryingCool;
+				}
+				// An enhanced game's mud dries faster the warmer it is above the 15 degrees the original dries faster from.
+				if (defines.MudDryingPerDegree > 0 && temperature > 15000)
+				{
+					muddyness -= defines.MudDryingPerDegree * (temperature - 15000) / One;
+				}
 			}
 			if (temperature > 15000)
 			{
@@ -272,16 +323,19 @@ public static class CProvinceWeather
 			target = day;
 			if (province.Climate == 5 && target < -3000 && weather.Frozen.Raw >= One)
 			{
-				// A climate's own wind is in its figures already: only what blows above it chills.
+				// A climate's own wind is in its figures already: only what blows above it chills. And a climate's figures
+				// are the real means, frozen days and snowy ones among them, so neither the chill's fixed 5 nor the cold
+				// of what falls is taken off again.
+				CClimateSeason? climate = ClimateOf(state, province);
 				long chilling = weather.WindSpeed.Raw;
-				if (ClimateOf(state, province)?.WindOver(province.IsSea) is { } calm)
+				if (climate?.WindOver(province.IsSea) is { } calm)
 				{
 					chilling = Math.Max(chilling - calm.At(CSeasonCurve.Cold(state, province)), 0);
 				}
-				target -= 125 * chilling / One + 5000;
+				target -= 125 * chilling / One + (climate is null ? 5000 : 0);
 			}
 			target -= province.IsNight ? night : 0;
-			return AfterTheSeason(target, province, weather, defines);
+			return AfterTheSeason(target, province, weather, defines, fallingChills: ClimateOf(state, province) is null);
 		}
 		switch (province.Climate)
 		{
@@ -315,13 +369,14 @@ public static class CProvinceWeather
 	}
 
 	/// <summary>Cloud's chill where it is over 10 degrees or at sea, and four degrees more where it is under 3 and anything falls.</summary>
-	private static long AfterTheSeason(long target, CProvince province, CWeather weather, CWeatherDefines defines)
+	private static long AfterTheSeason(long target, CProvince province, CWeather weather, CWeatherDefines defines,
+		bool fallingChills = true)
 	{
 		if (target > 10000 || province.IsSea)
 		{
 			target -= weather.CloudCoverage.Raw * defines.CloudTemperatureDrop / One;
 		}
-		if (target < 3000 && weather.Precipitation.Raw > 0)
+		if (fallingChills && target < 3000 && weather.Precipitation.Raw > 0)
 		{
 			target -= 4000;
 		}
@@ -347,8 +402,9 @@ public static class CProvinceWeather
 		if (climate is not null)
 		{
 			long cold = CSeasonCurve.Cold(state, province);
-			day = CSeasonCurve.Between(climate.SummerDay.Raw, climate.WinterDay.Raw, cold);
-			night = day - CSeasonCurve.Between(climate.SummerNight.Raw, climate.WinterNight.Raw, cold);
+			CClimateTemperatures figures = CClimateBlend.Of(province, climate);
+			day = CSeasonCurve.Between(figures.SummerDay, figures.WinterDay, cold);
+			night = day - CSeasonCurve.Between(figures.SummerNight, figures.WinterNight, cold);
 			return true;
 		}
 		if (!state.Rules.Chooses(Rules.EChoice.SmoothSeasons))

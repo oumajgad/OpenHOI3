@@ -4,13 +4,16 @@ namespace OpenHOI3.Sim.Weather;
 /// The weather defines a province's hour reads, taken once for a pass over every province rather than looked up for
 /// each: thousandths, as <c>common/defines.lua</c>'s <c>weather</c> block gives them - the last six the limits of the
 /// pictures - and an enhanced game's share of the way a province of the mod's climates goes toward its target each hour,
-/// and the cloud its land may hold away from a front before it rains, which the original has at nought.
+/// the cloud its land may hold away from a front before it rains, which the original has at nought, the least
+/// warmth its land's humidity gathers by, which the original has at nought, and the mud its land dries by for each
+/// degree of warmth, which the original does not, and the temperature its frozen land gathers thaw mud above, which
+/// the original has at -5 or warmer, the most mud an hour of rain makes and the mud its cool ground dries by.
 /// </summary>
 public readonly record struct CWeatherDefines(
 	long PressureMin, long PressureMax, long PressureDefault, long PressureStep, long MinHumidity, long MaxHumidity,
 	long HourlyFrozenIncrease, long HourlyThaw, long TemperatureChangeSpeed, long CloudTemperatureDrop,
 	long SnowLimit, long SnowStormLimit, long RainLimit, long StormLimit, long CloudLimit, long PartialCloudLimit,
-	long ClimateCatchUp = 0, long LandRainBar = 0)
+	long ClimateCatchUp = 0, long LandRainBar = 0, long LandLeastWarmth = 0, long MudDryingPerDegree = 0, long? ThawMudAbove = null, long MudRainGainCap = 0, long MudDryingCool = 0)
 {
 	public static CWeatherDefines Of(CGameState state)
 	{
@@ -22,6 +25,12 @@ public readonly record struct CWeatherDefines(
 			Get(CProvinceWeather.TemperatureChangeSpeed), Get(CProvinceWeather.CloudTemperatureDrop),
 			Get("GFX_SNOW_LIMIT"), Get("GFX_SNOW_STORM_LIMIT"), Get("GFX_RAIN_LIMIT"), Get("GFX_STORM_LIMIT"),
 			Get("GFX_CLOUD_LIMIT"), Get("GFX_PARTIAL_CLOUD_LIMIT"), Get(CProvinceWeather.ClimateCatchUp),
-			state.Rules.Enhanced ? Get(CProvinceWeather.LandRainBar) : 0);
+			state.Rules.Enhanced ? Get(CProvinceWeather.LandRainBar) : 0,
+			state.Rules.Enhanced ? Get(CProvinceWeather.LandLeastWarmth) : 0,
+			state.Rules.Enhanced ? Get(CProvinceWeather.MudDryingPerDegree) : 0,
+			state.Rules.Enhanced && defines.Has(CProvinceWeather.Section, CProvinceWeather.ThawMudAbove)
+				? Get(CProvinceWeather.ThawMudAbove) : null,
+			state.Rules.Enhanced ? Get(CProvinceWeather.MudRainGainCap) : 0,
+			state.Rules.Enhanced ? Get(CProvinceWeather.MudDryingCool) : 0);
 	}
 }

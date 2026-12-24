@@ -321,6 +321,12 @@ public sealed class CProvince
 	/// </summary>
 	public int ClimateIndex { get; set; }
 
+	/// <summary>
+	/// In an enhanced game whose mod blends its climates, the temperatures it is pulled toward, blended from the climates
+	/// about it; made at load and never saved (<see cref="Weather.CClimateBlend"/>). None for its own climate's.
+	/// </summary>
+	public Weather.CClimateTemperatures? ClimateTemperatures { get; set; }
+
 	/// <summary>Whether its unit point is in the northern half of the map, which decides its seasons and which way its fronts curve.</summary>
 	public bool IsNorthern { get; init; }
 

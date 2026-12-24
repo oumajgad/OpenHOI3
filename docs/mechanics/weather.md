@@ -117,12 +117,17 @@ without `southern_seasons`, it is the mean of the two all year:
   `wind + (figure - wind) x 250 / 1000`, in place of step 1's `wind x 750 / 1000`, which dies away to nought.
   `sea_wind` is the same for the climate's sea zones, where it differs from its land's; without it they take `wind`.
   And the wind chill of section 2's target in winter counts only the wind above the province's own figure,
-  `0.125 x max(wind - figure, 0) + 5`, since the climate's temperatures were read with its usual wind blowing.
+  `0.125 x max(wind - figure, 0)`, since the climate's temperatures were read with its usual wind blowing.
 
 A sea zone's humidity and cloud stay the original's: its cap is a fixed 5 and its bar its terrain's. The terrain's own
 keys still count for anything else that reads them - a terrain with any `humidity` is humid ground for the heat's
 `jungle_effects` (`landcombat.md`). A figure given both ways, or by one season only, is reported and left out; the
 climate is kept (`CClimateSeasonReader`).
+
+**A climate's target keeps none of the original's chills but the wind's** [exe; an enhanced game alone]: a climate's
+figures are the real means, frozen and snowy days among them, so a province pulled toward one takes off neither the
+winter chill's fixed 5 nor section 2's 4 where anything falls under 3 degrees; only the wind above its own, above.
+Measured over BlackICE's map, the two took 2 degrees too many off Europe's January once its frozen land snowed.
 
 **The cloud land holds away from a front** [defines: `OPENHOI_LAND_RAIN_BAR`, `weather`; an enhanced game alone]: the
 bar of step 4 on land with no front over it, in the place of the original's nought. Under the original's, any cloud
@@ -130,14 +135,68 @@ on land with no front rains at once, `2 x cloud`, and the rain burns the cloud o
 rains; with a bar the sky holds that much cloud dry and rains `2 x (cloud - bar)` only above it. Under a front the bar
 stays 0.250, and at sea 0.500. Nought, or no define, keeps the original's.
 
+**The least warmth land gathers by** [defines: `OPENHOI_LAND_LEAST_WARMTH`, `weather`; an enhanced game alone]: step 2's
+`t` on land is `max(temperature, this)` in the place of `max(temperature, 0)`. Under the original's, land at nought
+degrees or below gathers no humidity, and with none step 3 gathers no cloud and step 4 rains nothing, so a winter's
+frozen land is clear for weeks on end and snow, which falls only from rain under -5, is all but never seen on it.
+The sea's `+ 10` is untouched. Nought, a negative figure, or no define keeps the original's.
+
+**Climates blended across their borders** [defines: `OPENHOI_CLIMATE_BLEND`, `weather`; an enhanced game alone]: the
+reach, in pixels of the map. Each province of the mod's climates is given, for its four temperatures, the average of
+those of every province of the climates whose centre (the middle of its box on the map) lies within the reach of its
+own, itself among them, each weighed by `reach² - distance²`, the map going on across its left and right edges;
+rounded half away from nought. It is worked out once when the game is loaded, from the map and the climates alone,
+and is never in a save, so a loaded game has the same. A climate is a group of provinces with one set of figures, so
+without it two climates meet in a step of their whole difference from one province to the next. Humidity, cloud and
+wind are not blended. Nought, or no define, keeps each province to its own climate's.
+
+**Mud that dries by warmth** [defines: `OPENHOI_MUD_DRYING_PER_DEGREE`, `weather`; an enhanced game alone]: in step 5,
+an hour that dries the mud dries it by `this x (temperature - 15)` more where it is over 15 degrees, besides the
+original's `max(infrastructure x 0.005, 0.002)` and its 0.005 over 15. Under the original's alone, land of low
+infrastructure dries at 0.002 an hour - three weeks from full - and gains up to 0.05 in an hour of heavy rain, so in
+the wet tropics and much of China it is muddy most of the year. At 0.002 it dries from full in about two and a half days
+at 20 degrees and a day and a half at 25, and the spring and autumn mud of cooler lands, under 15, is left as it was.
+Nought, or no define, keeps the original's.
+
+**Thaw mud only when it thaws** [defines: `OPENHOI_THAW_MUD_ABOVE`, `weather`; an enhanced game alone]: in step 5,
+frozen ground gathers mud, rain or not, where the temperature is above this, in the place of the original's -5 or
+warmer. Measured over BlackICE's map at 0, it takes a quarter off central Europe's March mud and a third off the
+eastern United States', and leaves European Russia's spring mud as it was; a mild winter's mud is mostly its rain's.
+No define keeps the original's.
+
+**Mud from rain capped, and cool ground drying** [defines: `OPENHOI_MUD_RAIN_GAIN_CAP` and `OPENHOI_MUD_DRYING_COOL`,
+`weather`; an enhanced game alone]: in step 5, an hour whose mud comes from rain over 0.500, and not from thawing
+ground, gains at most the cap in the place of `(1 - infrastructure) x 0.05`; and a dry hour above nought and up to 15
+degrees dries the second figure more. Under the original's, an hour of heavy rain makes as much mud on land without
+roads as three weeks of cool weather dries, so a mild, wet winter - South China's, France's, Korea's - is muddy for
+months. Measured over BlackICE's map at 0.02 and 0.002: South China's winter muddy in 25-49% of hours against 54-78,
+France's in 33-47 against 45-61, European Russia's spring mud five weeks against seven and its autumn's two against
+three - the record's four to six and four - and the monsoon lands' summer mud 2-13%. Neither is a cure alone: the cap
+by itself at 0.01 left the monsoon no mud at all, and the drying by itself left South China's winter as it was.
+Nought, or no define, keeps the original's.
+
+**Mud through light frost** [defines: `OPENHOI_FROZEN_GROUND_AT`, `weather`; an enhanced game alone]: mud slows a land
+unit (`movement.md`) and taxes supply (`supply.md`) unless the ground is frozen to at least this share, in the place of
+the original's any frost at all; and the province view's ground shows frozen only from it, so the icon says what the
+mud does. Under the original's, a night's frost that leaves a trace of frozen ground cancels the province's mud until
+it thaws, so an autumn's mud is over at the first cold night. Measured over BlackICE's map at 0.5, with the cap and
+the cool drying above: European Russia's autumn mud is three weeks and a third against two, and its spring's six and
+a half against five, against the record's four and four to six. No define keeps the original's.
+
 **Measured**, by running this weather alone over BlackICE's map (the mod's figures and its own start, every hour of
-1936): with its climates' figures, `OPENHOI_LAND_RAIN_BAR = 0.9`, its low pressure zones bearing fronts in winter too
-and `CLOUDCOVERAGETEMPERATUREDROP = 0`, land rains in 14-18% of hours in January, April, July and October - real
-1936-1950: 15-16% (ERA5 for 1940-1950, with 1936-1939 from the 20th Century Reanalysis) - against 8-13% under the
-original's rules, and its mean cloud is 32% in January and 51-56% in the other three against a real 51-63%, where the
-original's rules give 3-4%. With its climates' winds the mean wind on land is 13.1 km/h in January and 11.5 in July,
-against a real 13.1 and 11.6, and at sea 26.7 and 24.7 against 25.3 and 24.7; the original's rules give 2 on land and 6
-at sea. Winter's cloud stays low because step 2 gathers no humidity on land at nought degrees or below.
+1936): with its climates' figures, `OPENHOI_LAND_RAIN_BAR = 0.9`, `OPENHOI_LAND_LEAST_WARMTH = 3`,
+`OPENHOI_CLIMATE_BLEND = 100`, `OPENHOI_MUD_DRYING_PER_DEGREE = 0.002`, its low pressure zones bearing fronts in winter
+too and `CLOUDCOVERAGETEMPERATUREDROP = 0`, land rains in 18, 23, 14 and 21% of hours in January, April, July and
+October - real 1936-1950: 15, 15, 16 and 15% (ERA5 for 1940-1950, with 1936-1939 from the 20th Century Reanalysis) -
+against 8-13% under the original's rules, and its mean cloud is 59, 61, 49 and 60% against a real 63, 57, 51 and 58%,
+where the original's rules give 3-4%; spring and autumn rain more than they should, since a climate's figures are
+for its summer and its winter and the two seasons between take the curve's middle. With its climates' winds the mean
+wind on land is 13.1 km/h in January and 11.5 in July, against a real 13.1 and 11.6, and at sea 26.7 and 24.7 against
+25.3 and 24.7; the original's rules give 2 on land and 6 at sea. Europe's land (45 to 60 north, 5 west to 30 east) is
+at -3.5 in January against its climates' -3.4 and snows in 6% of its hours, where without the least warmth it snowed
+in under 3% and was clear under frozen ground for weeks. Its mud, unfrozen ground at 0.3 or more: European Russia
+muddy most of April and May and half of October, about six weeks in spring and three in autumn, against the four to
+six and four of the record; the wet tropics 5 to 8 weeks of the year, where the original's drying alone gave 30.
 
 ## 2. A province's hour
 

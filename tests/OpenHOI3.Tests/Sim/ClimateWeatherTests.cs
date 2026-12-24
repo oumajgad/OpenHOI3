@@ -9,7 +9,7 @@ namespace OpenHOI3.Tests.Sim;
 /// <summary>
 /// An enhanced game's climate weather, against <c>docs/mechanics/weather.md</c>, section 1a: a climate's own
 /// <c>humidity</c>, <c>precipitation</c> and <c>wind</c> in place of the terrain's and the calm, and the define
-/// <c>OPENHOI_LAND_RAIN_BAR</c>, on a map 1000 high on 15 July, the warmest of the year.
+/// <c>OPENHOI_LAND_RAIN_BAR</c>, <c>OPENHOI_LAND_LEAST_WARMTH</c> and <c>OPENHOI_CLIMATE_BLEND</c>, on a map 1000 high on 15 July, the warmest of the year.
 /// </summary>
 public class ClimateWeatherTests
 {
@@ -129,9 +129,10 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
-	public void A_winter_s_wind_chill_counts_only_the_wind_above_the_climate_s_own()
+	public void A_climate_s_winter_chills_only_by_the_wind_above_its_own()
 	{
-		// 15 January, frozen ground, a day's target of -10: the original's chill is 0.125 x wind + 5.
+		// 15 January, frozen ground, a day's target of -10: the original's chill is 0.125 x wind + 5, and 4 more where
+		// anything falls; a climate's figures hold both already but for the wind above its own.
 		CClimateSeason cold = new("cold", 120, CFixedPoint.FromInt(10), CFixedPoint.FromInt(10), CFixedPoint.FromInt(-10),
 			CFixedPoint.FromInt(-10), Wind: new CClimateFigure(8000, 12000));
 		var table = new CClimateSeason?[256];
@@ -146,15 +147,16 @@ public class ClimateWeatherTests
 		province.Climate = CClimate.Of(state, province);
 		Assert.Equal(5, province.Climate);
 
-		// At the climate's own 12, only the 5.
+		// At the climate's own 12, nothing.
 		province.Weather.WindSpeed = CFixedPoint.FromInt(12);
-		Assert.Equal(-15000, CProvinceWeather.BaseTemperature(state, province));
-		// At 28, the 16 above it: 2 more.
+		Assert.Equal(-10000, CProvinceWeather.BaseTemperature(state, province));
+		// At 28, the 16 above it: 2.
 		province.Weather.WindSpeed = CFixedPoint.FromInt(28);
-		Assert.Equal(-17000, CProvinceWeather.BaseTemperature(state, province));
-		// Below it, no less than the 5.
+		Assert.Equal(-12000, CProvinceWeather.BaseTemperature(state, province));
+		// Below it, nothing; and snow falling takes nothing off.
 		province.Weather.WindSpeed = CFixedPoint.FromInt(4);
-		Assert.Equal(-15000, CProvinceWeather.BaseTemperature(state, province));
+		province.Weather.Precipitation = CFixedPoint.Parse("0.5");
+		Assert.Equal(-10000, CProvinceWeather.BaseTemperature(state, province));
 	}
 
 	[Fact]
@@ -179,5 +181,191 @@ public class ClimateWeatherTests
 		faithful.Weather.CloudCoverage = CFixedPoint.Parse("0.5");
 		CProvinceWeather.Update(original, faithful);
 		Assert.Equal(CFixedPoint.Parse("0.9"), faithful.Weather.Precipitation);
+	}
+
+	[Fact]
+	public void The_least_warmth_lets_frozen_land_gather_humidity_in_an_enhanced_game()
+	{
+		// At -5 the original's land gathers nothing; with a least warmth of 3, at the default pressure's 0.35 below the
+		// top and a cap of 5, it gathers 0.35 x 3 x 5.
+		CGameState state = World(Climate(humidity: new CClimateFigure(1000, 1000)));
+		CProvince land = At(state);
+		land.Weather.Temperature = CFixedPoint.FromInt(-5);
+		CProvinceWeather.Update(state, land);
+		Assert.Equal(CFixedPoint.Zero, land.Weather.Humidity);
+
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.LandLeastWarmth, CFixedPoint.FromInt(3));
+		CProvince cold = At(state);
+		cold.Weather.Temperature = CFixedPoint.FromInt(-5);
+		CProvinceWeather.Update(state, cold);
+		Assert.Equal(CFixedPoint.Parse("5.25"), cold.Weather.Humidity);
+
+		// Above it, the land's own warmth as before.
+		CProvince warm = At(state);
+		CProvinceWeather.Update(state, warm);
+		Assert.Equal(CFixedPoint.Parse("17.5"), warm.Weather.Humidity);
+
+		// The define is the enhanced mode's.
+		CGameState original = World(Climate(humidity: new CClimateFigure(1000, 1000)), enhanced: false);
+		original.Defines.Set(CProvinceWeather.Section, CProvinceWeather.LandLeastWarmth, CFixedPoint.FromInt(3));
+		CProvince faithful = At(original);
+		faithful.Weather.Temperature = CFixedPoint.FromInt(-5);
+		CProvinceWeather.Update(original, faithful);
+		Assert.Equal(CFixedPoint.Zero, faithful.Weather.Humidity);
+	}
+
+	[Fact]
+	public void The_blend_weighs_the_climates_about_a_province_by_the_square_of_their_distance()
+	{
+		CClimateSeason warm = new("warm", 120, CFixedPoint.FromInt(10), CFixedPoint.FromInt(10), CFixedPoint.FromInt(10), CFixedPoint.FromInt(10));
+		CClimateSeason cold = new("cold", 121, CFixedPoint.Zero, CFixedPoint.Zero, CFixedPoint.Zero, CFixedPoint.Zero);
+		var table = new CClimateSeason?[256];
+		table[120] = warm;
+		table[121] = cold;
+		CProvince west = new(1, "west", isSea: false) { CentreX = 100, CentreY = 500, ClimateIndex = 120 };
+		CProvince east = new(2, "east", isSea: false) { CentreX = 110, CentreY = 500, ClimateIndex = 121 };
+		CProvince far = new(3, "far", isSea: false) { CentreX = 600, CentreY = 500, ClimateIndex = 120 };
+		CProvince none = new(4, "none", isSea: false) { CentreX = 105, CentreY = 500, ClimateIndex = 7 };
+		CProvince edge = new(5, "edge", isSea: false) { CentreX = 995, CentreY = 200, ClimateIndex = 121 };
+		CProvince across = new(6, "across", isSea: false) { CentreX = 5, CentreY = 200, ClimateIndex = 120 };
+		var state = new CGameState(new CDate(1936, 1, 15), new[] { new CProvince(0, "", isSea: false), west, east, far, none, edge, across },
+			Array.Empty<OpenHOI3.Sim.Countries.CCountry>())
+		{
+			MapWidth = 1000, MapHeight = 1000, ClimateSeasons = table,
+		};
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>(), Array.Empty<EChoice>()));
+
+		// No define: each keeps its own climate's.
+		CClimateBlend.Apply(state);
+		Assert.Null(west.ClimateTemperatures);
+		Assert.Equal(10000, CClimateBlend.Of(west, warm).WinterDay);
+
+		// A reach of 20: the province itself weighs 400, one 10 away 300; a province with no climate counts for nothing.
+		state.Defines.Set(CProvinceWeather.Section, CClimateBlend.Define, CFixedPoint.FromInt(20));
+		CClimateBlend.Apply(state);
+		Assert.Equal(new CClimateTemperatures(5714, 5714, 5714, 5714), west.ClimateTemperatures);
+		Assert.Equal(new CClimateTemperatures(4286, 4286, 4286, 4286), east.ClimateTemperatures);
+		Assert.Equal(new CClimateTemperatures(10000, 10000, 10000, 10000), far.ClimateTemperatures);
+		Assert.Null(none.ClimateTemperatures);
+		// Across the map's edge, 10 apart too.
+		Assert.Equal(new CClimateTemperatures(4286, 4286, 4286, 4286), edge.ClimateTemperatures);
+		Assert.Equal(new CClimateTemperatures(5714, 5714, 5714, 5714), across.ClimateTemperatures);
+	}
+
+	[Fact]
+	public void Mud_dries_faster_for_each_degree_over_15_in_an_enhanced_game()
+	{
+		// No rain, a dry hour at 25 degrees: the original dries by its least 0.002 and 0.005 more over 15.
+		CGameState state = World(Climate());
+		CProvince land = At(state);
+		land.Weather.Temperature = CFixedPoint.FromInt(25);
+		land.Weather.Muddyness = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, land);
+		Assert.Equal(CFixedPoint.Parse("0.493"), land.Weather.Muddyness);
+
+		// At 0.002 a degree, 0.020 more for the 10 over 15.
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.MudDryingPerDegree, CFixedPoint.Parse("0.002"));
+		CProvince drying = At(state);
+		drying.Weather.Temperature = CFixedPoint.FromInt(25);
+		drying.Weather.Muddyness = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, drying);
+		Assert.Equal(CFixedPoint.Parse("0.473"), drying.Weather.Muddyness);
+
+		// At 10 degrees, as the original.
+		CProvince cool = At(state);
+		cool.Weather.Muddyness = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, cool);
+		Assert.Equal(CFixedPoint.Parse("0.498"), cool.Weather.Muddyness);
+
+		// The define is the enhanced mode's.
+		CGameState original = World(Climate(), enhanced: false);
+		original.Defines.Set(CProvinceWeather.Section, CProvinceWeather.MudDryingPerDegree, CFixedPoint.Parse("0.002"));
+		CProvince faithful = At(original);
+		faithful.Weather.Temperature = CFixedPoint.FromInt(25);
+		faithful.Weather.Muddyness = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(original, faithful);
+		Assert.Equal(CFixedPoint.Parse("0.493"), faithful.Weather.Muddyness);
+	}
+
+	[Fact]
+	public void Frozen_ground_gathers_thaw_mud_only_above_the_define_in_an_enhanced_game()
+	{
+		// Frozen ground at -2, no rain: the original gathers (1 - infrastructure) x 0.05 of mud.
+		CGameState state = World(Climate());
+		CProvince original = At(state);
+		original.Weather.Temperature = CFixedPoint.FromInt(-2);
+		original.Weather.Frozen = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, original);
+		Assert.True(original.Weather.Muddyness > CFixedPoint.Zero);
+
+		// Above nought alone: at -2 the ground dries instead, and at 1 it thaws to mud.
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.ThawMudAbove, CFixedPoint.Zero);
+		CProvince frost = At(state);
+		frost.Weather.Temperature = CFixedPoint.FromInt(-2);
+		frost.Weather.Frozen = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, frost);
+		Assert.Equal(CFixedPoint.Zero, frost.Weather.Muddyness);
+		CProvince thaw = At(state);
+		thaw.Weather.Temperature = CFixedPoint.FromInt(1);
+		thaw.Weather.Frozen = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, thaw);
+		Assert.Equal(original.Weather.Muddyness, thaw.Weather.Muddyness);
+	}
+
+	[Fact]
+	public void Rain_s_mud_is_capped_and_cool_ground_dries_in_an_enhanced_game()
+	{
+		// Heavy rain at 10 degrees on ground of no roads: the original's gain, the cap's, and thawing ground uncapped.
+		CGameState state = World(Climate());
+		CProvince original = At(state);
+		original.Weather.CloudCoverage = CFixedPoint.One;
+		CProvinceWeather.Update(state, original);
+		Assert.True(original.Weather.Precipitation > CFixedPoint.Parse("0.5"));
+		Assert.True(original.Weather.Muddyness > CFixedPoint.Parse("0.02"));
+
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.MudRainGainCap, CFixedPoint.Parse("0.02"));
+		CProvince capped = At(state);
+		capped.Weather.CloudCoverage = CFixedPoint.One;
+		CProvinceWeather.Update(state, capped);
+		Assert.Equal(CFixedPoint.Parse("0.02"), capped.Weather.Muddyness);
+
+		CProvince thawing = At(state);
+		thawing.Weather.Temperature = CFixedPoint.FromInt(1);
+		thawing.Weather.Frozen = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, thawing);
+		Assert.Equal(original.Weather.Muddyness, thawing.Weather.Muddyness);
+
+		// A dry hour at 10 degrees: the original's 0.002, and 0.002 more.
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.MudDryingCool, CFixedPoint.Parse("0.002"));
+		CProvince cool = At(state);
+		cool.Weather.Muddyness = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, cool);
+		Assert.Equal(CFixedPoint.Parse("0.496"), cool.Weather.Muddyness);
+	}
+
+	[Fact]
+	public void Mud_counts_on_ground_frozen_less_than_the_define_in_an_enhanced_game()
+	{
+		CGameState state = World(Climate());
+		state.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.MuddynessMovementModifier, CFixedPoint.Parse("-0.75"));
+		var weather = new CWeather { Muddyness = CFixedPoint.Parse("0.4"), Frozen = CFixedPoint.Parse("0.3"), Temperature = CFixedPoint.FromInt(5) };
+		var country = new OpenHOI3.Sim.Countries.CCountry { Tag = new OpenHOI3.Sim.Countries.CCountryTag("GER"), Name = "Germany", DefinitionFile = "" };
+
+		// The original's: any frost and the mud is nothing.
+		Assert.True(CWeatherEffects.MudFrozen(state, weather));
+		Assert.Equal(0, CWeatherEffects.Movement(state, weather, country));
+
+		// Half frozen before it counts: at 0.3 the mud slows, at 0.5 it does not.
+		state.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.FrozenGroundAt, CFixedPoint.Parse("0.5"));
+		Assert.False(CWeatherEffects.MudFrozen(state, weather));
+		Assert.Equal(-300, CWeatherEffects.Movement(state, weather, country));
+		weather.Frozen = CFixedPoint.Parse("0.5");
+		Assert.True(CWeatherEffects.MudFrozen(state, weather));
+
+		// A faithful game keeps the original's.
+		CGameState original = World(Climate(), enhanced: false);
+		original.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.FrozenGroundAt, CFixedPoint.Parse("0.5"));
+		weather.Frozen = CFixedPoint.Parse("0.3");
+		Assert.True(CWeatherEffects.MudFrozen(original, weather));
 	}
 }
