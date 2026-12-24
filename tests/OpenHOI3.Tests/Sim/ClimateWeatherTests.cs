@@ -313,6 +313,47 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
+	public void Frozen_ground_thaws_by_the_degree_above_the_define_and_dry_cold_freezes_by_the_degree()
+	{
+		// The original's: any hour above nought thaws HOURLYTHAW (none set here, so nought); dry cold at -3 creeps by
+		// 0.1 x HOURLYFROZENINCREASE.
+		CGameState state = World(Climate());
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.HourlyThaw, CFixedPoint.Parse("0.025"));
+		CProvince warm = At(state);
+		warm.Weather.Temperature = CFixedPoint.FromInt(1);
+		warm.Weather.Frozen = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, warm);
+		Assert.Equal(CFixedPoint.Parse("0.475"), warm.Weather.Frozen);
+
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.ThawAbove, CFixedPoint.FromInt(2));
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.ThawPerDegree, CFixedPoint.Parse("0.002"));
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.DryFrostPerDegree, CFixedPoint.Parse("0.003"));
+		// At 1 degree, under the thaw temperature, the frost holds.
+		CProvince mild = At(state);
+		mild.Weather.Temperature = CFixedPoint.FromInt(1);
+		mild.Weather.Frozen = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, mild);
+		Assert.Equal(CFixedPoint.Parse("0.5"), mild.Weather.Frozen);
+		// At 7, five degrees over it, it thaws 0.01.
+		CProvince thaw = At(state);
+		thaw.Weather.Temperature = CFixedPoint.FromInt(7);
+		thaw.Weather.Frozen = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, thaw);
+		Assert.Equal(CFixedPoint.Parse("0.49"), thaw.Weather.Frozen);
+		// Dry at -3 it gains 0.009, and never past all of it.
+		CProvince cold = At(state);
+		cold.Weather.Temperature = CFixedPoint.FromInt(-3);
+		cold.Weather.Frozen = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, cold);
+		Assert.Equal(CFixedPoint.Parse("0.509"), cold.Weather.Frozen);
+		CProvince full = At(state);
+		full.Weather.Temperature = CFixedPoint.FromInt(-3);
+		full.Weather.Frozen = CFixedPoint.Parse("0.995");
+		CProvinceWeather.Update(state, full);
+		Assert.Equal(CFixedPoint.One, full.Weather.Frozen);
+	}
+
+	[Fact]
 	public void Rain_s_mud_is_capped_and_cool_ground_dries_in_an_enhanced_game()
 	{
 		// Heavy rain at 10 degrees on ground of no roads: the original's gain, the cap's, and thawing ground uncapped.

@@ -183,6 +183,23 @@ it thaws, so an autumn's mud is over at the first cold night. Measured over Blac
 the cool drying above: European Russia's autumn mud is three weeks and a third against two, and its spring's six and
 a half against five, against the record's four and four to six. No define keeps the original's.
 
+**Frost that holds through a mild afternoon** [defines: `OPENHOI_THAW_ABOVE`, `OPENHOI_THAW_PER_DEGREE` and
+`OPENHOI_DRY_FROST_PER_DEGREE`, `weather`; an enhanced game alone]: in step 5, frozen land thaws only above the first,
+in the place of the original's nought, and loses the second for each degree above it in the place of `HOURLYTHAW`
+whatever the warmth; and with no snow falling to freeze it, land below nought gains the third for each degree of cold,
+up to all of it, in the place of the original's creep to a quarter under -2 and a half under -10. Under the original's,
+any hour above nought takes `HOURLYTHAW` off the frost, so an afternoon at +1 undoes what a night's cold made, and the
+Alps, at -3 in January, are frozen in under a fifth of their hours. Measured over BlackICE's map at 2, 0.002 and 0.003,
+against ERA5's top 7 cm of soil below nought or snow on the ground (1941): the Alps frozen in 88, 100, 100 and 55% of
+the hours of December to March against 83, 99, 98 and 84; the Carpathians 100, 100, 100 and 83 against 64, 93, 74
+and 46; the Balkans 70, 100, 98 and 30 against 68, 95, 66 and 25; Germany and Poland 88, 99, 98 and 65 against 40, 95,
+81 and 28; the American Midwest 89, 97, 100 and 58 against 43, 84, 92 and 75; and the gap over every province north
+of 25 degrees 14 points against 17 under the original's. Mud: European Russia's spring three and a half weeks against
+five and a half, the ground holding frozen until April; its autumn's as it was. Where a province's climate is milder
+than its mountains - the Pyrenees, the Anatolian plateau, Japan's - its land does not freeze whatever the rule, since
+its temperatures are those of the whole province, blended with its neighbours'. No define, or nought for the
+last two, keeps the original's.
+
 **Fronts that dry over land** [defines: `OPENHOI_FRONT_LAND_HUMIDITY`, `weather`; an enhanced game alone]: a front
 stepping into a land province hands it this share of the humidity it would have handed it (section 3), in the place
 of the original's all of it; what it keeps for itself, and what it hands the sea, are untouched. Under the original's

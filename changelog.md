@@ -17,7 +17,7 @@ ones for testing and have no section of their own.
 - The enhanced mode lets a mod give each climate its own summer and winter, day and night.
 - The enhanced mode can turn the seasons gradually instead of in steps.
 - The enhanced mode lets a mod give each climate its own humidity, cloud and wind.
-- The enhanced mode can let frozen land snow, blend climate borders, dry mud and dry fronts.
+- The enhanced mode can let frozen land snow, blend climate borders, dry mud and fronts, and hold frost.
 
 ## [1.1.1] - 2026-12-21
 

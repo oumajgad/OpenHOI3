@@ -71,6 +71,27 @@ public static class CProvinceWeather
 	/// </summary>
 	public const string MudDryingCool = "OPENHOI_MUD_DRYING_COOL";
 
+	/// <summary>
+	/// An enhanced game's: the temperature above which frozen land thaws, in place of the original's nought, so that an
+	/// afternoon a degree above freezing does not undo a night's frost (<c>docs/mechanics/weather.md</c>, section 1a).
+	/// No define keeps the original's.
+	/// </summary>
+	public const string ThawAbove = "OPENHOI_THAW_ABOVE";
+
+	/// <summary>
+	/// An enhanced game's: the frost frozen land loses each hour for each degree above <see cref="ThawAbove"/>, in place
+	/// of the original's <c>HOURLYTHAW</c> whatever the warmth (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or
+	/// no define, keeps the original's.
+	/// </summary>
+	public const string ThawPerDegree = "OPENHOI_THAW_PER_DEGREE";
+
+	/// <summary>
+	/// An enhanced game's: the frost land gains each hour for each degree below nought when no snow is falling to freeze
+	/// it, up to all of it, in place of the original's slow creep to a quarter under -2 and a half under -10
+	/// (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or no define, keeps the original's.
+	/// </summary>
+	public const string DryFrostPerDegree = "OPENHOI_DRY_FROST_PER_DEGREE";
+
 	private const long One = CFixedPoint.Scale;
 
 	/// <summary>
@@ -211,6 +232,15 @@ public static class CProvinceWeather
 					frozen += freeze;
 				}
 			}
+			else if (defines.DryFrostPerDegree > 0 && temperature < 0)
+			{
+				// An enhanced game's dry cold freezes by the degree, up to all of it.
+				frozen = Math.Min(frozen + defines.DryFrostPerDegree * -temperature / One, One);
+			}
+			else if (defines.ThawAbove is { } thawAbove && temperature <= thawAbove)
+			{
+				// An enhanced game's ground under its thaw temperature keeps its frost.
+			}
 			else if (temperature < -10000 && frozen < 500)
 			{
 				frozen += 200 * freeze / One;
@@ -221,7 +251,10 @@ public static class CProvinceWeather
 			}
 			else if (temperature > 0)
 			{
-				frozen -= defines.HourlyThaw;
+				// An enhanced game's thaw may go by the degree above its thaw temperature.
+				frozen -= defines.ThawPerDegree > 0
+					? defines.ThawPerDegree * (temperature - Math.Max(defines.ThawAbove ?? 0, 0)) / One
+					: defines.HourlyThaw;
 			}
 		}
 
