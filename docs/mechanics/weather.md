@@ -193,6 +193,19 @@ rain worldwide moves by a point, and northern Mexico rains in 24, 18, 10 and 10%
 October against 36, 27, 8 and 17 before - a real 7, 4, 13 and 9 - while Tibet, the Taklamakan and the Great Basin,
 reached by fronts still all but saturated, keep two to five times their real winter rain.
 
+**Fronts that dry over arid land** [defines: `OPENHOI_FRONT_ARID_HUMIDITY`, `weather`; an enhanced game alone]: the
+share in the place of `OPENHOI_FRONT_LAND_HUMIDITY`'s, or of all of it, for a land province whose climate gives a
+humidity below nought that hour, along its curve - so a plateau dry in winter and wet in its monsoon summer is dried
+only in the months its humidity is below nought. Clamped to 0 to 1; no define keeps the land share. Measured over BlackICE's map at 0.3, the climates of Tibet, the US
+Southwest, northern Mexico, India and inland Australia refitted with it and their rain weighed five times their
+cloud, and the Tibetan plateau given climates of its own: the share of hours with rain in January, April, July and
+October is 11, 21, 33 and 20% in Tibet against a real 4, 11, 39 and 16; 7, 7, 5 and 5 in the US Southwest against 7,
+4, 4 and 4; 9, 9, 11 and 4 in northern Mexico against 7, 4, 13 and 9; 7, 11, 36 and 10 in India against 4, 5, 42 and
+16; and 0-4% in the Sahara, Iran and the Taklamakan against 0-7. Europe's and Russia's rain and mud are as they were.
+The land's mean cloud falls by about five points, to 52, 56, 46 and 55% against a real 63, 57, 51 and 58. Refitting
+every climate with it, rain and cloud weighed as before, undid most of this: the fit buys back the cloud that dry
+fronts take away with humidity, and with it the rain.
+
 **Measured**, by running this weather alone over BlackICE's map (the mod's figures and its own start, every hour of
 1936): with its climates' figures, `OPENHOI_LAND_RAIN_BAR = 0.9`, `OPENHOI_LAND_LEAST_WARMTH = 3`,
 `OPENHOI_CLIMATE_BLEND = 100`, `OPENHOI_MUD_DRYING_PER_DEGREE = 0.002`, its low pressure zones bearing fronts in winter

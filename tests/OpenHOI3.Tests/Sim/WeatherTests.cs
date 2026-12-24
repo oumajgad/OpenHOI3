@@ -19,7 +19,7 @@ public class WeatherTests
 
 	private static readonly CTerrain Plains = new("plains", false, CColor.Gray);
 
-	private static CGameState World(CDate? date = null)
+	private static CGameState World(CDate? date = null, CClimateSeason?[]? climates = null)
 	{
 		CProvince Land(int id, int centreY = 500)
 		{
@@ -44,7 +44,7 @@ public class WeatherTests
 			new[] { new CProvince(0, "", isSea: false), Land(1), Land(2), Land(3), Land(4), Land(5) },
 			System.Array.Empty<OpenHOI3.Sim.Countries.CCountry>())
 		{
-			MapWidth = 1000, MapHeight = 1000,
+			MapWidth = 1000, MapHeight = 1000, ClimateSeasons = climates ?? System.Array.Empty<CClimateSeason?>(),
 		};
 		foreach ((string name, string value) in new[]
 		{
@@ -242,6 +242,29 @@ public class WeatherTests
 
 		Assert.Equal(CFixedPoint.Parse("39.2"), Taken(Enhanced(World())).Humidity);   // four fifths of 0.98 of the home's
 		Assert.Equal(CFixedPoint.FromInt(49), Taken(World()).Humidity);               // the define read only when enhanced
+	}
+
+	[Fact]
+	public void Land_whose_climate_is_dry_that_season_is_handed_the_arid_share_and_other_land_the_land_share()
+	{
+		CWeather Taken(long humidity)
+		{
+			var table = new CClimateSeason?[256];
+			table[7] = new CClimateSeason("dry", 7, CFixedPoint.FromInt(30), CFixedPoint.FromInt(20), CFixedPoint.FromInt(10),
+				CFixedPoint.FromInt(0), new CClimateFigure(humidity, humidity));
+			CGameState state = Enhanced(World(climates: table));
+			state.Province(3).ClimateIndex = 7;
+			CProvince home = state.Province(2);
+			home.Weather.Pressure = CFixedPoint.FromInt(900);
+			home.Weather.Humidity = CFixedPoint.FromInt(50);
+			state.Defines.Set(CProvinceWeather.Section, CWeatherFronts.FrontLandHumidity, CFixedPoint.Parse("0.8"));
+			state.Defines.Set(CProvinceWeather.Section, CWeatherFronts.FrontAridHumidity, CFixedPoint.Parse("0.3"));
+			CWeatherFronts.Tick(state, new CWeatherFront(2, direction: 500, rotation: 10));
+			return state.Province(3).Weather;
+		}
+
+		Assert.Equal(CFixedPoint.Parse("14.7"), Taken(-1000).Humidity);   // three tenths of 0.98 of the home's
+		Assert.Equal(CFixedPoint.Parse("39.2"), Taken(0).Humidity);       // nought is not dry: four fifths
 	}
 
 	[Fact]

@@ -2466,6 +2466,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   wet**: with `OPENHOI_FRONT_LAND_HUMIDITY` and BlackICE's dry climates the low deserts are near the record, but
   Tibet, the Taklamakan, the Great Basin, Iran, the US Southwest and inland Australia rain two to five times as often
   as they did, from fronts that reach them nearly saturated and leave half a day of rain behind each pass.
+  `OPENHOI_FRONT_ARID_HUMIDITY`, with the dry lands' climates fitted for their rain over their cloud, brings them
+  near the record; the land's mean cloud is about five points under it, and Tibet is muddy some 24 weeks a year.
 - ~~**A player's game climbed to 40 GB of memory, also while paused, and nothing here shows it**~~ - found from his
   memory reports and his save, and mended (`performance.md`, section 33): the battle plans on his map, each frame
   adding entries to the map surface's table of the engine's names that were never found again. Left of it: the memory

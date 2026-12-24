@@ -24,6 +24,9 @@ public static class CWeatherFronts
 	/// <summary>An enhanced game's: the share of a front's humidity a land province it takes is handed, which the
 	/// original has at all of it (weather.md, section 1a).</summary>
 	public const string FrontLandHumidity = "OPENHOI_FRONT_LAND_HUMIDITY";
+	/// <summary>An enhanced game's: the share in its place for land whose climate's humidity is below nought that hour
+	/// (weather.md, section 1a).</summary>
+	public const string FrontAridHumidity = "OPENHOI_FRONT_ARID_HUMIDITY";
 
 	private const string Section = CProvinceWeather.Section;
 	private const long One = CFixedPoint.Scale;
@@ -215,6 +218,12 @@ public static class CWeatherFronts
 		long threshold = state.Defines[Section, PressureThreshold].Raw;
 		long landShare = state.Rules.Enhanced && state.Defines.Has(Section, FrontLandHumidity)
 			? Math.Clamp(state.Defines[Section, FrontLandHumidity].Raw, 0, One) : One;
+		long? aridShare = state.Rules.Enhanced && state.Defines.Has(Section, FrontAridHumidity)
+			? Math.Clamp(state.Defines[Section, FrontAridHumidity].Raw, 0, One) : null;
+		long ShareOf(CProvince province) =>
+			aridShare is { } arid && CProvinceWeather.ClimateOf(state, province)?.Humidity is { } humidity
+				&& humidity.At(CSeasonCurve.Cold(state, province)) < 0
+				? arid : landShare;
 		foreach (int id in left)
 		{
 			CProvince from = state.Province(id);
@@ -239,7 +248,7 @@ public static class CWeatherFronts
 				to.WeatherFront = front;
 				front.Provinces.Add(to.Id);
 			}
-			Spread(from.Weather, taken, landShare);
+			Spread(from.Weather, taken, landShare, ShareOf);
 		}
 		foreach (int id in left)
 		{
@@ -252,16 +261,18 @@ public static class CWeatherFronts
 	/// What a province a front leaves hands on: nearly all its humidity to each province taken - it keeps four fifths of
 	/// what it gave, once - its low pressure, wind out of the difference in pressure or its own, and nearly all of the
 	/// difference in warmth, at most ten degrees. Nothing is held to its range here. An enhanced game may hand a land
-	/// province only <paramref name="landShare"/> of that humidity, the rest falling out over the land on the way.
+	/// province only <paramref name="landShare"/> of that humidity, the rest falling out over the land on the way, or
+	/// the share <paramref name="shareOf"/> gives for it.
 	/// </summary>
-	public static void Spread(CWeather from, IReadOnlyList<CProvince> to, long landShare = One)
+	public static void Spread(CWeather from, IReadOnlyList<CProvince> to, long landShare = One,
+		Func<CProvince, long>? shareOf = null)
 	{
 		long rain = from.Humidity.Raw * 980 / One;
 		from.Humidity = new CFixedPoint(from.Humidity.Raw - rain / 5);
 		foreach (CProvince province in to)
 		{
 			CWeather weather = province.Weather;
-			weather.Humidity = new CFixedPoint(weather.Humidity.Raw + (province.IsSea ? rain : rain * landShare / One));
+			weather.Humidity = new CFixedPoint(weather.Humidity.Raw + (province.IsSea ? rain : rain * (shareOf?.Invoke(province) ?? landShare) / One));
 			long wind = (from.WindSpeed.Raw - weather.WindSpeed.Raw) * 970 / One;
 			long difference = weather.Pressure.Raw - from.Pressure.Raw;
 			if (difference > 0)
