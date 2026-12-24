@@ -92,6 +92,20 @@ public static class CProvinceWeather
 	/// </summary>
 	public const string DryFrostPerDegree = "OPENHOI_DRY_FROST_PER_DEGREE";
 
+	/// <summary>
+	/// An enhanced game's years that differ (<see cref="CYearAnomaly"/>): the most, in degrees, a year's warmth moves a
+	/// climate's province's target; the most, in the climate's humidity figure, its wetness moves its land's humidity; and
+	/// the size of a cell of the anomalies' lattice, in pixels of the map (<c>docs/mechanics/weather.md</c>, section 1a).
+	/// Nought, or no define, keeps every year alike.
+	/// </summary>
+	public const string YearWarmth = "OPENHOI_YEAR_WARMTH";
+
+	/// <inheritdoc cref="YearWarmth"/>
+	public const string YearWetness = "OPENHOI_YEAR_WETNESS";
+
+	/// <inheritdoc cref="YearWarmth"/>
+	public const string YearCell = "OPENHOI_YEAR_CELL";
+
 	private const long One = CFixedPoint.Scale;
 
 	/// <summary>
@@ -121,6 +135,12 @@ public static class CProvinceWeather
 			if (land)
 			{
 				terrainHumidity = climate.Humidity?.At(cold) ?? terrainHumidity;
+				// An enhanced game's year may be wetter or drier than the climate's mean.
+				if (climate.Humidity is not null && defines.YearWetness != 0)
+				{
+					terrainHumidity += defines.YearWetness
+						* CYearAnomaly.Of(state, province, CYearAnomaly.Wetness, defines.YearCell / One) / One;
+				}
 				terrainPrecipitation = climate.Precipitation?.At(cold) ?? terrainPrecipitation;
 			}
 			calm = climate.WindOver(!land)?.At(cold);
@@ -354,6 +374,11 @@ public static class CProvinceWeather
 			// An enhanced game's year as a curve (weather.md, section 1a): the day's figure, the original's wind chill in
 			// its winter, then the night's fall.
 			target = day;
+			// An enhanced game's year may be warmer or colder than the climate's mean.
+			if (defines.YearWarmth != 0 && HasClimate(state, province))
+			{
+				target += defines.YearWarmth * CYearAnomaly.Of(state, province, CYearAnomaly.Warmth, defines.YearCell / One) / One;
+			}
 			if (province.Climate == 5 && target < -3000 && weather.Frozen.Raw >= One)
 			{
 				// A climate's own wind is in its figures already: only what blows above it chills. And a climate's figures

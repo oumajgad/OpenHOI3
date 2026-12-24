@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Rules;
@@ -351,6 +352,31 @@ public class ClimateWeatherTests
 		full.Weather.Frozen = CFixedPoint.Parse("0.995");
 		CProvinceWeather.Update(state, full);
 		Assert.Equal(CFixedPoint.One, full.Weather.Frozen);
+	}
+
+	[Fact]
+	public void A_years_anomaly_comes_from_the_seed_and_the_date_lies_within_one_and_moves_the_target()
+	{
+		CGameState state = World(Climate());
+		CProvince province = At(state);
+		state.Seed = 12345;
+		long first = CYearAnomaly.Of(state, province, CYearAnomaly.Warmth, 300);
+		Assert.Equal(first, CYearAnomaly.Of(state, province, CYearAnomaly.Warmth, 300));   // the same again, nothing drawn
+		Assert.InRange(first, -1000, 1000);
+		Assert.Equal(0, CYearAnomaly.Of(state, province, CYearAnomaly.Warmth, 0));          // no cells, no anomaly
+		// A cell's figure differs between years, streams and seeds, and is the mean of three draws.
+		long[] years = Enumerable.Range(1936, 15).Select(y => CYearAnomaly.Draw(12345, CYearAnomaly.Warmth, 1, 1, y)).ToArray();
+		Assert.True(years.Distinct().Count() > 10);
+		Assert.All(years, v => Assert.InRange(v, -1000, 1000));
+		Assert.NotEqual(CYearAnomaly.Draw(12345, CYearAnomaly.Warmth, 1, 1, 1940), CYearAnomaly.Draw(12345, CYearAnomaly.Wetness, 1, 1, 1940));
+		Assert.NotEqual(CYearAnomaly.Draw(12345, CYearAnomaly.Warmth, 1, 1, 1940), CYearAnomaly.Draw(54321, CYearAnomaly.Warmth, 1, 1, 1940));
+
+		// The target moves by the warmth times the anomaly.
+		long without = CProvinceWeather.BaseTemperature(state, province);
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearWarmth, CFixedPoint.FromInt(4));
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearCell, CFixedPoint.FromInt(300));
+		long with = CProvinceWeather.BaseTemperature(state, province);
+		Assert.Equal(without + 4 * first, with);
 	}
 
 	[Fact]

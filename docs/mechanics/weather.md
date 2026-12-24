@@ -202,6 +202,21 @@ than its mountains - the Pyrenees, the Anatolian plateau, Japan's - its land doe
 its temperatures are those of the whole province, blended with its neighbours'. No define, or nought for the
 last two, keeps the original's.
 
+**Years that differ** [defines: `OPENHOI_YEAR_WARMTH`, `OPENHOI_YEAR_WETNESS` and `OPENHOI_YEAR_CELL`, `weather`; an
+enhanced game alone]: the map is cut into cells of the third's size in pixels, and for each cell, each 1 January and
+each of two streams a figure between -1 and 1 is drawn - the mean of three even draws, so the middle is likelier -
+out of a hash of the game's seed, the stream, the cell and the year (`CYearAnomaly`). A province's figure that hour is
+blended between the four cells' corners about it, the map wrapping east to west, and between this year's draw and the
+next's along the day of the year. The warmth stream times the first define is added to the day's target of every
+province of the climates; the wetness stream times the second to their land's humidity figure, where the climate gives
+one. Nothing is drawn from the game's generator and nothing is saved: the seed is in the save already, so a loaded
+game, a replay and a machine following another's have the same years. Without it every year is its climates' mean
+year: Europe's January frozen in 58% of its hours every year within a third of a point, against a real spread of 13.
+Measured over BlackICE's map at 4, 0.8 and 600, fifteen years from 1936: the year-to-year spread of January cloud is
+5.4 points over Europe against a real 5.2, of North America's January rain 2.8 against 3.0, of East Asia's frozen
+ground 3.7 against 4.1, and of Europe's 4.3 against the four real winters' 12.8, of which 1941 is most. Nought, or no
+define, for the first two keeps every year alike.
+
 **Fronts that dry over land** [defines: `OPENHOI_FRONT_LAND_HUMIDITY`, `weather`; an enhanced game alone]: a front
 stepping into a land province hands it this share of the humidity it would have handed it (section 3), in the place
 of the original's all of it; what it keeps for itself, and what it hands the sea, are untouched. Under the original's

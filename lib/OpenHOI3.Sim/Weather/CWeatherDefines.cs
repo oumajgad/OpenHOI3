@@ -8,14 +8,16 @@ namespace OpenHOI3.Sim.Weather;
 /// warmth its land's humidity gathers by, which the original has at nought, and the mud its land dries by for each
 /// degree of warmth, which the original does not, and the temperature its frozen land gathers thaw mud above, which
 /// the original has at -5 or warmer, the most mud an hour of rain makes and the mud its cool ground dries by, and its frost: the temperature it thaws
-/// above, the frost lost for each degree over it, the frost dry cold gains for each degree under nought.
+/// above, the frost lost for each degree over it, the frost dry cold gains for each degree under nought; and how far its years
+/// stray from the climates' means, in warmth and wetness, and over cells how large.
 /// </summary>
 public readonly record struct CWeatherDefines(
 	long PressureMin, long PressureMax, long PressureDefault, long PressureStep, long MinHumidity, long MaxHumidity,
 	long HourlyFrozenIncrease, long HourlyThaw, long TemperatureChangeSpeed, long CloudTemperatureDrop,
 	long SnowLimit, long SnowStormLimit, long RainLimit, long StormLimit, long CloudLimit, long PartialCloudLimit,
 	long ClimateCatchUp = 0, long LandRainBar = 0, long LandLeastWarmth = 0, long MudDryingPerDegree = 0, long? ThawMudAbove = null, long MudRainGainCap = 0, long MudDryingCool = 0,
-	long? ThawAbove = null, long ThawPerDegree = 0, long DryFrostPerDegree = 0)
+	long? ThawAbove = null, long ThawPerDegree = 0, long DryFrostPerDegree = 0,
+	long YearWarmth = 0, long YearWetness = 0, long YearCell = 0)
 {
 	public static CWeatherDefines Of(CGameState state)
 	{
@@ -37,6 +39,9 @@ public readonly record struct CWeatherDefines(
 			state.Rules.Enhanced && defines.Has(CProvinceWeather.Section, CProvinceWeather.ThawAbove)
 				? Get(CProvinceWeather.ThawAbove) : null,
 			state.Rules.Enhanced ? Get(CProvinceWeather.ThawPerDegree) : 0,
-			state.Rules.Enhanced ? Get(CProvinceWeather.DryFrostPerDegree) : 0);
+			state.Rules.Enhanced ? Get(CProvinceWeather.DryFrostPerDegree) : 0,
+			state.Rules.Enhanced ? Get(CProvinceWeather.YearWarmth) : 0,
+			state.Rules.Enhanced ? Get(CProvinceWeather.YearWetness) : 0,
+			state.Rules.Enhanced ? Get(CProvinceWeather.YearCell) : 0);
 	}
 }
