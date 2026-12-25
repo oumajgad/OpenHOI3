@@ -125,7 +125,17 @@ that half is drawn between summer and winter as before, and in the south without
 Without them a season between is the mean of the two, and Russia's spring and autumn, whose real rain falls in an
 eighth of their hours against a sixth in summer and winter, rained in a third; and the Amazon's April, as wet as its
 January in truth, was half way to its dry July. Spring or autumn with neither a summer and winter nor the year's figure
-is reported and left out (`CClimateFigure`):
+is reported and left out. A figure may also be given for the middle of any month by the month's first three letters -
+`may_humidity = 0.1` - and where one is, the year is drawn straight, day by day, from the middle of each month that
+has a figure to the next, round the year, January's taking the winter's figure, April's the spring's, July's the
+summer's and October's the autumn's where the month gives none, and the curve is not used for that figure. In the south
+under `southern_seasons` the months are the north's, its year half a year on: its July's figure is a southern
+January's. Months alone stand where January and July are among them; otherwise they go with the year's figure or a
+summer and winter, as spring and autumn do. Without them every month between the four is wherever the curve puts it:
+BlackICE's Australia, fitted in January, April, July and October, rained in 28% of March's hours against a real 16 and
+in 21% of November's against 8; nudged month by month it is at 21 and 13, its land's rain over the year 2.1 points from
+the record in place of 2.6, though its sky is some ten points clearer than the record from April to December, as dry
+air under this rain bar cannot be both cloudy and rainless (`CClimateFigure`):
 
 - `humidity`, on land: how fast the province gathers humidity of its own, in section 2's step 2 in the place of its
   terrain's `humidity` - `cap = humidity x 5`. Most terrains have none, so in the original land gathers humidity only
@@ -170,7 +180,7 @@ group the map by temperature, and `climate.bmp`'s 256 palette places bound them;
 rain without a place of the palette. A province that is not on the map, has no climate of the mod's or is in a region
 already is reported and passed over; the first region keeps it. BlackICE's regions are the land provinces of each
 climate in Russia, Britain, France, Iberia, Siberia, northern Australia, East Africa and Madagascar, the Pacific
-Northwest, northern Canada and West Africa, whose rain differed from the rest of their climates': Russia had rain in a
+Northwest, northern Canada, West Africa and India, whose rain differed from the rest of their climates': Russia had rain in a
 third of its spring and autumn hours against an eighth in truth, and western Europe in a twentieth of them against a
 fifth, because one figure was a compromise between them and the climate's provinces elsewhere. Its `_snow` regions
 give the Cascades and the Oregon plateau colder winters than their climates' means - provinces under snow or frozen
@@ -183,6 +193,16 @@ dry and rains `2 x (cloud - bar)` above it. Nought, or no define, keeps the orig
 `sea_rain_bar` [mod: `map/openhoi_climates.txt`], by season as its other figures are, takes the define's place for its
 sea zones: a cold sea's sky stays overcast for days without raining, as a warm one's does not - BlackICE's Arctic and
 North Pacific rained in a third of January's hours under one bar for every sea, against a twentieth in truth.
+
+**Cold air lets less fall** [defines: `OPENHOI_COLD_PRECIPITATION_HALF`, `weather`; an enhanced game alone]: below
+nought, step 4's `2 x (cloud - bar)` is halved for each whole step of the define's degrees under nought, and between
+two halvings drawn along the straight line from one to the next - at 10, a half at -10, a quarter at -20. Less falls,
+so less of the cloud is burnt off by it, the sky stays overcast longer, and an hour's fall more often stays under the
+pictures' snow limit and section 2's frost and mud bars. Air at -20 holds about a quarter of the water it holds at
+nought, and the original lets the same cloud fall alike at any temperature: Siberia's January snowed in 18% of its
+hours against a real 6 at the driest figures its climates could give and keep their cloud. Nought, or no define,
+keeps the original's (`CProvinceWeather.ColdShare`). BlackICE's 7 brought Siberia's January snow to 7% of its hours
+and northern Canada's January cloud from 52 to 75, against a real 6 and 71, western Europe's winter unchanged.
 
 **The cloud land holds away from a front** [defines: `OPENHOI_LAND_RAIN_BAR`, `weather`; an enhanced game alone]: the
 bar of step 4 on land with no front over it, in the place of the original's nought. Under the original's, any cloud
@@ -268,12 +288,31 @@ second define times the wetness stream - a share of itself, so that a dry climat
 a figure added outright did: BlackICE's western Europe, at 0.1 in winter, ran as a desert in half its years at 0.8. Nothing is drawn from the game's generator and nothing is saved: the seed is in the save already, so a loaded
 game, a replay and a machine following another's have the same years. Without it every year is its climates' mean
 year: Europe's January frozen in 58% of its hours every year within a third of a point, against a real spread of 13.
-Measured over BlackICE's map at 4, a share of 0.5 and 600, fifteen years from 1936: the year-to-year spread of January
-cloud is 0.8 points over Europe against a real 5.2, of North America's January rain 1.2 against 3.0, of France's 3.2,
-of East Asia's frozen ground 3.7 against 4.1, and of Europe's 2.7 against the four real winters' 12.8, of which 1941 is
-most. The share keeps a dry climate's years apart less than the figure added outright did, which is why the spreads
-fell. Nought, or no
+Measured over BlackICE's map at 4, a share of 0.5 and 600, fifteen years from 1936, with no spells: the year-to-year
+spread of January cloud is 1.4 points over Europe against a real 5.2, of North America's January rain 1.0 against 3.0,
+of France's 2.9, of East Asia's frozen ground 3.7 against 4.1, and of Europe's 2.7 against the four real winters'
+12.8, of which 1941 is most. The share keeps a dry climate's years apart less than the figure added outright did, which
+is why the spreads fell; the spells below bring them up. Nought, or no
 define, for the first two keeps every year alike.
+
+**Spells, and what wetness moves** [defines: `OPENHOI_SPELL_WARMTH`, `OPENHOI_SPELL_WETNESS`, `OPENHOI_SPELL_DAYS` and
+`OPENHOI_WETNESS_CLOUD`, `weather`; an enhanced game alone]: two more streams are drawn over the same cells as the
+year's, but for each period of the third define's days counted from the start of the calendar in place of each year,
+and blended between one period's draw and the next's along the days of the period. The spell's warmth times the first
+define is added to the target beside the year's; the spell's wetness times the second is added to the year's wetness
+share, and the sum is what moves the land's humidity figure. That share also moves two things the year's wetness alone
+did not: the share of a front's moisture a land province of the climates is handed (section 3, and *Fronts that dry
+over land* below) grows by the share of itself, never below nought; and the climate's precipitation figure, the bar
+cloud has to clear over land, falls by the fourth define times the share, so that a wet spell clouds over sooner and a
+dry one stays clear. Like the year's, nothing is saved: the draws come from the seed. Nought, or no define, adds none.
+Measured over BlackICE's map with the year's 6 degrees and a share of 0.5, spells of 5 degrees and 0.6 every 42 days,
+and 8 for the cloud, fifteen years from 1936 against ERA5's 1940-1950, in boxes of ten degrees over the land in
+January, April, July and October: the spread of a month's rain hours from year to year is 0.70 of the real (0.38 with
+the year's alone), of its cloud 0.72 (0.30), and the long-run means move by under half a point. Europe's January
+cloud spreads 3.1 points against 5.2, North America's January rain 2.7 against 3.0. Western Europe still moves about
+half as much as it did, and India, South-East Asia and Australia up to twice as much. 20 for the cloud brought the
+boxes to the real spread, but a wet year tipped Russia's overcast January into snow at once - 37% of its hours in one
+year against a mean of 13 - which 8 does not.
 
 **Fronts that dry over land** [defines: `OPENHOI_FRONT_LAND_HUMIDITY`, `weather`; an enhanced game alone]: a front
 stepping into a land province hands it this share of the humidity it would have handed it (section 3), in the place

@@ -133,6 +133,16 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
+	public void What_falls_halves_for_each_step_of_the_define_under_nought()
+	{
+		Assert.Equal(800, CProvinceWeather.ColdShare(800, 0, 10000));
+		Assert.Equal(400, CProvinceWeather.ColdShare(800, 10000, 10000));
+		Assert.Equal(100, CProvinceWeather.ColdShare(800, 30000, 10000));
+		Assert.Equal(600, CProvinceWeather.ColdShare(800, 5000, 10000));    // half way to the first halving
+		Assert.Equal(0, CProvinceWeather.ColdShare(800, 400000, 10000));
+	}
+
+	[Fact]
 	public void A_climate_s_sea_rain_bar_takes_the_place_of_the_define()
 	{
 		CGameState state = World(Climate(seaPrecipitation: new CClimateFigure(45000, 45000)) with { SeaRainBar = new CClimateFigure(700, 700) });
@@ -450,6 +460,61 @@ public class ClimateWeatherTests
 		// A desert's figure keeps its sign however wet the year: a share of -0.1 stays below nought.
 		Assert.True(Gathered(-100, "0.5") <= 0);
 		Assert.Equal(5250, Gathered(300, "0"));
+	}
+
+	[Fact]
+	public void A_spell_is_drawn_for_each_period_of_its_days_and_adds_to_the_year()
+	{
+		CGameState state = World(Climate());
+		state.Seed = 12345;
+		CProvince province = At(state);
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearCell, CFixedPoint.FromInt(300));
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearWarmth, CFixedPoint.FromInt(2));
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.SpellWarmth, CFixedPoint.FromInt(3));
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.SpellDays, CFixedPoint.FromInt(42));
+		long year = CYearAnomaly.Of(state, province, CYearAnomaly.Warmth, 300);
+		long spell = CYearAnomaly.Of(state, province, CYearAnomaly.SpellWarmth, 300, 42);
+		Assert.Equal(2 * year + 3 * spell, CProvinceWeather.Warmth(state, province, CWeatherDefines.Of(state)));
+		// Each period's draw is its own: the spell moves within a year.
+		long[] periods = Enumerable.Range(0, 9).Select(i => CYearAnomaly.Draw(12345, CYearAnomaly.SpellWarmth, 1, 1, 1000 + i)).ToArray();
+		Assert.True(periods.Distinct().Count() > 5);
+		// Not enhanced, nothing.
+		CGameState plain = World(Climate(), enhanced: false);
+		plain.Defines.Set(CProvinceWeather.Section, CProvinceWeather.SpellWarmth, CFixedPoint.FromInt(3));
+		Assert.Equal(0, CProvinceWeather.Warmth(plain, At(plain), CWeatherDefines.Of(plain)));
+	}
+
+	[Fact]
+	public void Wetness_lowers_the_land_s_bar_for_cloud_by_the_define()
+	{
+		long Cloud(int wetnessCloud, out long wet)
+		{
+			CGameState state = World(Climate(precipitation: new CClimateFigure(0, 0)));
+			state.Seed = 12345;
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearCell, CFixedPoint.FromInt(300));
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearWetness, CFixedPoint.Parse("0.5"));
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.WetnessCloud, CFixedPoint.FromInt(wetnessCloud));
+			CProvince province = At(state);
+			wet = CProvinceWeather.Wetness(state, province, CWeatherDefines.Of(state));
+			// Land at nought degrees, its humidity half way from the bar of 20 to where the wet year's bar stands.
+			province.Weather.Temperature = CFixedPoint.Zero;
+			province.Weather.Humidity = new CFixedPoint(20000 - 40 * wet / 2);
+			province.Weather.CloudCoverage = CFixedPoint.Parse("0.1");
+			CProvinceWeather.Update(state, province);
+			return province.Weather.CloudCoverage.Raw;
+		}
+
+		long without = Cloud(0, out long wet);
+		long with = Cloud(40, out _);
+		Assert.NotEqual(0, wet);
+		Assert.Equal(500 * new System.Func<long>(() =>
+		{
+			CGameState s = World(Climate());
+			s.Seed = 12345;
+			return CYearAnomaly.Of(s, At(s), CYearAnomaly.Wetness, 300);
+		})() / 1000, wet);
+		// A wet year gathers cloud where the bar alone would not; a dry one thins it where the bar alone would gather.
+		Assert.True(wet > 0 ? with > without : with < without);
 	}
 
 	[Fact]

@@ -226,15 +226,15 @@ public static class CWeatherFronts
 			? Math.Clamp(state.Defines[Section, FrontLandHumidity].Raw, 0, One) : One;
 		long? aridShare = state.Rules.Enhanced && state.Defines.Has(Section, FrontAridHumidity)
 			? Math.Clamp(state.Defines[Section, FrontAridHumidity].Raw, 0, One) : null;
+		CWeatherDefines weatherDefines = CWeatherDefines.Of(state);
 		long ShareOf(CProvince province)
 		{
 			CClimateSeason? climate = CProvinceWeather.ClimateOf(state, province);
-			if (climate?.FrontHumidity is { } own)
-			{
-				return Math.Clamp(own.At(state, province), 0, One);
-			}
-			return aridShare is { } arid && climate?.Humidity is { } humidity && humidity.At(state, province) < 0
-				? arid : landShare;
+			long share = climate?.FrontHumidity is { } own
+				? Math.Clamp(own.At(state, province), 0, One)
+				: aridShare is { } arid && climate?.Humidity is { } humidity && humidity.At(state, province) < 0 ? arid : landShare;
+			// An enhanced game's wet year or spell hands its land more of a front's moisture, a dry one less.
+			return climate is null ? share : Math.Max(share + share * CProvinceWeather.Wetness(state, province, weatherDefines) / One, 0);
 		}
 		long WindShareOf(CProvince province) =>
 			CProvinceWeather.ClimateOf(state, province)?.FrontWind is { } share

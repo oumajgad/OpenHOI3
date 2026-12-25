@@ -9,20 +9,22 @@ namespace OpenHOI3.Sim.Weather;
 /// about a province and between the year's draw and the next, so that a hard or a mild year covers a region and comes
 /// and goes over months. It is worked out from the game's seed, the date and the map alone, so it needs nothing in the
 /// save and draws nothing from the game's generator: a loaded game, a replay and a machine following another's have the
-/// same. Each stream - warmth, wetness - is drawn apart.
+/// same. Each stream - warmth, wetness, and the spells' warmth and wetness - is drawn apart. A spell's streams are drawn
+/// for each period of so many days from the start of the calendar in place of each year, so that a hard month may come
+/// in a mild year.
 /// </summary>
 public static class CYearAnomaly
 {
 	/// <summary>Streams of figures, each drawn apart.</summary>
-	public const int Warmth = 1, Wetness = 2;
+	public const int Warmth = 1, Wetness = 2, SpellWarmth = 3, SpellWetness = 4;
 
 	private const long One = CFixedPoint.Scale;
 
 	/// <summary>
 	/// The figure, in thousandths from -1000 to 1000, at a province this hour; nought where <paramref name="cell"/> is
-	/// not above nought.
+	/// not above nought. Drawn for each year, or for each period of <paramref name="days"/> days where that is given.
 	/// </summary>
-	public static long Of(CGameState state, CProvince province, int stream, long cell)
+	public static long Of(CGameState state, CProvince province, int stream, long cell, int days = 0)
 	{
 		if (cell <= 0)
 		{
@@ -37,8 +39,9 @@ public static class CYearAnomaly
 		int x0 = (int)(x / One), y0 = (int)(y / One);
 		long fx = x - x0 * One, fy = y - y0 * One;
 		int dayNumber = state.Date.DayNumber;
-		int year = Math.DivRem(dayNumber, CDate.DaysPerYear, out int dayOfYear);
-		long ft = dayOfYear * One / CDate.DaysPerYear;
+		int period = days > 0 ? days : CDate.DaysPerYear;
+		int year = Math.DivRem(dayNumber, period, out int dayOfYear);
+		long ft = dayOfYear * One / period;
 
 		long At(int t)
 		{

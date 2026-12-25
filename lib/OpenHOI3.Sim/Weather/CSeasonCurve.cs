@@ -75,6 +75,22 @@ public static class CSeasonCurve
 		return IsWarming(day) == north;
 	}
 
+	/// <summary>
+	/// The province's day in its year, counted from nought in the north's calendar: the day itself in the north; in the
+	/// south under <c>southern_seasons</c> the day half a year on - from its coldest to the north's - so that its 15 July
+	/// is the north's 15 January; none in the south without the choice, whose year stays in its middle.
+	/// </summary>
+	public static int? DayOfItsYear(CGameState state, CProvince province)
+	{
+		int day = state.Date.DayNumber % CDate.DaysPerYear;
+		bool southernSeasons = state.Rules.Chooses(Rules.EChoice.SouthernSeasons);
+		if (southernSeasons ? IsNorthOfEquator(state, province) : province.IsNorthern)
+		{
+			return day;
+		}
+		return southernSeasons ? (day + Warmest - Coldest) % CDate.DaysPerYear : null;
+	}
+
 	/// <summary>Whether a day of the year, counted from nought, is in the north's warming half: from 15 January to 15 July.</summary>
 	public static bool IsWarming(int dayOfYear)
 	{

@@ -2469,11 +2469,15 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   `OPENHOI_FRONT_ARID_HUMIDITY`, with the dry lands' climates fitted for their rain over their cloud, brings them
   near the record; the land's mean cloud is about five points under it, and Tibet is muddy some 24 weeks a year.
   **What the world scan still finds off**, after the equator, the weather regions, the sea's cloud and rain bars,
-  `stuck_fronts`, the spring and autumn figures and `front_humidity` (fifteen years from 1936, against the real):
-  Siberia's winter snow falls in 18% of January's hours against 6, and northern Canada's cloud is about 50 against
-  62 to 71 - in cold air the game's cloud and snow rise and fall together, where the real sky stays overcast without
-  snowing; northern Australia's dry season rains in 16 to 20% of hours against 7 or 8, and Mozambique's October in 13
-  against 5; the Pacific Northwest's ground is frozen in 76% of January against 85.
+  `stuck_fronts`, the spring and autumn figures, `front_humidity` and `OPENHOI_COLD_PRECIPITATION_HALF` (fifteen years
+  from 1936, against the real): northern Australia's dry season rains in 10 to 14% of hours against 7 or 8, and
+  Mozambique's October in 13 against 5; northern Canada's July cloud is 51 against 62; the Pacific Northwest's ground
+  is frozen in 76% of January against 85; Siberia's winter sky is overcast in about nine hours of ten against eight. Over all twelve months, with the
+  months nudged where they were off (`jan_` to `dec_`), 29 of 360 region-month figures are off by more than 5 points or a
+  quarter: the oceans rain in about 29% of their spring and autumn hours against 21; Australia's and India's dry-season
+  skies are some ten points clearer than the record now that their rain is near it; Western Europe's March and December
+  rain 22 and 24 against 15 and 18. The year-to-year swing of rain and cloud is about 0.7 of the real, Western Europe's
+  half, India's and Australia's up to twice.
 - ~~**A player's game climbed to 40 GB of memory, also while paused, and nothing here shows it**~~ - found from his
   memory reports and his save, and mended (`performance.md`, section 33): the battle plans on his map, each frame
   adding entries to the map surface's table of the engine's names that were never found again. Left of it: the memory

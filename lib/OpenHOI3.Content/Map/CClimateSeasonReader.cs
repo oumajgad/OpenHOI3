@@ -32,8 +32,10 @@ namespace OpenHOI3.Content.Map;
 /// <c>sea_rain_bar</c>, the cloud its sea zones hold before it rains; <c>front_wind</c>, the share of a front's wind its
 /// provinces take; and <c>front_humidity</c>, the share of a front's moisture its land takes. Any of them may add a
 /// mid-spring and a mid-autumn figure, <c>spring_humidity = 0.1 autumn_humidity = 0.2</c>, which the year is drawn
-/// through half way between its summer and its winter. One given both ways, by one season only, or by spring and autumn
-/// alone, is reported and left out; the climate is kept.
+/// through half way between its summer and its winter, and a figure for the middle of any month, <c>may_humidity =
+/// 0.1</c>, by the months' first three letters, which the year is then drawn through straight from month to month. One
+/// given both ways, by one season only, or by spring and autumn or months alone - but for months that give January and
+/// July, which stand for winter and summer - is reported and left out; the climate is kept.
 /// </summary>
 public static class CClimateSeasonReader
 {
@@ -50,8 +52,12 @@ public static class CClimateSeasonReader
 	/// <summary>The seasons a weather figure may be given by, beside the year's.</summary>
 	private static readonly string[] WeatherSeasons = { "summer_", "winter_", "spring_", "autumn_" };
 
+	/// <summary>The months a weather figure may be given by, January first.</summary>
+	internal static readonly string[] Months = { "jan_", "feb_", "mar_", "apr_", "may_", "jun_", "jul_", "aug_", "sep_", "oct_", "nov_", "dec_" };
+
 	internal static bool IsWeatherKey(string key) => Array.Exists(WeatherKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase)
-		|| Array.Exists(WeatherSeasons, season => (season + name).Equals(key, StringComparison.OrdinalIgnoreCase)));
+		|| Array.Exists(WeatherSeasons, season => (season + name).Equals(key, StringComparison.OrdinalIgnoreCase))
+		|| Array.Exists(Months, month => (month + name).Equals(key, StringComparison.OrdinalIgnoreCase)));
 
 	/// <summary>Whether a key is one of a season's temperatures.</summary>
 	internal static bool IsTemperatureKey(string key) => Array.Exists(FigureKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase));
@@ -129,7 +135,7 @@ public static class CClimateSeasonReader
 				else
 				{
 					warn(CDiagnostics.Located(file, figure.Line, $"{entry.Key}: '{key}' is not read; a climate has {IndexKey}, "
-						+ $"{string.Join(", ", FigureKeys)} and, for the year or by summer_ and winter_ with spring_ and autumn_, {string.Join(", ", WeatherKeys)}"));
+						+ $"{string.Join(", ", FigureKeys)} and, for the year or by summer_ and winter_ with spring_, autumn_ and the months jan_ to dec_, {string.Join(", ", WeatherKeys)}"));
 				}
 			}
 			if (bad)
@@ -172,21 +178,33 @@ public static class CClimateSeasonReader
 		bool hasWinter = figures.TryGetValue("winter_" + name, out CFixedPoint winter);
 		long? spring = figures.TryGetValue("spring_" + name, out CFixedPoint springFigure) ? springFigure.Raw : null;
 		long? autumn = figures.TryGetValue("autumn_" + name, out CFixedPoint autumnFigure) ? autumnFigure.Raw : null;
-		if (!year && !hasSummer && !hasWinter && spring is null && autumn is null)
+		long?[] months = new long?[12];
+		for (int k = 0; k < 12; k++)
+		{
+			months[k] = figures.TryGetValue(Months[k] + name, out CFixedPoint monthFigure) ? monthFigure.Raw : null;
+		}
+		bool anyMonth = Array.Exists(months, month => month is not null);
+		long?[]? byMonth = anyMonth ? months : null;
+		if (!year && !hasSummer && !hasWinter && spring is null && autumn is null && !anyMonth)
 		{
 			return null;
 		}
 		if (year && !hasSummer && !hasWinter)
 		{
-			return new CClimateFigure(both.Raw, both.Raw, spring, autumn);
+			return new CClimateFigure(both.Raw, both.Raw, spring, autumn, byMonth);
 		}
 		if (!year && hasSummer && hasWinter)
 		{
-			return new CClimateFigure(summer.Raw, winter.Raw, spring, autumn);
+			return new CClimateFigure(summer.Raw, winter.Raw, spring, autumn, byMonth);
+		}
+		// Months alone stand for themselves where January's and July's are among them.
+		if (!year && !hasSummer && !hasWinter && months[0] is { } january && months[6] is { } july)
+		{
+			return new CClimateFigure(july, january, spring, autumn, byMonth);
 		}
 		if (!year && !hasSummer && !hasWinter)
 		{
-			warn(CDiagnostics.Located(file, entry.Line, $"{entry.Key}: spring_{name} and autumn_{name} go with {name} = .. or summer_{name} and winter_{name}; they are left out"));
+			warn(CDiagnostics.Located(file, entry.Line, $"{entry.Key}: spring_{name}, autumn_{name} and a month's {name} go with {name} = .., summer_{name} and winter_{name}, or jan_{name} and jul_{name}; they are left out"));
 			return null;
 		}
 		warn(CDiagnostics.Located(file, entry.Line, $"{entry.Key}: a climate gives {name} = .. or both summer_{name} and winter_{name}; it is left out"));

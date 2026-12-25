@@ -106,6 +106,31 @@ public static class CProvinceWeather
 	/// <inheritdoc cref="YearWarmth"/>
 	public const string YearCell = "OPENHOI_YEAR_CELL";
 
+	/// <summary>
+	/// An enhanced game's spells (<see cref="CYearAnomaly"/>): as the year's warmth and wetness, drawn again every so
+	/// many days of the third define over the same cells, so that a month may be harder or wetter than its year
+	/// (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or no define, for the first two adds none.
+	/// </summary>
+	public const string SpellWarmth = "OPENHOI_SPELL_WARMTH";
+
+	/// <inheritdoc cref="SpellWarmth"/>
+	public const string SpellWetness = "OPENHOI_SPELL_WETNESS";
+
+	/// <inheritdoc cref="SpellWarmth"/>
+	public const string SpellDays = "OPENHOI_SPELL_DAYS";
+
+	/// <summary>
+	/// An enhanced game's: how far a wet year or spell lowers its land's bar for cloud, in the climate's precipitation
+	/// figure, at a wetness of a whole share (<c>docs/mechanics/weather.md</c>, section 1a).
+	/// </summary>
+	public const string WetnessCloud = "OPENHOI_WETNESS_CLOUD";
+
+	/// <summary>
+	/// An enhanced game's: the degrees under nought over which what falls halves, so that cold air, which holds little
+	/// water, keeps an overcast sky with light snow or none (<c>docs/mechanics/weather.md</c>, section 1a).
+	/// </summary>
+	public const string ColdPrecipitationHalf = "OPENHOI_COLD_PRECIPITATION_HALF";
+
 	/// <summary>An enhanced game's cloud a sea zone holds before it rains, in the place of the original's half.</summary>
 	public const string SeaRainBar = "OPENHOI_SEA_RAIN_BAR";
 
@@ -138,24 +163,30 @@ public static class CProvinceWeather
 		{
 			long cold = CSeasonCurve.Cold(state, province);
 			bool? warming = CSeasonCurve.Warming(state, province);
+			int? day = CSeasonCurve.DayOfItsYear(state, province);
 			if (land)
 			{
-				terrainHumidity = climate.Humidity?.At(cold, warming) ?? terrainHumidity;
+				terrainHumidity = climate.Humidity?.At(cold, warming, day) ?? terrainHumidity;
 				// An enhanced game's year may be wetter or drier than the climate's mean, by a share of the figure, so that a
 				// dry climate's year never turns to a desert's nor a desert's to a wet one.
-				if (climate.Humidity is not null && defines.YearWetness != 0)
+				long wet = Wetness(state, province, defines);
+				if (climate.Humidity is not null)
 				{
-					terrainHumidity += Math.Abs(terrainHumidity) * defines.YearWetness / One
-						* CYearAnomaly.Of(state, province, CYearAnomaly.Wetness, defines.YearCell / One) / One;
+					terrainHumidity += Math.Abs(terrainHumidity) * wet / One;
 				}
-				terrainPrecipitation = climate.Precipitation?.At(cold, warming) ?? terrainPrecipitation;
+				terrainPrecipitation = climate.Precipitation?.At(cold, warming, day) ?? terrainPrecipitation;
+				// A wet year or spell clouds its land over more readily, a dry one less.
+				if (climate.Precipitation is not null)
+				{
+					terrainPrecipitation += defines.WetnessCloud * wet / One;
+				}
 			}
 			else
 			{
-				terrainPrecipitation = climate.SeaPrecipitation?.At(cold, warming) ?? terrainPrecipitation;
-				seaRainBar = climate.SeaRainBar?.At(cold, warming);
+				terrainPrecipitation = climate.SeaPrecipitation?.At(cold, warming, day) ?? terrainPrecipitation;
+				seaRainBar = climate.SeaRainBar?.At(cold, warming, day);
 			}
-			calm = climate.WindOver(!land)?.At(cold, warming);
+			calm = climate.WindOver(!land)?.At(cold, warming, day);
 		}
 
 		long wind = weather.WindSpeed.Raw;
@@ -211,6 +242,11 @@ public static class CProvinceWeather
 		if (cloud > rainBar)
 		{
 			precipitation = 2000 * (cloud - rainBar) / One;
+			// An enhanced game's cold air lets less fall: half for each step of the define under nought.
+			if (defines.ColdPrecipitationHalf > 0 && temperature < 0)
+			{
+				precipitation = ColdShare(precipitation, -temperature, defines.ColdPrecipitationHalf);
+			}
 		}
 		if (!front)
 		{
@@ -387,9 +423,9 @@ public static class CProvinceWeather
 			// its winter, then the night's fall.
 			target = day;
 			// An enhanced game's year may be warmer or colder than the climate's mean.
-			if (defines.YearWarmth != 0 && HasClimate(state, province))
+			if (HasClimate(state, province))
 			{
-				target += defines.YearWarmth * CYearAnomaly.Of(state, province, CYearAnomaly.Warmth, defines.YearCell / One) / One;
+				target += Warmth(state, province, defines);
 			}
 			if (province.Climate == 5 && target < -3000 && weather.Frozen.Raw >= One)
 			{
@@ -500,6 +536,62 @@ public static class CProvinceWeather
 	/// its weather region's figures in the place of the climate's where <c>map/openhoi_weather_regions.txt</c> gives it
 	/// one; or none.
 	/// </summary>
+	/// <summary>
+	/// An enhanced game's warmth of the province's year and spell, in thousandths of a degree: each stream's figure
+	/// times its define; nought without them.
+	/// </summary>
+	public static long Warmth(CGameState state, CProvince province, CWeatherDefines defines)
+	{
+		long cell = defines.YearCell / One;
+		long warmth = 0;
+		if (defines.YearWarmth != 0)
+		{
+			warmth += defines.YearWarmth * CYearAnomaly.Of(state, province, CYearAnomaly.Warmth, cell) / One;
+		}
+		if (defines.SpellWarmth != 0)
+		{
+			warmth += defines.SpellWarmth * CYearAnomaly.Of(state, province, CYearAnomaly.SpellWarmth, cell, (int)(defines.SpellDays / One)) / One;
+		}
+		return warmth;
+	}
+
+	/// <summary>
+	/// An enhanced game's wetness of the province's year and spell, a share in thousandths by which its land's humidity
+	/// figure and a front's moisture over it move: each stream's figure times its define, within a whole share either
+	/// way; nought without them.
+	/// </summary>
+	public static long Wetness(CGameState state, CProvince province, CWeatherDefines defines)
+	{
+		long cell = defines.YearCell / One;
+		long wet = 0;
+		if (defines.YearWetness != 0)
+		{
+			wet += defines.YearWetness * CYearAnomaly.Of(state, province, CYearAnomaly.Wetness, cell) / One;
+		}
+		if (defines.SpellWetness != 0)
+		{
+			wet += defines.SpellWetness * CYearAnomaly.Of(state, province, CYearAnomaly.SpellWetness, cell, (int)(defines.SpellDays / One)) / One;
+		}
+		// Never more than the whole of the figure either way, so that a climate's humidity never turns across nought.
+		return Math.Clamp(wet, -One, One);
+	}
+
+	/// <summary>
+	/// What falls in air <paramref name="below"/> thousandths of a degree under nought: halved for each whole
+	/// <paramref name="half"/>, and between two halvings drawn along the straight line from one to the next.
+	/// </summary>
+	public static long ColdShare(long precipitation, long below, long half)
+	{
+		long steps = below / half;
+		if (steps >= 30)
+		{
+			return 0;
+		}
+		long whole = precipitation >> (int)steps;
+		long part = below % half;
+		return whole - (whole / 2) * part / half;
+	}
+
 	public static CClimateSeason? ClimateOf(CGameState state, CProvince province)
 	{
 		if (province.Id < state.RegionalClimates.Count && state.RegionalClimates[province.Id] is { } regional && state.Rules.Enhanced)

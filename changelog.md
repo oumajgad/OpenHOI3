@@ -20,6 +20,8 @@ ones for testing and have no section of their own.
 - The enhanced mode can let frozen land snow, blend climate borders, dry mud and fronts, and hold frost.
 - The enhanced mode can make each year's weather differ, region by region.
 - The enhanced mode can give regions their own weather, and climates a spring and autumn.
+- The enhanced mode can add weeks-long cold snaps and wet spells to each year.
+- The enhanced mode lets a climate's weather be given month by month.
 
 ## [1.1.1] - 2026-12-21
 

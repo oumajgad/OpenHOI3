@@ -107,4 +107,34 @@ public class ClimateSeasonReaderTests
 		Assert.Null(climates[2]!.Precipitation);
 		Assert.Single(problems);
 	}
+
+	[Fact]
+	public void A_figure_may_give_months_which_the_year_is_drawn_straight_through()
+	{
+		var problems = new List<string>();
+		IReadOnlyList<CClimateSeason?> climates = CClimateSeasonReader.Read(ClausewitzParser.Parse(
+			"a = { index = 1 summer = 20 winter = 0 summer_humidity = 1 winter_humidity = 0.6 spring_humidity = 0.2 may_humidity = 0.1 }\n"
+			+ "b = { index = 2 summer = 20 winter = 0 jan_precipitation = 10 jul_precipitation = 40 jun_precipitation = 30 }\n"
+			+ "c = { index = 3 summer = 20 winter = 0 may_wind = 5 }\n"), problems.Add);
+
+		CClimateFigure humidity = climates[1]!.Humidity!;
+		Assert.Equal(100, humidity.Months![4]);
+		// The middle of each month that has a figure takes it: May's its own, April's the spring's, July's the summer's.
+		Assert.Equal(100, humidity.At(0, null, CClimateFigure.MiddleOfMonth[4]));
+		Assert.Equal(200, humidity.At(0, null, CClimateFigure.MiddleOfMonth[3]));
+		Assert.Equal(1000, humidity.At(0, null, CClimateFigure.MiddleOfMonth[6]));
+		Assert.Equal(600, humidity.At(0, null, CClimateFigure.MiddleOfMonth[0]));
+		// Between, straight: half way from 15 May to 15 July, 61 days, is 0.1 + 0.9 x 30/61.
+		Assert.Equal(100 + 900 * 30 / 61, humidity.At(0, null, CClimateFigure.MiddleOfMonth[4] + 30));
+		// Round the year: from 15 July, with no autumn, straight on to 15 January.
+		Assert.Equal(1000 - 400 * 100 / 184, humidity.At(0, null, CClimateFigure.MiddleOfMonth[6] + 100));
+		// With no day, the curve as before.
+		Assert.Equal(200, humidity.At(500, true, null));
+		// January and July among the months stand for winter and summer.
+		Assert.Equal(new CClimateFigure(40000, 10000, null, null, climates[2]!.Precipitation!.Months), climates[2]!.Precipitation);
+		Assert.Equal(30000, climates[2]!.Precipitation!.At(0, null, CClimateFigure.MiddleOfMonth[5]));
+		// A month alone, without them, is said and left out.
+		Assert.Null(climates[3]!.WindOver(sea: false));
+		Assert.Single(problems);
+	}
 }

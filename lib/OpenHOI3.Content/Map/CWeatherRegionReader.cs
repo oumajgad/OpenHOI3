@@ -101,7 +101,7 @@ public static class CWeatherRegionReader
 				else
 				{
 					warn(CDiagnostics.Located(file, figure.Line, $"{entry.Key}: '{key}' is not read; a weather region has {ProvincesKey} = {{ .. }} and, "
-						+ "a season's temperatures and, for the year or by summer_ and winter_ with spring_ and autumn_, humidity, precipitation, "
+						+ "a season's temperatures and, for the year or by summer_ and winter_ with spring_, autumn_ and the months jan_ to dec_, humidity, precipitation, "
 						+ "wind, sea_wind, sea_precipitation, sea_rain_bar, front_wind and front_humidity"));
 				}
 			}
