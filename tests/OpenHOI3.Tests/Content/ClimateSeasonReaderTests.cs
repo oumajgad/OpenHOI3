@@ -115,7 +115,7 @@ public class ClimateSeasonReaderTests
 		IReadOnlyList<CClimateSeason?> climates = CClimateSeasonReader.Read(ClausewitzParser.Parse(
 			"a = { index = 1 summer = 20 winter = 0 summer_humidity = 1 winter_humidity = 0.6 spring_humidity = 0.2 may_humidity = 0.1 }\n"
 			+ "b = { index = 2 summer = 20 winter = 0 jan_precipitation = 10 jul_precipitation = 40 jun_precipitation = 30 }\n"
-			+ "c = { index = 3 summer = 20 winter = 0 may_wind = 5 }\n"), problems.Add);
+			+ "c = { index = 3 summer = 20 winter = 0 may_wind = 5 swing = 1.5 }\n"), problems.Add);
 
 		CClimateFigure humidity = climates[1]!.Humidity!;
 		Assert.Equal(100, humidity.Months![4]);
@@ -135,6 +135,7 @@ public class ClimateSeasonReaderTests
 		Assert.Equal(30000, climates[2]!.Precipitation!.At(0, null, CClimateFigure.MiddleOfMonth[5]));
 		// A month alone, without them, is said and left out.
 		Assert.Null(climates[3]!.WindOver(sea: false));
+		Assert.Equal(new CClimateFigure(1500, 1500), climates[3]!.Swing);
 		Assert.Single(problems);
 	}
 }

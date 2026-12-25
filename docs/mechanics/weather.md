@@ -314,6 +314,19 @@ half as much as it did, and India, South-East Asia and Australia up to twice as 
 boxes to the real spread, but a wet year tipped Russia's overcast January into snow at once - 37% of its hours in one
 year against a mean of 13 - which 8 does not.
 
+**A climate's swing** [mod: `map/openhoi_climates.txt` and `map/openhoi_weather_regions.txt`, `swing`; an enhanced
+game alone]: a climate or a region may give `swing = 2.5`, for the year or by season or month as its other figures, and
+the warmth and the wetness its provinces take from the years and spells (both above) are that many times the defines',
+never below nought, the wetness still within a whole share either way. Without it, the defines' alone. The real swing
+from year to year is not the same everywhere - Western Europe's January rain moves by 5 points between years, the
+Amazon's July by under 2 - while the defines are one figure for the map. BlackICE gives the climates and regions lying mostly in
+western Europe 2.5, East Asia 1.4, Russia and Siberia 1.2, southern South America 1.5, Canada 0.85, West Africa 0.7,
+Australia 0.65, and the Amazon and North Africa 0.6; measured over twelve years, the median of each region's spread of
+rain and cloud over the real's, January, April, July and October, came from 0.44 to 0.96 for western Europe and from
+1.5 to 1.1 or 1.2 for Australia, the Amazon and North Africa, every land region now between 0.87 and 1.19. Western
+Europe rains about a point more often over the year for it, a stronger swing letting more fall in its wet years than
+it holds back in its dry ones.
+
 **Fronts that dry over land** [defines: `OPENHOI_FRONT_LAND_HUMIDITY`, `weather`; an enhanced game alone]: a front
 stepping into a land province hands it this share of the humidity it would have handed it (section 3), in the place
 of the original's all of it; what it keeps for itself, and what it hands the sea, are untouched. Under the original's

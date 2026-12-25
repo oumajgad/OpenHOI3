@@ -22,6 +22,7 @@ ones for testing and have no section of their own.
 - The enhanced mode can give regions their own weather, and climates a spring and autumn.
 - The enhanced mode can add weeks-long cold snaps and wet spells to each year.
 - The enhanced mode lets a climate's weather be given month by month.
+- The enhanced mode lets each climate set how much its years differ.
 
 ## [1.1.1] - 2026-12-21
 

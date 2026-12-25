@@ -485,6 +485,30 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
+	public void A_climate_s_swing_scales_its_years_and_spells()
+	{
+		long Of(CClimateFigure? swing, out long wet)
+		{
+			CGameState state = World(Climate() with { Swing = swing });
+			state.Seed = 12345;
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearCell, CFixedPoint.FromInt(300));
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearWarmth, CFixedPoint.FromInt(4));
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearWetness, CFixedPoint.Parse("0.5"));
+			CWeatherDefines defines = CWeatherDefines.Of(state);
+			wet = CProvinceWeather.Wetness(state, At(state), defines);
+			return CProvinceWeather.Warmth(state, At(state), defines);
+		}
+
+		long warmth = Of(null, out long wet);
+		Assert.NotEqual(0, warmth);
+		Assert.InRange(Of(new CClimateFigure(2000, 2000), out long wetTwice), warmth * 2 - 1, warmth * 2 + 1);
+		Assert.Equal(Math.Clamp(wet * 2, -1000, 1000), wetTwice);
+		Assert.InRange(Of(new CClimateFigure(500, 500), out _), warmth / 2 - 1, warmth / 2 + 1);
+		Assert.Equal(0, Of(new CClimateFigure(-1000, -1000), out long none));   // never below nought
+		Assert.Equal(0, none);
+	}
+
+	[Fact]
 	public void Wetness_lowers_the_land_s_bar_for_cloud_by_the_define()
 	{
 		long Cloud(int wetnessCloud, out long wet)

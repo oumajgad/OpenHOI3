@@ -538,7 +538,7 @@ public static class CProvinceWeather
 	/// </summary>
 	/// <summary>
 	/// An enhanced game's warmth of the province's year and spell, in thousandths of a degree: each stream's figure
-	/// times its define; nought without them.
+	/// times its define and the climate's <c>swing</c>; nought without them.
 	/// </summary>
 	public static long Warmth(CGameState state, CProvince province, CWeatherDefines defines)
 	{
@@ -552,13 +552,13 @@ public static class CProvinceWeather
 		{
 			warmth += defines.SpellWarmth * CYearAnomaly.Of(state, province, CYearAnomaly.SpellWarmth, cell, (int)(defines.SpellDays / One)) / One;
 		}
-		return warmth;
+		return warmth * SwingOf(state, province) / One;
 	}
 
 	/// <summary>
 	/// An enhanced game's wetness of the province's year and spell, a share in thousandths by which its land's humidity
-	/// figure and a front's moisture over it move: each stream's figure times its define, within a whole share either
-	/// way; nought without them.
+	/// figure and a front's moisture over it move: each stream's figure times its define and the climate's
+	/// <c>swing</c>, within a whole share either way; nought without them.
 	/// </summary>
 	public static long Wetness(CGameState state, CProvince province, CWeatherDefines defines)
 	{
@@ -573,7 +573,16 @@ public static class CProvinceWeather
 			wet += defines.SpellWetness * CYearAnomaly.Of(state, province, CYearAnomaly.SpellWetness, cell, (int)(defines.SpellDays / One)) / One;
 		}
 		// Never more than the whole of the figure either way, so that a climate's humidity never turns across nought.
-		return Math.Clamp(wet, -One, One);
+		return Math.Clamp(wet * SwingOf(state, province) / One, -One, One);
+	}
+
+	/// <summary>
+	/// How strongly the province's climate or region lets the years and spells move it: its <c>swing</c> that day, never
+	/// below nought; the whole without one.
+	/// </summary>
+	private static long SwingOf(CGameState state, CProvince province)
+	{
+		return ClimateOf(state, province)?.Swing is { } swing ? Math.Max(swing.At(state, province), 0) : One;
 	}
 
 	/// <summary>

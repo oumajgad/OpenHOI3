@@ -30,7 +30,8 @@ namespace OpenHOI3.Content.Map;
 /// the wind it settles back to away from a front, and <c>sea_wind</c> the same for its sea zones where it differs;
 /// <c>sea_precipitation</c>, how readily the air of its sea zones gathers cloud, in the place of their terrain's;
 /// <c>sea_rain_bar</c>, the cloud its sea zones hold before it rains; <c>front_wind</c>, the share of a front's wind its
-/// provinces take; and <c>front_humidity</c>, the share of a front's moisture its land takes. Any of them may add a
+/// provinces take; <c>front_humidity</c>, the share of a front's moisture its land takes; and <c>swing</c>, how strongly
+/// an enhanced game's years and spells move its warmth and wetness, a share of the defines'. Any of them may add a
 /// mid-spring and a mid-autumn figure, <c>spring_humidity = 0.1 autumn_humidity = 0.2</c>, which the year is drawn
 /// through half way between its summer and its winter, and a figure for the middle of any month, <c>may_humidity =
 /// 0.1</c>, by the months' first three letters, which the year is then drawn through straight from month to month. One
@@ -47,7 +48,7 @@ public static class CClimateSeasonReader
 	private static readonly string[] FigureKeys = { "summer", "summer_day", "summer_night", "winter", "winter_day", "winter_night" };
 
 	/// <summary>The figures of a climate's weather, each for the year or by <c>summer_</c> and <c>winter_</c>.</summary>
-	private static readonly string[] WeatherKeys = { "humidity", "precipitation", "wind", "sea_wind", "sea_precipitation", "front_wind", "front_humidity", "sea_rain_bar" };
+	private static readonly string[] WeatherKeys = { "humidity", "precipitation", "wind", "sea_wind", "sea_precipitation", "front_wind", "front_humidity", "sea_rain_bar", "swing" };
 
 	/// <summary>The seasons a weather figure may be given by, beside the year's.</summary>
 	private static readonly string[] WeatherSeasons = { "summer_", "winter_", "spring_", "autumn_" };
@@ -161,7 +162,8 @@ public static class CClimateSeasonReader
 				Weather(entry, "humidity", figures, file, warn), Weather(entry, "precipitation", figures, file, warn),
 				Weather(entry, "wind", figures, file, warn), Weather(entry, "sea_wind", figures, file, warn),
 				Weather(entry, "sea_precipitation", figures, file, warn), Weather(entry, "front_wind", figures, file, warn),
-				Weather(entry, "front_humidity", figures, file, warn), Weather(entry, "sea_rain_bar", figures, file, warn));
+				Weather(entry, "front_humidity", figures, file, warn), Weather(entry, "sea_rain_bar", figures, file, warn),
+				Weather(entry, "swing", figures, file, warn));
 		}
 		return climates;
 	}
