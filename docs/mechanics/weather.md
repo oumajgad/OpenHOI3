@@ -528,7 +528,11 @@ place: `custommapmodes.md`, section 9.
 then, under a front, `WEATHER_FRONT` "This low pressure zone is moving §Y$DIR$§W." with its heading as a compass point
 (`DIR_WEST` to 63, `DIR_NORTHWEST` to 188, ... `DIR_SOUTHWEST` to 938, west again over it), and **straight after it with
 no break** the picture's word (`WEATHER_RAIN` "Rain", `WEATHER_CLEAR_SKY` "Clear Sky", ...); then the tooltip's usual
-tail.
+tail. The two figures are kept apart in the game, so the original shows ground both 100% muddy and frozen, from autumn's
+mud frozen over between -5 and 0 degrees and spring's thaw gathering mud faster than it loses frost, though its mud
+counts for nothing then. **An enhanced game shows no mud** - 0.00% in the tooltip and no shade in the mud map mode -
+on ground frozen enough that its mud counts for nothing (`OPENHOI_FROZEN_GROUND_AT`, section 1a); what the game holds is
+untouched, and the mud shows again when the frost falls under the define.
 
 **The province view's weather strip** (`provinceview.md`, section 3) now shows the province's own weather.
 

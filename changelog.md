@@ -23,6 +23,7 @@ ones for testing and have no section of their own.
 - The enhanced mode can add weeks-long cold snaps and wet spells to each year.
 - The enhanced mode lets a climate's weather be given month by month.
 - The enhanced mode lets each climate set how much its years differ.
+- The enhanced mode shows no mud on ground frozen hard enough to ignore it.
 
 ## [1.1.1] - 2026-12-21
 

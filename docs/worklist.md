@@ -2477,7 +2477,10 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   quarter: the oceans rain in about 29% of their spring and autumn hours against 21; Australia's and India's dry-season
   skies are some ten points clearer than the record now that their rain is near it; Western Europe's March and December
   rain 22 and 24 against 15 and 18. The year-to-year swing of rain and cloud is about 0.7 of the real, Western Europe's
-  half, India's and Australia's up to twice.
+  half, India's and Australia's up to twice. Against some 6,300 weather stations of 1936 to 1950, with BlackICE's
+  temperature regions, the game's January and July daily highs and lows are within half a degree in Europe, Russia,
+  Siberia, North America, North Africa, Africa and Australia; the Middle East and Central Asia come out 1 to 2 degrees
+  cool, Mexico's July afternoons 1.4, and East Asia's winter about 3, from ten stations.
 - ~~**A player's game climbed to 40 GB of memory, also while paused, and nothing here shows it**~~ - found from his
   memory reports and his save, and mended (`performance.md`, section 33): the battle plans on his map, each frame
   adding entries to the map surface's table of the engine's names that were never found again. Left of it: the memory
