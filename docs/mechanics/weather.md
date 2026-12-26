@@ -193,6 +193,13 @@ dry and rains `2 x (cloud - bar)` above it. Nought, or no define, keeps the orig
 `sea_rain_bar` [mod: `map/openhoi_climates.txt`], by season as its other figures are, takes the define's place for its
 sea zones: a cold sea's sky stays overcast for days without raining, as a warm one's does not - BlackICE's Arctic and
 North Pacific rained in a third of January's hours under one bar for every sea, against a twentieth in truth.
+A climate's or a region's `rain_bar` [mod: `map/openhoi_climates.txt`] does the same for its land away from a front,
+in the place of `OPENHOI_LAND_RAIN_BAR`; under a front the bar stays 0.250. Cloud is held to its range only at the
+end of the hour, so it stands at 1.200 when it rains off a full sky, and a bar of 1 still lets 0.400 fall: a bar
+above 1.2 keeps land dry away from fronts, its sky as overcast as the air makes it. BlackICE's northern India, whose
+moisture comes from passing fronts, rained in 12% of January's hours against a real 4 and was clear where the real was
+a quarter overcast; with a bar of 1.25 from November to May and half the front's moisture, it rains in 5% under 25%
+cloud.
 
 **Cold air lets less fall** [defines: `OPENHOI_COLD_PRECIPITATION_HALF`, `weather`; an enhanced game alone]: below
 nought, step 4's `2 x (cloud - bar)` is halved for each whole step of the define's degrees under nought, and between

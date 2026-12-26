@@ -156,6 +156,19 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
+	public void A_climate_s_rain_bar_takes_the_place_of_the_land_s_define_away_from_a_front()
+	{
+		// No humidity, so the cloud thins from 0.5 to 0.45: over the climate's 0.2 it rains 2 x 0.25, where the define's
+		// 0.4 lets fall 0.1; under a front the bar stays a quarter.
+		CGameState state = World(Climate() with { RainBar = new CClimateFigure(200, 200) });
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.LandRainBar, CFixedPoint.Parse("0.4"));
+		CProvince land = At(state);
+		land.Weather.CloudCoverage = CFixedPoint.Parse("0.5");
+		CProvinceWeather.Update(state, land);
+		Assert.Equal(CFixedPoint.Parse("0.5"), land.Weather.Precipitation);
+	}
+
+	[Fact]
 	public void Away_from_a_front_the_wind_settles_a_quarter_of_the_way_to_the_climate_s()
 	{
 		CGameState calm = World(Climate());

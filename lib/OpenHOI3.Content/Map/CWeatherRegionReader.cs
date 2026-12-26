@@ -102,7 +102,7 @@ public static class CWeatherRegionReader
 				{
 					warn(CDiagnostics.Located(file, figure.Line, $"{entry.Key}: '{key}' is not read; a weather region has {ProvincesKey} = {{ .. }} and, "
 						+ "a season's temperatures and, for the year or by summer_ and winter_ with spring_, autumn_ and the months jan_ to dec_, humidity, precipitation, "
-						+ "wind, sea_wind, sea_precipitation, sea_rain_bar, front_wind, front_humidity and swing"));
+						+ "wind, sea_wind, sea_precipitation, sea_rain_bar, rain_bar, front_wind, front_humidity and swing"));
 				}
 			}
 			CClimateFigure? humidity = CClimateSeasonReader.Weather(entry, "humidity", figures, file, warn);
@@ -114,6 +114,7 @@ public static class CWeatherRegionReader
 			CClimateFigure? frontHumidity = CClimateSeasonReader.Weather(entry, "front_humidity", figures, file, warn);
 			CClimateFigure? seaRainBar = CClimateSeasonReader.Weather(entry, "sea_rain_bar", figures, file, warn);
 			CClimateFigure? swing = CClimateSeasonReader.Weather(entry, "swing", figures, file, warn);
+			CClimateFigure? rainBar = CClimateSeasonReader.Weather(entry, "rain_bar", figures, file, warn);
 			(CFixedPoint Day, CFixedPoint Night)? summer = Temperatures(entry, "summer", CSeasonCurve.SummerNight, figures, file, warn);
 			(CFixedPoint Day, CFixedPoint Night)? winter = Temperatures(entry, "winter", CSeasonCurve.WinterNight, figures, file, warn);
 			foreach (int id in members)
@@ -146,6 +147,7 @@ public static class CWeatherRegionReader
 					FrontHumidity = frontHumidity ?? climate.FrontHumidity,
 					SeaRainBar = seaRainBar ?? climate.SeaRainBar,
 					Swing = swing ?? climate.Swing,
+					RainBar = rainBar ?? climate.RainBar,
 					SummerDay = summer?.Day ?? climate.SummerDay,
 					SummerNight = summer?.Night ?? climate.SummerNight,
 					WinterDay = winter?.Day ?? climate.WinterDay,

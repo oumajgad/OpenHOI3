@@ -34,6 +34,10 @@ namespace OpenHOI3.Sim.Weather;
 /// <param name="SeaRainBar">
 /// The cloud its sea zones hold before it rains, in the place of the define <c>OPENHOI_SEA_RAIN_BAR</c>; none for that.
 /// </param>
+/// <param name="RainBar">
+/// The cloud its land holds away from a front before it rains, in the place of the define <c>OPENHOI_LAND_RAIN_BAR</c>;
+/// none for that.
+/// </param>
 /// <param name="Swing">
 /// How strongly an enhanced game's years and spells move its provinces' warmth and wetness, as a share of the defines'
 /// figures; none for all of them.
@@ -42,7 +46,7 @@ public sealed record CClimateSeason(string Name, int Index, CFixedPoint SummerDa
 	CFixedPoint WinterDay, CFixedPoint WinterNight, CClimateFigure? Humidity = null, CClimateFigure? Precipitation = null,
 	CClimateFigure? Wind = null, CClimateFigure? SeaWind = null, CClimateFigure? SeaPrecipitation = null,
 	CClimateFigure? FrontWind = null, CClimateFigure? FrontHumidity = null,
-	CClimateFigure? SeaRainBar = null, CClimateFigure? Swing = null)
+	CClimateFigure? SeaRainBar = null, CClimateFigure? Swing = null, CClimateFigure? RainBar = null)
 {
 	/// <summary>The wind a province of this climate settles back to away from a front, or none for the original's calm.</summary>
 	public CClimateFigure? WindOver(bool sea) => sea ? SeaWind ?? Wind : Wind;

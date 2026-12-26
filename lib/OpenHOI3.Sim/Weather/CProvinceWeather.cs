@@ -155,11 +155,12 @@ public static class CProvinceWeather
 		long terrainPrecipitation = province.Terrain?.Precipitation.Raw ?? 0;
 		long? calm = null;
 		long? seaRainBar = null;
+		long? landRainBar = null;
 		// An enhanced game's climate may give its land its own humidity and cloud in place of the terrain's, and any
 		// province its own wind in place of the calm (weather.md, section 1a).
 		if (ClimateOf(state, province) is { } climate
 			&& (climate.Humidity is not null || climate.Precipitation is not null || climate.WindOver(!land) is not null
-				|| climate.SeaPrecipitation is not null || climate.SeaRainBar is not null))
+				|| climate.SeaPrecipitation is not null || climate.SeaRainBar is not null || climate.RainBar is not null))
 		{
 			long cold = CSeasonCurve.Cold(state, province);
 			bool? warming = CSeasonCurve.Warming(state, province);
@@ -175,6 +176,7 @@ public static class CProvinceWeather
 					terrainHumidity += Math.Abs(terrainHumidity) * wet / One;
 				}
 				terrainPrecipitation = climate.Precipitation?.At(cold, warming, day) ?? terrainPrecipitation;
+				landRainBar = climate.RainBar?.At(cold, warming, day);
 				// A wet year or spell clouds its land over more readily, a dry one less.
 				if (climate.Precipitation is not null)
 				{
@@ -238,7 +240,7 @@ public static class CProvinceWeather
 
 		// Precipitation.
 		long precipitation = 0;
-		long rainBar = land ? (front ? 250 : defines.LandRainBar) : seaRainBar ?? (defines.SeaRainBar > 0 ? defines.SeaRainBar : 500);
+		long rainBar = land ? (front ? 250 : landRainBar ?? defines.LandRainBar) : seaRainBar ?? (defines.SeaRainBar > 0 ? defines.SeaRainBar : 500);
 		if (cloud > rainBar)
 		{
 			precipitation = 2000 * (cloud - rainBar) / One;
