@@ -437,4 +437,14 @@ public enum EFix
 	/// country whose row is greyed. Display only (docs/mechanics/alerts.md, section 2).
 	/// </summary>
 	InviteAlertPuppets,
+
+	/// <summary>
+	/// A low-pressure zone with its share of fronts alive retires its oldest to bear the next, so that small fronts
+	/// that circle near home for years do not hold the zone back. In the original a front of under four provinces dies
+	/// only far from home, and its wide arc lets it turn back on itself, so on BlackICE's map the Icelandic, Aleutian
+	/// and North Sea zones each keep eight such fronts from their first months on and bear no more: the North Sea's
+	/// fronts cross it in a tenth of January's hours in the first year and in under a hundredth after
+	/// (docs/mechanics/weather.md, section 3).
+	/// </summary>
+	StuckFronts,
 }
