@@ -278,8 +278,9 @@ public enum EChoice
 	QuickMissionDates,
 
 	/// <summary>
-	/// A port strike from carriers the bombed country does not see may take the port by surprise, as a strike on ships at
-	/// sea may (<c>docs/mechanics/bombing.md</c>, section 9). The original never rolls it over a port. A rule of ours.
+	/// A port strike from carriers the bombed country does not see - or, at less, from airfields its radar does not cover -
+	/// may take the port by surprise, as a strike on ships at sea may (<c>docs/mechanics/bombing.md</c>, section 9). The
+	/// original never rolls it over a port. A rule of ours.
 	/// </summary>
 	PortStrikeSurprise,
 }

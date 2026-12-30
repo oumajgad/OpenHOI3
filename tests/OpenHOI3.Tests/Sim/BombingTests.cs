@@ -956,7 +956,8 @@ public class BombingTests
 	public void AnEnhancedGamesPortStrikeFromUnseenCarriersMayTakeThePortBySurprise()
 	{
 		// What a wing of the port strike's bombers is given for surprise in the first hour.
-		long Surprise(bool choice, bool fromCarrier, int intel, string? chance)
+		long Surprise(bool choice, bool fromCarrier, int intel, string? chance, string? landShare = null,
+			bool radar = false)
 		{
 			CGameState state = State(out CCountry germany, out CCountry poland);
 			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
@@ -966,6 +967,12 @@ public class BombingTests
 				state.Defines.Set(CManpower.MilitarySection, CPortStrikeSurprise.Chance, CFixedPoint.Parse(chance));
 			}
 			state.Defines.Set(CManpower.MilitarySection, CPortStrikeSurprise.Bonus, CFixedPoint.Parse("1.5"));
+			if (landShare is not null)
+			{
+				state.Defines.Set(CManpower.MilitarySection, CPortStrikeSurprise.LandShare, CFixedPoint.Parse(landShare));
+			}
+			// Poland's radar in East covers Warsaw beside it; without it, none.
+			state.Province(East).Modifier.Set(CRadarCover.RadarLevel, radar ? CFixedPoint.FromInt(3) : CFixedPoint.Zero);
 			var cag = Wing("cag", sea: "7", air: "1");
 			cag.Flags[CAirFire.IsCag] = true;
 			CUnit carriers = Unit(state, germany, EUnitKind.Navy, Bay, Cruiser);
@@ -988,8 +995,12 @@ public class BombingTests
 		Assert.Equal(1500, Surprise(true, true, 1, "100"));
 		// Seen at 2, the map's level for a unit, there is no roll.
 		Assert.Equal(0, Surprise(true, true, 2, "100"));
-		// Bombers from an airfield never surprise a port; nor does anybody without the choice.
-		Assert.Equal(0, Surprise(true, false, 0, "100"));
+		// Bombers from an airfield roll at their share of the chance, and nothing under the bombed side's radar.
+		Assert.Equal(1500, Surprise(true, false, 0, "100", landShare: "1"));
+		Assert.Equal(0, Surprise(true, false, 0, "100", landShare: "1", radar: true));
+		Assert.Equal(0, Surprise(true, false, 0, "100", landShare: "0"));
+		Assert.Equal(1500, Surprise(true, true, 1, "100", landShare: "0", radar: true));   // carriers ask no radar
+		// Nobody without the choice.
 		Assert.Equal(0, Surprise(false, true, 0, "100"));
 		// With no chance of ours the sea's is taken: 25 in a hundred, which seed's roll may or may not pass.
 		Assert.Contains(Surprise(true, true, 0, null), new long[] { 0, 1500 });

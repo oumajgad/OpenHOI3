@@ -83,12 +83,11 @@ public static class CBomberModifiers
 		}
 		else if (CPortStrikeSurprise.Covers(state, bombing, side))
 		{
-			// An enhanced game's port_strike_surprise: rolled in the first hour only by carriers the port's holder does not see.
+			// An enhanced game's port_strike_surprise: rolled in the first hour by carriers the port's holder does not see, and
+			// by land-based bombers at less where no radar of the bombed covers the port.
+			long chance = bombing.Hour < 1 ? CPortStrikeSurprise.ChanceOf(state, bombing, side) : 0;
 			bool has = bombing.Hour < 1
-				? (CPortStrikeSurprise.Unseen(state, bombing, side)
-					&& state.Random.Next(100) < CPortStrikeSurprise.Figure(defines, CPortStrikeSurprise.Chance, SurpriseChance)
-						/ CFixedPoint.Scale)
-					|| hadSurprise
+				? (chance > 0 && state.Random.Next(100) * (long)CFixedPoint.Scale < chance) || hadSurprise
 				: hadSurprise;
 			if (has && bombing.Hour < CPortStrikeSurprise.Figure(defines, CPortStrikeSurprise.Rounds, SurpriseRounds)
 				/ CFixedPoint.Scale)

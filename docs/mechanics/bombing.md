@@ -391,15 +391,20 @@ word: carrier strikes on a harbour, which the target cannot have seen coming). O
 bombing is of the ground, so the original never rolls the naval surprise there. With the choice, a bombing whose
 bombers are all on a port strike rolls in its first hour, as a strike on ships does:
 
-    every unit of the bombers a carrier's air group flown off its carrier, and the port's holder knowing none of
-    their carriers' provinces at intelligence 2 or better (where its map draws a unit)
-        roll(100) < OPENHOI_PORT_STRIKE_SURPRISE_CHANCE      -> surprise
+    chance = OPENHOI_PORT_STRIKE_SURPRISE_CHANCE
+    the port's holder knows the province of any of the bombers' carriers at intelligence 2 or better
+        (where its map draws a unit)                          -> no roll
+    any unit of the bombers not a carrier's air group flown off its carrier (land-based bombers):
+        radar of the bombed side over the port (section 9's)  -> no roll
+        chance x OPENHOI_PORT_STRIKE_LAND_SURPRISE_SHARE, a quarter where a mod gives none
+    roll(100) < chance                                        -> surprise
     surprise: OPENHOI_PORT_STRIKE_SURPRISE_BONUS on every wing's attack while the hour is under
         OPENHOI_PORT_STRIKE_SURPRISE_ROUNDS
 
 `[defines]`, in the section `military`; where a mod gives one of them none, the naval surprise's own
-`AIR_COMBAT_NAV_SURPRISE_*` is taken. Land-based bombers, or a port nobody holds, roll nothing - the latter rolls as
-unseen. The roll is one more draw of the game's generator, made only where the choice is named and the carriers
+`AIR_COMBAT_NAV_SURPRISE_*` is taken. A port nobody holds sees no carrier. The user's word for the land-based share:
+the harbour raids taken by surprise in the war were nearly all carriers' - Taranto, Pearl Harbor, Darwin - and Bari
+the one from airfields. The roll is one more draw of the game's generator, made only where the choice is named and the carriers
 are unseen. **Whether a side has its surprise is not saved**, as the naval surprise's is not: a game loaded in
 the middle of a surprised port strike plays the rest of its hours without it.
 
