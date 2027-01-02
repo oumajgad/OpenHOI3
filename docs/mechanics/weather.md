@@ -261,21 +261,6 @@ and is never in a save, so a loaded game has the same. A climate is a group of p
 without it two climates meet in a step of their whole difference from one province to the next. Humidity, cloud and
 wind are not blended. Nought, or no define, keeps each province to its own climate's.
 
-**Mud that dries by warmth** [defines: `OPENHOI_MUD_DRYING_PER_DEGREE`, `weather`; an enhanced game alone]: in step 5,
-an hour that dries the mud dries it by `this x (temperature - 15)` more where it is over 15 degrees, besides the
-original's `max(infrastructure x 0.005, 0.002)` and its 0.005 over 15. Under the original's alone, land of low
-infrastructure dries at 0.002 an hour - three weeks from full - and gains up to 0.05 in an hour of heavy rain, so in
-the wet tropics and much of China it is muddy most of the year. At 0.002 it dries from full in about two and a half days
-at 20 degrees and a day and a half at 25, and the spring and autumn mud of cooler lands, under 15, is left as it was.
-It is read to the thousandth, so nothing under 0.001 does anything. BlackICE had it at 0.002 and has it at nought since
-the cap below keeps the tropics from being muddy all year: at 0.002 an hour at 28 degrees dries more than an hour of the
-heaviest rain makes, and the monsoon had no mud. Measured over forty-five years against ERA5's top 7 cm of soil of 1940
-to 1950, one day in four - unfrozen and wetter than its soil type's field capacity - in weeks a year at 0.002, at nought
-and in the record: India 1.1, 7.4 and 11.2, Burma and Indochina 1.6, 10.4 and 21.0, South China 6.4, 11.5 and 22.6,
-Indonesia and Malaya 6.9, 31.1 and 22.6, New Guinea 12.1, 33.5 and 28.2, West Africa 0.4, 1.1 and 16.2, European Russia
-6.6, 6.8 and 8.7, central Europe 11.4, 11.6 and 15.1. 0.001 is little better than 0.002: India at 1.6.
-Nought, or no define, keeps the original's.
-
 **Thaw mud only when it thaws** [defines: `OPENHOI_THAW_MUD_ABOVE`, `weather`; an enhanced game alone]: in step 5,
 frozen ground gathers mud, rain or not, where the temperature is above this, in the place of the original's -5 or
 warmer. Measured over BlackICE's map at 0, it takes a quarter off central Europe's March mud and a third off the
@@ -296,7 +281,7 @@ Nought, or no define, keeps the original's.
 **How fast warm ground dries** [defines: `OPENHOI_MUD_DRYING_WARM`, `weather`; an enhanced game alone]: in step 5, an
 hour over 15 degrees takes this off the mud, wet or dry, in the place of the original's 0.005, which with the cap above
 is a quarter of what an hour of the heaviest rain makes: the monsoon's mud dried as it fell. Measured over BlackICE's
-map as it was, twelve years against the soil of 1940 to 1950 above, in weeks a year at 0.005, at 0.003, at 0.002 with
+map as it was, twelve years against ERA5's top 7 cm of soil of 1940 to 1950, one day in four - muddy where unfrozen and wetter than its soil type's field capacity - in weeks a year at 0.005, at 0.003, at 0.002 with
 the cool drying at 0.001, and in the record: Burma and Indochina 10.2, 18.7, 24.5 and 21.0, South China 8.3, 14.9, 21.2
 and 22.6, the Amazon 14.4, 22.6, 28.9 and 26.7, India 6.8, 12.2, 15.7 and 11.2, European Russia 6.6, 6.8, 8.4 and 8.7.
 Indonesia and Malaya, too muddy already at 31, came to 44 against 22.6, from raining too often. BlackICE has 0.002 and
@@ -309,6 +294,33 @@ mud does. Under the original's, a night's frost that leaves a trace of frozen gr
 it thaws, so an autumn's mud is over at the first cold night. Measured over BlackICE's map at 0.5, with the cap and
 the cool drying above: European Russia's autumn mud is three weeks and a third against two, and its spring's six and
 a half against five, against the record's four and four to six. No define keeps the original's.
+
+**Roads that soften mud, not stop it** [defines: `OPENHOI_MUD_ROADS_FROM`, `weather`; an enhanced game alone]: in step
+5, the infrastructure mud is made and dried by is held at this, so roads above it make no less mud and dry it no faster
+than roads of this level; and mud's toll on a land unit's speed (`movement.md`) and on a load of supplies (`supply.md`)
+is cut by `(infrastructure - this) / (1 - this)`, held between nought and all of it - the province's infrastructure as
+supply has it, its damage counted, the province the unit stands in and the one the load arrives in. Each toll is
+worked out as before and then times `1000 - relief`, in thousandths, cut. Under the original's, roads of ten levels keep
+a province free of rain's mud, and in a mod with `OPENHOI_MUD_RAIN_GAIN_CAP` roads change rain's mud only above six
+levels and its drying only above four, so the mud the map shows is the roads' as much as the weather's: Britain, at
+5.8 levels on average in BlackICE, muddy in 26% of February against the soil record's 52. Where roads stand at or
+under the define, the mud and its toll are the original's to the thousandth, so with 0.4 European Russia, at 2.9
+levels on average, is as it was. What the game holds is the mud as the weather makes it; nothing new is saved, and
+the relief is read again from the roads each time. Measured over BlackICE's map at 0.4, forty-five years against the
+soil record of 1940 to 1950 above (muddy: mud at 0.3 or more on ground under half frozen). With its regions' rain as it
+was fitted under the original's roads, well-roaded land came out too wet in spring and autumn, its rain fitted with
+roads drying it: the Low Countries and northern Germany muddy in 87% of April's hours against 41, the gap over all land
+6.1 points a month against 2.9. BlackICE's regions have their `rain_strength` refitted month by month for it, wherever
+the rule had moved a month by more than 3 points away from the record; how often it rains is as before, 17.0% of land
+hours against 17.1. Before and after, in weeks a year, against the record: Britain 8.2 and 14.2 against 18.5, its
+February 26 and 50% against 52; the Low Countries and northern Germany 10.9 and 18.6 against 15.4; France 12.6 and 13.7
+against 13.8; Poland 9.9 and 11.5 against 13.2; the American Midwest 10.5 and 13.6 against 16.8; European Russia 11.4 and
+12.0 against 11.2; and the gap over all land 2.9 points a month and 3.6. The toll a march pays over a year, the mean mud
+after the relief, is less on good roads: the Low Countries and northern Germany 0.221 and 0.160, France 0.244 and
+0.166, Britain 0.160 and 0.131, European Russia 0.234 and 0.232. Drying cool ground faster everywhere in the place of
+the refit does not mend the spring: `OPENHOI_MUD_DRYING_COOL` at 0.003 in the place of 0.001 brings northern Germany
+near the record, but Britain's February to 23% and European Russia's May from 43% to 8. No define, a negative one, or one
+of 1 or more, keeps the original's.
 
 **Frost that holds through a mild afternoon** [defines: `OPENHOI_THAW_ABOVE`, `OPENHOI_THAW_PER_DEGREE` and
 `OPENHOI_DRY_FROST_PER_DEGREE`, `weather`; an enhanced game alone]: in step 5, frozen land thaws only above the first,
@@ -447,7 +459,7 @@ fronts take away with humidity, and with it the rain.
 
 **Measured**, by running this weather alone over BlackICE's map (the mod's figures and its own start, every hour of
 1936): with its climates' figures, `OPENHOI_LAND_RAIN_BAR = 0.9`, `OPENHOI_LAND_LEAST_WARMTH = 3`,
-`OPENHOI_CLIMATE_BLEND = 100`, `OPENHOI_MUD_DRYING_PER_DEGREE = 0.002`, its low pressure zones bearing fronts in winter
+`OPENHOI_CLIMATE_BLEND = 100`, mud drying 0.002 faster for each degree over 15 (a define since taken out for `OPENHOI_MUD_DRYING_WARM`), its low pressure zones bearing fronts in winter
 too and `CLOUDCOVERAGETEMPERATUREDROP = 0`, land rains in 18, 23, 14 and 21% of hours in January, April, July and
 October - real 1936-1950: 15, 15, 16 and 15% (ERA5 for 1940-1950, with 1936-1939 from the 20th Century Reanalysis) -
 against 8-13% under the original's rules, and its mean cloud is 59, 61, 49 and 60% against a real 63, 57, 51 and 58%,
@@ -543,7 +555,9 @@ brought back into 0 to 1000.
 **An edge's bearing**, worked out with its distance (`movement.md`, section 2) from the same two points - between land
 and sea the land end's naval base: thousandths of a turn from due west, north 250, east 500, south 750, due west
 **1000**, in single precision: `floor((atan2(y1 - y2, x2 - x1) / 2pi + 0.5 + 0.0005) x 1000)`, never wrapped round the
-map. It is every bearing in the base game's own `map/cache/adjacencies.bin`, 83,596 of 83,596.
+map. It is every bearing in the base game's own `map/cache/adjacencies.bin`, 83,596 of 83,596. The fix
+`date_line_fronts` has an enhanced game's fronts go by the bearing worked out the short way round the map
+(`CProvinceEdge.ShortBearing`), which is the same on every edge but those across its left and right edge.
 
 ## 4. When
 
@@ -661,7 +675,9 @@ spread over the provinces beside the start save's - 20 fronts to its 21, and eve
 7. The cooldowns count down without a floor, and a dying front frees the cooldown of its zone's place in the whole list
    where a new front's slot counts only the zones its climate lets through.
 8. Markers are cleared before any front ticks, so an earlier front can take a later front's provinces.
-9. A bearing of 0 and one of 1000 behave differently, and an edge across the map's seam points the long way round.
+9. A bearing of 0 and one of 1000 behave differently, and an edge across the map's seam points the long way round, so
+    next to no front crosses the date line, and humidity, cloud, rain, wind and pressure are cut there. **Mended by the
+    enhanced fix `date_line_fronts`.** Pressure spreading from a high crosses it either way, asking for no bearing.
 10. The weather map's colours lag the weather; its pictures do not.
 11. The tooltip drops the province's name, and the word follows the front's line with no break.
 12. A front of under four provinces dies only far from its home, and its arc - 350 thousandths of a turn either side

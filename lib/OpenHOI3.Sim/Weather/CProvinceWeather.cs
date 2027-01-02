@@ -45,13 +45,6 @@ public static class CProvinceWeather
 	public const string LandLeastWarmth = "OPENHOI_LAND_LEAST_WARMTH";
 
 	/// <summary>
-	/// An enhanced game's: the mud a land province's ground dries by each hour it does not rain for each degree above
-	/// 15, on top of the original's drying by its infrastructure and its 0.005 above 15, so that mud is a season and not the year of a province without
-	/// roads (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or no define, keeps the original's.
-	/// </summary>
-	public const string MudDryingPerDegree = "OPENHOI_MUD_DRYING_PER_DEGREE";
-
-	/// <summary>
 	/// An enhanced game's: the temperature above which frozen land gathers mud as it thaws, rain or not, in place of the
 	/// original's -5 or warmer - under which a night's frost in a mild winter makes mud of dry ground hour after hour
 	/// (<c>docs/mechanics/weather.md</c>, section 1a). No define keeps the original's.
@@ -260,6 +253,11 @@ public static class CProvinceWeather
 		if (land)
 		{
 			long infrastructure = CSupplyFigures.EffectiveInfrastructure(province);
+			// An enhanced game's roads above the define keep no mud off: they take its toll off instead (CWeatherEffects).
+			if (defines.MudRoadsFrom is { } roadsFrom)
+			{
+				infrastructure = Math.Min(infrastructure, roadsFrom);
+			}
 			bool thawing = defines.ThawMudAbove is { } above ? temperature > above : temperature >= -5000;
 			if (precipitation > 500 || (frozen > 0 && thawing))
 			{
@@ -278,11 +276,6 @@ public static class CProvinceWeather
 				if (defines.MudDryingCool > 0 && temperature > 0 && temperature <= 15000)
 				{
 					muddyness -= defines.MudDryingCool;
-				}
-				// An enhanced game's mud dries faster the warmer it is above the 15 degrees the original dries faster from.
-				if (defines.MudDryingPerDegree > 0 && temperature > 15000)
-				{
-					muddyness -= defines.MudDryingPerDegree * (temperature - 15000) / One;
 				}
 			}
 			if (temperature > 15000)
